@@ -1,0 +1,109 @@
+# Defesa do TCC (GMS): versão no padrão UNISAL
+
+Esta é a mesma apresentação da qualificação (fundo branco, 4:3, logo UNISAL, fios azul e vermelho, numeração x/12), agora com o conteúdo da defesa. Nada de visual novo: os slides são cópias dos da qualificação, com o texto trocado.
+
+- Original editável: Google Slides `GMS_Defesa_Padrao_UNISAL` no Drive (https://docs.google.com/presentation/d/1sNQD6zqnsZW47gxpcFA5wx6MIDaRT2NPSdoV00YKKbg/edit)
+- Cópias exportadas: [GMS_Defesa_Padrao_UNISAL.pptx](GMS_Defesa_Padrao_UNISAL.pptx) e [GMS_Defesa_Padrao_UNISAL.pdf](GMS_Defesa_Padrao_UNISAL.pdf)
+- A fala abaixo é a mesma que está nas notas do apresentador.
+- O deck escuro de 48 slides (`../GMS_Defesa.pptx`) e o roteiro dele (`../roteiro.md`) ficam como estavam.
+
+Para editar, mexa no Google Slides e exporte de novo o PPTX e o PDF para esta pasta.
+
+## Mapa
+
+| Slide | Título | Base na qualificação | Tempo | Acumulado |
+|---|---|---|---|---|
+| 1 | Capa | capa | 0:40 | 0:40 |
+| 2 | O problema | O problema | 2:15 | 2:55 |
+| 3 | O método | cópia de A solução | 2:00 | 4:55 |
+| 4 | A solução: GMS | A solução | 2:00 | 6:55 |
+| 5 | Implantação e expansão | Cronograma | 2:00 | 8:55 |
+| 6 | Demonstração ao vivo | cópia de A tese | 3:40 | 12:35 |
+| 7 | Resultados | Resultados | 2:15 | 14:50 |
+| 8 | Aderência ao modelo MES | Aderência ao modelo MES | 0:50 | 15:40 |
+| 9 | Limitações e futuro | cópia de O problema | 1:30 | 17:10 |
+| 10 | A tese | A tese | 0:45 | 17:55 |
+| 11 | Referências | Referências | apoio | |
+| 12 | Muito obrigado | Muito obrigado | 0:10 | 18:05 |
+
+Fecha em cerca de 18 minutos, o que deixa uns 2 minutos de folga num tempo de 20.
+
+## Fala
+
+### 1 · Capa (0:40)
+[Bom dia / Boa tarde.] Meu nome é William Nathan Ribeiro de Amorim, e este é o meu trabalho de conclusão de curso: Digitalização de Processos em Manufatura Multinacional, a implementação de um MES via ecossistema low-code. O sistema se chama GMS, Guaratinguetá Manufacturing System. Na qualificação eu mostrei a proposta e os primeiros resultados; hoje mostro o sistema completo, o que ele mediu e o que ainda não prova.
+
+### 2 · O problema (2:15)
+Tudo o que a célula sabia sobre si mesma estava escrito numa ficha de papel: a OP, a metragem, quem fez, em que turno. Nunca faltou dado. O que faltava era o caminho.
+
+**Um a dois dias:** era esse o tempo que a informação levava da estação até a supervisão. A ficha rodava as oito etapas e voltava com graxa, às vezes rasgada. No turno seguinte, alguém digitava tudo numa planilha, e só depois o apontamento ia ao SAP. Três paradas, e nenhuma acrescentava informação: era o mesmo dado, copiado.
+
+Isso tem nome na literatura: **cegueira operacional**. A gestão não acompanhava o turno, reagia ao dia anterior. Calcular OEE era inviável, e conferir uma OP fechada custava uma manhã.
+
+A tese sai daqui: **o dado já existia; o custo era chegar até ele.** E esse custo aparece em três planos: tempo, visibilidade e conexão.
+
+### 3 · O método (2:00)
+Antes de escrever qualquer tela, fui ver o trabalho onde ele acontece: o Gemba Walk. **Duas semanas, nos três turnos, doze processos mapeados.** Em cada um, eu anotava o que o operador escrevia, o que consultava e para onde a ficha seguia.
+
+O desenvolvimento seguiu o RAD em ciclo diário: de manhã na estação, à tarde desenvolvendo, e no turno seguinte a versão nova já estava em uso.
+
+O low-code foi **por restrição, não por preferência**: a governança de TI limita o que não foi homologado, e o Power Platform já estava. Isso evita o Shadow IT, mas não evita a dívida técnica.
+
+Duas decisões de tela: o operador trabalha de luva, por isso os alvos de toque têm 48 pixels; e quando o dado diverge do cadastro, a tela avisa e deixa seguir. **Avisar, não bloquear.** Só a metragem em branco ou zero impede o envio, porque aí o dado não existe.
+
+### 4 · A solução: GMS (2:00)
+A solução: o evento capturado na origem. O operador registra na estação, o GMS valida ali mesmo, e o dado aparece na lista no instante do registro e no painel de TV em até dois minutos, que é o ciclo de recarga da tela.
+
+São quatro camadas, todas do Power Platform: coleta no Power Apps, dados no Microsoft Lists, orquestração no Power Automate e análise no Power BI. Uma regra: **o cálculo pesado não roda no tablet**; o Power Automate executa em horário agendado e grava o resultado pronto.
+
+Na ISA-95, o GMS fica no nível 3 e conversa com o SAP, no nível 4. As máquinas, níveis 1 e 2, ainda não alimentam o sistema por sensor: **por isso o dado nasce do apontamento do operador.**
+
+E tratei o aplicativo como software: norma escrita, diário de decisões e código das telas versionado.
+
+### 5 · Implantação e expansão (2:00)
+Agosto de 2025: Gemba Walk e início. Outubro: as primeiras telas em produção, ainda ao lado do papel. De fevereiro a maio de 2026, papel e digital correram em paralelo, com comparação diária, e em maio a ficha deixou de circular. **Nove meses do início até a ficha sair.**
+
+De junho a outubro: a qualificação, a norma escrita, o Kaizen Award, o painel de TV e a conferência diária com o SAP. Hoje o sistema alcança cinco áreas: Manufatura, Qualidade, Planejamento, Logística e Engenharia.
+
+Desses nove meses, dois foram de desenvolvimento e sete de implantação. **A barreira foi a adoção, não a técnica**, como Atkin e colegas descrevem: a célula só passou a confiar no sistema quando os números bateram com o que se via no chão.
+
+### 6 · Demonstração ao vivo (3:40)
+**Entrada:** Agora, ao vivo. Vou pegar o tablet, e vocês acompanham pelo que eu descrever. São três coisas.
+
+**Passo 1 · apontar uma etapa (cerca de 1:10).** Abro a tela da etapa, escolho a OP na lista que vem do plano, digito a metragem e aponto. Se eu errar a medida, a tela avisa e deixa seguir; metragem em branco ou zero, não.
+
+**Passo 2 · ver o painel reagir (cerca de 1:10).** No painel da Célula, o apontamento já está na fila da etapa. Na lista, no instante; na TV, em até dois minutos.
+
+**Passo 3 · achar uma OP (cerca de 0:50).** Abro a consulta e procuro uma OP. No papel, isso custava uma manhã; aqui ela aparece com o estado e o histórico.
+
+**Saída:** O dado não mudou: mudou o custo de chegar até ele. Vamos ver o que isso produziu.
+
+[Se a rede cair: narre os três passos com este slide na tela e siga. O roteiro detalhado da demo está em `../demo_tablet.md`.]
+
+### 7 · Resultados (2:15)
+Os três planos do começo, agora com evidência. No tempo: o que levava de um a dois dias fica na lista no instante e na TV em até dois minutos. Na visibilidade: toda etapa tem a fila à vista, com a idade de cada ordem. Na conexão: a conferência com o SAP sai todo dia, de terça a sábado.
+
+**Conferi contra fontes que eu não controlo.** No SAP, numa análise de um mês, 96,4% das OPs do GMS também estavam lá; é cobertura, não garantia de que o SAP esteja certo. No sensor da única máquina que tem um, por quinze dias, o apontamento erra cerca de nove minutos por hora, para mais ou para menos, sem tendência: viés próximo de zero.
+
+Ao medir na origem, **o sistema auditou os próprios indicadores**: o volume da célula era contado 8,3 vezes, porque o mesmo metro era somado em cada etapa, e 74% da parada da Montagem era tempo excedido.
+
+O dossiê do Kaizen traz 36 vezes, 87,5% e 97%. **Leio com reserva:** são estimativas da equipe, sem cronometragem.
+
+### 8 · Aderência ao modelo MES (0:50)
+O modelo MESA-11 lista onze funções de um sistema de execução. Seis implementadas, uma em expansão, duas parciais e duas fora do escopo. **Nenhuma função mudou de situação desde a qualificação: mudou a prova.** A análise de desempenho segue em expansão enquanto o OEE usar velocidade cadastrada e a acurácia estiver conferida em uma só máquina.
+
+### 9 · Limitações e futuro (1:30)
+Com franqueza, o que isto não prova. **É um estudo de caso único**, numa célula de uma planta. Fui eu que desenvolvi, implantei e avaliei, e esse papel duplo favorece leituras benignas; por isso apoiei a avaliação no SAP e no sensor, o que reduz o viés, mas não o elimina. A pilha é proprietária: o Hora-Hora passou dos limites do SharePoint, e isso motivou o pedido de migração para o Dataverse. **A acurácia foi medida em uma só máquina, por quinze dias**, e o terceiro turno registra menos que os outros dois.
+
+Para frente: Forest City, na Carolina do Norte, ainda sem data nem escopo fechados. O que deu defeito aqui virou requisito lá: data com dia e mês invertidos, decimal 0,254 lido como 254, fuso, turnos, idioma e a conferência com o ERP. **Internacionalizar não é traduzir rótulo.**
+
+Em construção: OEE por hora e o simulador de demanda contra pessoas; depois, sensores, Dataverse e genealogia entre lotes.
+
+### 10 · A tese (0:45)
+A mangueira não cria pressão: leva a força até onde o trabalho acontece. O GMS não cria o dado: leva o dado até quem decide. **Não criamos o dado: ele já existia.** O que mudou foi o custo de chegar até ele, que se reduziu a quase nada, no tempo, na visibilidade e na conexão.
+
+### 11 · Referências (apoio)
+Não precisa falar; fica disponível se a banca pedir.
+
+### 12 · Muito obrigado (0:10)
+**Obrigado.** Fico à disposição da banca.
