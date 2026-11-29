@@ -1,6 +1,6 @@
 # Agenda do YouTube (Shorts), horário de Brasília
 
-01 a 07 já programados em 29/11. Nos demais, título, descrição e marcações preenchidos no rascunho: abrir, ir em Visibilidade > Programar, escolher data e hora e clicar em Programar.
+01 a 08 já programados em 29/11. Nos demais, título, descrição e marcações preenchidos no rascunho: abrir, ir em Visibilidade > Programar, escolher data e hora e clicar em Programar.
 
 | Nº | Data | Hora | Situação | Título |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@
 | 05 | qua 02/12 | 12:00 | programado | Se for caçar na mata dela, NÃO ENTRE SEM DEIXAR FUMO |
 | 06 | qua 02/12 | 19:00 | programado | Se a sua mãe chamar e ela estiver do seu lado, NÃO RESPONDA |
 | 07 | qui 03/12 | 12:00 | programado | Se ouvir uma cuia rolando na rua à noite, NÃO ABRA A PORTA |
-| 08 | qui 03/12 | 19:00 | rascunho pronto | Se a porteira bater sem vento, NÃO VÁ FECHAR |
+| 08 | qui 03/12 | 19:00 | programado | Se a porteira bater sem vento, NÃO VÁ FECHAR |
 | 09 | sex 04/12 | 12:00 | rascunho pronto | Se a canoa parar no meio do rio, NÃO OLHE PARA BAIXO |
 | 10 | sex 04/12 | 19:00 | rascunho pronto | Nessa estrada, quem pede água NÃO PODE RECEBER |
 | 11 | sáb 05/12 | 12:00 | enviado, falta preencher | Se um velho de saco oferecer um doce, NÃO ACEITE |
