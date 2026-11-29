@@ -60,7 +60,7 @@
 | 54 | sáb 26/12 | 19:00 | rascunho pronto | Se a loja aceitar a troca sem nota, NÃO LEVE OUTRO |
 | 55 | dom 27/12 | 12:00 | rascunho pronto | Se a cobra chamar você de irmão, NÃO RESPONDA |
 | 56 | dom 27/12 | 19:00 | rascunho pronto | Se a casa de praia tiver areia dentro da cama, DURMA NO CHÃO |
-| 57 | seg 28/12 | 12:00 | falta produzir |  |
-| 58 | seg 28/12 | 19:00 | falta produzir |  |
-| 59 | ter 29/12 | 12:00 | falta produzir |  |
-| 60 | ter 29/12 | 19:00 | falta produzir |  |
+| 57 | seg 28/12 | 12:00 | pronto, falta enviar | Se o banco de areia se mexer, SAIA DA ÁGUA |
+| 58 | seg 28/12 | 19:00 | pronto, falta enviar | Se o relógio adiantar para a virada, NÃO COMEMORE |
+| 59 | ter 29/12 | 12:00 | pronto, falta enviar | Se ouvir chamar de dentro da gruta, NÃO ENTRE |
+| 60 | ter 29/12 | 19:00 | pronto, falta enviar | Se sobrar uma onda depois das sete, NÃO PULE |
