@@ -107,3 +107,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-11-27 | Revisor indisponível na sessão: escolheu o chefe revisar a regra do inventário aqui em vez de abrir sessão nova
 2026-11-27 | Tabelas do inventário: aprovou de primeira a prévia (Aviso numa coluna só, total só em Metros/Insumo, sem zebra, rolagem das OPs mantida)
 - 2026-11-28: videos soltos: aceitou a oferta de corrigir quadro inicial e sobreposicoes e renderizar de novo antes de postar.
+- 2026-11-29: videos soltos no YouTube: ele envia os arquivos; aceitou o chefe preencher titulo, descricao e marcacoes de todos os rascunhos e ele programar. Quer 2 por dia e um longo por dia; aprovou o piloto da coletanea.
