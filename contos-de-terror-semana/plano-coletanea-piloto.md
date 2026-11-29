@@ -1,6 +1,6 @@
 # Piloto da coletânea (vídeo longo)
 
-Status: **aprovado pelo William em 29/11/2026**. Ainda não produzido.
+Status: **aprovado pelo William em 29/11/2026**. Produzido em 29/11 (`Conteudo_Bit/Semanal/coletanea-piloto/`, 9:57); aguarda o William assistir. Comparação em `coletanea-comparacao.md`, narração em `coletanea-piloto-roteiro.md`.
 
 1. Conteúdo: 10 lendas das duas primeiras semanas com maior ligação entre si, 8 a 10 minutos, formato horizontal.
 2. Novidade: abertura, ligação curta entre as histórias e encerramento inéditos, mais miniatura própria.
