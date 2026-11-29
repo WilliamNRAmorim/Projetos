@@ -1,12 +1,12 @@
 # Agenda do YouTube (Shorts), horário de Brasília
 
-01 e 02 já programados em 29/11. Nos demais, título, descrição e marcações preenchidos no rascunho: abrir, ir em Visibilidade > Programar, escolher data e hora e clicar em Programar.
+01, 02 e 03 já programados em 29/11. Nos demais, título, descrição e marcações preenchidos no rascunho: abrir, ir em Visibilidade > Programar, escolher data e hora e clicar em Programar.
 
 | Nº | Data | Hora | Situação | Título |
 |---|---|---|---|---|
 | 01 | seg 30/11 | 12:00 | programado | Se um pássaro assobiar no telhado, NÃO FIQUE CALADO |
 | 02 | seg 30/11 | 19:00 | programado | Se o assobio vier de dentro de casa, NÃO ASSOBIE DE VOLTA |
-| 03 | ter 01/12 | 12:00 | rascunho pronto | Se um rapaz de chapéu branco chamar você para dançar, NÃO TIRE O CHAPÉU DELE |
+| 03 | ter 01/12 | 12:00 | programado | Se um rapaz de chapéu branco chamar você para dançar, NÃO TIRE O CHAPÉU DELE |
 | 04 | ter 01/12 | 19:00 | rascunho pronto | Se os cachorros pararem de latir juntos, NÃO ABRA A JANELA |
 | 05 | qua 02/12 | 12:00 | rascunho pronto | Se for caçar na mata dela, NÃO ENTRE SEM DEIXAR FUMO |
 | 06 | qua 02/12 | 19:00 | rascunho pronto | Se a sua mãe chamar e ela estiver do seu lado, NÃO RESPONDA |
@@ -14,10 +14,10 @@
 | 08 | qui 03/12 | 19:00 | rascunho pronto | Se a porteira bater sem vento, NÃO VÁ FECHAR |
 | 09 | sex 04/12 | 12:00 | rascunho pronto | Se a canoa parar no meio do rio, NÃO OLHE PARA BAIXO |
 | 10 | sex 04/12 | 19:00 | rascunho pronto | Nessa estrada, quem pede água NÃO PODE RECEBER |
-| 11 | sáb 05/12 | 12:00 | falta enviar | Se um velho de saco oferecer um doce, NÃO ACEITE |
-| 12 | sáb 05/12 | 19:00 | falta enviar | Se o Papai Noel do shopping souber o seu endereço, NÃO SENTE NO COLO |
-| 13 | dom 06/12 | 12:00 | falta enviar | Se uma mulher loira dançar na praia antes da tempestade, NÃO VÁ ATRÁS |
-| 14 | dom 06/12 | 19:00 | falta enviar | A terra devolveu a mala que o meu avô enterrou |
+| 11 | sáb 05/12 | 12:00 | enviado, falta preencher | Se um velho de saco oferecer um doce, NÃO ACEITE |
+| 12 | sáb 05/12 | 19:00 | enviado, falta preencher | Se o Papai Noel do shopping souber o seu endereço, NÃO SENTE NO COLO |
+| 13 | dom 06/12 | 12:00 | enviado, falta preencher | Se uma mulher loira dançar na praia antes da tempestade, NÃO VÁ ATRÁS |
+| 14 | dom 06/12 | 19:00 | enviado, falta preencher | A terra devolveu a mala que o meu avô enterrou |
 | 15 | seg 07/12 | 12:00 | rascunho pronto | Se perder algo no campo, ACENDA UMA VELA. Mas CUMPRA a promessa |
 | 16 | seg 07/12 | 19:00 | rascunho pronto | Se o galo cantar à meia-noite, NÃO SAIA DA CAMA |
 | 17 | ter 08/12 | 12:00 | rascunho pronto | Se um redemoinho entrar no seu quintal, JOGUE A PENEIRA |
