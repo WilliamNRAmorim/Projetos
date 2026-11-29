@@ -1,14 +1,14 @@
 # Agenda do YouTube (Shorts), horário de Brasília
 
-01, 02 e 03 já programados em 29/11. Nos demais, título, descrição e marcações preenchidos no rascunho: abrir, ir em Visibilidade > Programar, escolher data e hora e clicar em Programar.
+01 a 05 já programados em 29/11. Nos demais, título, descrição e marcações preenchidos no rascunho: abrir, ir em Visibilidade > Programar, escolher data e hora e clicar em Programar.
 
 | Nº | Data | Hora | Situação | Título |
 |---|---|---|---|---|
 | 01 | seg 30/11 | 12:00 | programado | Se um pássaro assobiar no telhado, NÃO FIQUE CALADO |
 | 02 | seg 30/11 | 19:00 | programado | Se o assobio vier de dentro de casa, NÃO ASSOBIE DE VOLTA |
 | 03 | ter 01/12 | 12:00 | programado | Se um rapaz de chapéu branco chamar você para dançar, NÃO TIRE O CHAPÉU DELE |
-| 04 | ter 01/12 | 19:00 | rascunho pronto | Se os cachorros pararem de latir juntos, NÃO ABRA A JANELA |
-| 05 | qua 02/12 | 12:00 | rascunho pronto | Se for caçar na mata dela, NÃO ENTRE SEM DEIXAR FUMO |
+| 04 | ter 01/12 | 19:00 | programado | Se os cachorros pararem de latir juntos, NÃO ABRA A JANELA |
+| 05 | qua 02/12 | 12:00 | programado | Se for caçar na mata dela, NÃO ENTRE SEM DEIXAR FUMO |
 | 06 | qua 02/12 | 19:00 | rascunho pronto | Se a sua mãe chamar e ela estiver do seu lado, NÃO RESPONDA |
 | 07 | qui 03/12 | 12:00 | rascunho pronto | Se ouvir uma cuia rolando na rua à noite, NÃO ABRA A PORTA |
 | 08 | qui 03/12 | 19:00 | rascunho pronto | Se a porteira bater sem vento, NÃO VÁ FECHAR |
