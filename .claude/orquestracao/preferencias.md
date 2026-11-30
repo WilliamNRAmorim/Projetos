@@ -110,3 +110,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 - 2026-11-29: videos soltos no YouTube: ele envia os arquivos; aceitou o chefe preencher titulo, descricao e marcacoes de todos os rascunhos e ele programar. Quer 2 por dia e um longo por dia; aprovou o piloto da coletanea.
 - 2026-11-30: aprovou o piloto da coletanea; pediu para agendar de uma so vez os curtos em rascunho e aceitou a recomendada da coletanea em 10/12 18h; quer mais videos longos para monetizar; deu o sim para apagar as pastas scoped_dir do Temp (esse sim valeu so para aquela vez).
 2026-11-30 | Defesa do TCC: aceitou o plano recomendado (tabela de Forest City no lugar das limitações, arquitetura do Apêndice A, logo do GMS na capa e no final) e pediu redesenhar demonstração e tese
+2026-11-30 | Defesa do TCC: quer os nomes de todos que participaram no Muito obrigado, primeiro e último nome, mesmo que fique cheio

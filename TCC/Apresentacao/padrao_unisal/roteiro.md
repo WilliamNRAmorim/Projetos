@@ -26,9 +26,9 @@ Para editar, mexa no PPTX desta pasta e exporte o PDF de novo (o Google Slides e
 | 11 | Próximos passos (Forest City) | Quadro 8 do TCC | 1:15 | 18:40 |
 | 12 | A tese | cartões antes e agora | 0:45 | 19:25 |
 | 13 | Referências | Referências | apoio | |
-| 14 | Muito obrigado (com a logo do GMS) | Muito obrigado | 0:10 | 19:35 |
+| 14 | Muito obrigado (logo do GMS e 80 nomes) | Muito obrigado | 0:20 | 19:45 |
 
-Fecha em cerca de 19 minutos e meio, o que deixa meio minuto de folga num tempo de 20.
+Fecha em cerca de 19:45, o que deixa uns 15 segundos de folga num tempo de 20.
 
 Mudanças de 30/11: saiu o cartão "Toque de 48 px" do método; os cartões de limitações deram lugar à tabela de Forest City (as limitações ficam só na fala, se a banca perguntar); entrou o slide da arquitetura de dados; demonstração e tese ganharam cartões; logo do GMS na capa e no encerramento; um carretel do GMS ao lado do número da página fecha um pouco a cada slide (cheio no 14). Estas mudanças foram feitas direto no PPTX: o Google Slides do Drive ficou na versão de 29/11.
 
@@ -119,5 +119,7 @@ A mangueira não cria pressão: leva a força até onde o trabalho acontece. O G
 ### 13 · Referências (apoio)
 Não precisa falar; fica disponível se a banca pedir.
 
-### 14 · Muito obrigado (0:10)
-**Obrigado.** Fico à disposição da banca.
+### 14 · Muito obrigado (0:20)
+Obrigado. Este trabalho tem um nome na capa, mas foi construído por todas estas pessoas: quem apontou, testou, reclamou e ajudou a melhorar cada versão. Agradeço também ao meu orientador e ao meu coorientador. **Fico à disposição da banca.**
+
+No slide: 80 nomes (primeiro e último nome, em ordem alfabética), "e a todos os operadores dos três turnos da célula" e a orientação.
