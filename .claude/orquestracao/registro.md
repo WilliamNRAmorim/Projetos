@@ -378,3 +378,4 @@ Uma linha por demanda: data | demanda | time e modelo de cada um | por quê | cu
 2026-11-30 | Defesa do TCC: carretel do GMS ao lado do número da página, fechando a cada slide | chefe (Opus 5.5) sozinho | ajuste pequeno, imagens por slide geradas em Python | baixo
 2026-11-30 | Defesa do TCC: slide final com os nomes de quem participou do GMS (homenagem) | chefe (Opus 5.5) sozinho | ajuste de um slide | baixo
 2026-11-30 | Defesa do TCC: subir as correções do William (Engenharia de computação, Fabio sem acento, sem a linha dos operadores) | chefe (Opus 5.5) sozinho | só copiar, gerar PDF e enviar | baixo
+2026-11-30 | Defesa do TCC: tirar o rótulo Classified as Business do mestre dos slides | chefe (Opus 5.5) sozinho | ajuste de uma forma | baixo
