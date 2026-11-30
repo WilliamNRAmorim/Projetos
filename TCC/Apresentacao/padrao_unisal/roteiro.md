@@ -1,6 +1,6 @@
 # Defesa do TCC (GMS): versão no padrão UNISAL
 
-Esta é a mesma apresentação da qualificação (fundo branco, 4:3, logo UNISAL, fios azul e vermelho, numeração x/12), agora com o conteúdo da defesa. Nada de visual novo: os slides são cópias dos da qualificação, com o texto trocado.
+Esta é a mesma apresentação da qualificação (fundo branco, 4:3, logo UNISAL, fios azul e vermelho, numeração x/13), agora com o conteúdo da defesa. Nada de visual novo: os slides são cópias dos da qualificação, com o texto trocado.
 
 - Original editável: Google Slides `GMS_Defesa_Padrao_UNISAL` no Drive (https://docs.google.com/presentation/d/1sNQD6zqnsZW47gxpcFA5wx6MIDaRT2NPSdoV00YKKbg/edit)
 - Cópias exportadas: [GMS_Defesa_Padrao_UNISAL.pptx](GMS_Defesa_Padrao_UNISAL.pptx) e [GMS_Defesa_Padrao_UNISAL.pdf](GMS_Defesa_Padrao_UNISAL.pdf)
@@ -18,15 +18,16 @@ Para editar, mexa no Google Slides e exporte de novo o PPTX e o PDF para esta pa
 | 3 | O método | cópia de A solução | 2:00 | 4:55 |
 | 4 | A solução: GMS | A solução | 2:00 | 6:55 |
 | 5 | Implantação e expansão | Cronograma | 2:00 | 8:55 |
-| 6 | Demonstração ao vivo | cópia de A tese | 3:40 | 12:35 |
-| 7 | Resultados | Resultados | 2:15 | 14:50 |
-| 8 | Aderência ao modelo MES | Aderência ao modelo MES | 0:50 | 15:40 |
-| 9 | Limitações e futuro | cópia de O problema | 1:30 | 17:10 |
-| 10 | A tese | A tese | 0:45 | 17:55 |
-| 11 | Referências | Referências | apoio | |
-| 12 | Muito obrigado | Muito obrigado | 0:10 | 18:05 |
+| 6 | Evolução do GMS | cópia de A tese, com 8 telas | 1:00 | 9:55 |
+| 7 | Demonstração ao vivo | cópia de A tese | 3:40 | 13:35 |
+| 8 | Resultados | Resultados | 2:15 | 15:50 |
+| 9 | Aderência ao modelo MES | Aderência ao modelo MES | 0:50 | 16:40 |
+| 10 | Limitações e futuro | cópia de O problema | 1:30 | 18:10 |
+| 11 | A tese | A tese | 0:45 | 18:55 |
+| 12 | Referências | Referências | apoio | |
+| 13 | Muito obrigado | Muito obrigado | 0:10 | 19:05 |
 
-Fecha em cerca de 18 minutos, o que deixa uns 2 minutos de folga num tempo de 20.
+Fecha em cerca de 19 minutos, o que deixa 1 minuto de folga num tempo de 20.
 
 ## Fala
 
@@ -67,7 +68,12 @@ De junho a outubro: a qualificação, a norma escrita, o Kaizen Award, o painel 
 
 Desses nove meses, dois foram de desenvolvimento e sete de implantação. **A barreira foi a adoção, não a técnica**, como Atkin e colegas descrevem: a célula só passou a confiar no sistema quando os números bateram com o que se via no chão.
 
-### 6 · Demonstração ao vivo (3:40)
+### 6 · Evolução do GMS (1:00)
+E é assim que ele foi ficando, em telas reais. Começa na pilha de fichas: era isso que circulava pela célula. Em novembro de 2025, a primeira versão, só com Painel e Setores, e logo a visão geral com a fila de cada etapa. Em março de 2026, o primeiro Power BI, com o volume e o Hora-Hora. Em maio, o volume diário por processo: é quando o papel sai da célula. Em julho, o Painel de Supervisão, com as OPs paradas há mais de três dias e o refugo do dia. Em agosto, as paradas por motivo no BI. E em setembro, o Layout Vivo: a célula inteira numa tela só. **Cada uma dessas versões entrou em uso no turno seguinte**, que é o ciclo RAD que eu mostrei no método.
+
+Imagens do slide (ordem): foto da pilha de fichas (`GMS/Midia_fabrica/20260121_135601.jpg`, recortada), home de 19/11/2025, visão geral de 24/11/2025, BI de 30/03/2026, volume diário de 12/05/2026, painel de supervisão de 01/07/2026, BI de paradas de ago/2026 e Layout Vivo de 24/09/2026. As telas vieram do Drive (IMG-2026…-WA00xx.jpg). Na reserva, sem entrar no slide: a home nova de 27/03/2026 (`GMS/Telas/prints_2026-03`) e o Hose Production Plan.
+
+### 7 · Demonstração ao vivo (3:40)
 **Entrada:** Agora, ao vivo. Vou pegar o tablet, e vocês acompanham pelo que eu descrever. São três coisas.
 
 **Passo 1 · apontar uma etapa (cerca de 1:10).** Abro a tela da etapa, escolho a OP na lista que vem do plano, digito a metragem e aponto. Se eu errar a medida, a tela avisa e deixa seguir; metragem em branco ou zero, não.
@@ -80,7 +86,7 @@ Desses nove meses, dois foram de desenvolvimento e sete de implantação. **A ba
 
 [Se a rede cair: narre os três passos com este slide na tela e siga. O roteiro detalhado da demo está em `../demo_tablet.md`.]
 
-### 7 · Resultados (2:15)
+### 8 · Resultados (2:15)
 Os três planos do começo, agora com evidência. No tempo: o que levava de um a dois dias fica na lista no instante e na TV em até dois minutos. Na visibilidade: toda etapa tem a fila à vista, com a idade de cada ordem. Na conexão: a conferência com o SAP sai todo dia, de terça a sábado.
 
 **Conferi contra fontes que eu não controlo.** No SAP, numa análise de um mês, 96,4% das OPs do GMS também estavam lá; é cobertura, não garantia de que o SAP esteja certo. No sensor da única máquina que tem um, por quinze dias, o apontamento erra cerca de nove minutos por hora, para mais ou para menos, sem tendência: viés próximo de zero.
@@ -89,21 +95,21 @@ Ao medir na origem, **o sistema auditou os próprios indicadores**: o volume da 
 
 O dossiê do Kaizen traz 36 vezes, 87,5% e 97%. **Leio com reserva:** são estimativas da equipe, sem cronometragem.
 
-### 8 · Aderência ao modelo MES (0:50)
+### 9 · Aderência ao modelo MES (0:50)
 O modelo MESA-11 lista onze funções de um sistema de execução. Seis implementadas, uma em expansão, duas parciais e duas fora do escopo. **Nenhuma função mudou de situação desde a qualificação: mudou a prova.** A análise de desempenho segue em expansão enquanto o OEE usar velocidade cadastrada e a acurácia estiver conferida em uma só máquina.
 
-### 9 · Limitações e futuro (1:30)
+### 10 · Limitações e futuro (1:30)
 Com franqueza, o que isto não prova. **É um estudo de caso único**, numa célula de uma planta. Fui eu que desenvolvi, implantei e avaliei, e esse papel duplo favorece leituras benignas; por isso apoiei a avaliação no SAP e no sensor, o que reduz o viés, mas não o elimina. A pilha é proprietária: o Hora-Hora passou dos limites do SharePoint, e isso motivou o pedido de migração para o Dataverse. **A acurácia foi medida em uma só máquina, por quinze dias**, e o terceiro turno registra menos que os outros dois.
 
 Para frente: Forest City, na Carolina do Norte, ainda sem data nem escopo fechados. O que deu defeito aqui virou requisito lá: data com dia e mês invertidos, decimal 0,254 lido como 254, fuso, turnos, idioma e a conferência com o ERP. **Internacionalizar não é traduzir rótulo.**
 
 Em construção: OEE por hora e o simulador de demanda contra pessoas; depois, sensores, Dataverse e genealogia entre lotes.
 
-### 10 · A tese (0:45)
+### 11 · A tese (0:45)
 A mangueira não cria pressão: leva a força até onde o trabalho acontece. O GMS não cria o dado: leva o dado até quem decide. **Não criamos o dado: ele já existia.** O que mudou foi o custo de chegar até ele, que se reduziu a quase nada, no tempo, na visibilidade e na conexão.
 
-### 11 · Referências (apoio)
+### 12 · Referências (apoio)
 Não precisa falar; fica disponível se a banca pedir.
 
-### 12 · Muito obrigado (0:10)
+### 13 · Muito obrigado (0:10)
 **Obrigado.** Fico à disposição da banca.
