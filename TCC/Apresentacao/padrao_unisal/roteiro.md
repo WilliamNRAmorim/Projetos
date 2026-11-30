@@ -122,4 +122,4 @@ Não precisa falar; fica disponível se a banca pedir.
 ### 14 · Muito obrigado (0:20)
 Obrigado. Este trabalho tem um nome na capa, mas foi construído por todas estas pessoas: quem apontou, testou, reclamou e ajudou a melhorar cada versão. Agradeço também ao meu orientador e ao meu coorientador. **Fico à disposição da banca.**
 
-No slide: 80 nomes (primeiro e último nome, em ordem alfabética), "e a todos os operadores dos três turnos da célula" e a orientação.
+No slide: 80 nomes (primeiro e último nome, em ordem alfabética) e a linha da orientação.
