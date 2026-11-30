@@ -89,6 +89,11 @@ def ambiente(n, bloco):
         for j, k in enumerate(np.arange(.4, n / SR - 1.3, 1.6)):
             a = int(k * SR); tt = np.arange(int(1.2 * SR)) / SR; f = (880, 698.5, 784)[j % 3]
             c = (np.sin(2*np.pi*f*tt) + .4*np.sin(2*np.pi*2.76*f*tt) * np.exp(-tt*3)) * np.exp(-tt*3.5) * np.clip(tt/.004, 0, 1) * np.clip((1.2-tt)/.05, 0, 1) * .16; L[a:a+len(tt)] += c; R[a:a+len(tt)] += c * .7
+    elif AMB[bloco] == "pedra":  # gruta: vento grave e gotas com eco
+        w = noise(n, 70, 320) * (.2 + .08*np.sin(t*.5)); L += w; R += np.roll(w, 2700)
+        for j, k in enumerate(np.arange(.6, n / SR - 1.0, 1.35)):
+            a = int(k * SR); tt = np.arange(int(.12 * SR)) / SR; c = np.sin(2*np.pi*((1300, 1050, 1500)[j % 3] + 2500*tt)*tt) * np.exp(-tt*45) * np.clip(tt/.002, 0, 1) * np.clip((.12-tt)/.02, 0, 1) * .3
+            for atraso, g_ in ((0, 1), (.19, .4), (.38, .16)): b_ = a + int(atraso * SR); L[b_:b_+len(c)] += c * g_; R[b_:b_+len(c)] += c * g_ * .7
     else:  # água
         w = noise(n, 150, 700) * (.2 + .17*np.sin(2*np.pi*.45*t)); L += w; R += np.roll(w, 2400)
     return np.stack([L, R], 1)
