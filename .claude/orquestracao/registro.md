@@ -364,3 +364,4 @@ Uma linha por demanda: data | demanda | time e modelo de cada um | por quê | cu
 2026-11-27 | EC215-12LRL usa a BOM da EC215-12L (LRL = L) | chefe (Opus) sozinho | 5 linhas na lista + regra no gerador | baixo
 2026-11-27 | Tirar quadro Sem BOM e alargar barras do inventário | chefe (Opus) sozinho | 1 visual removido + 2 visual.json + gerador | baixo
 2026-11-30 | Entregar o PowerPoint da defesa do TCC | chefe (Sonnet 5.5) sozinho | pedido simples, só localizar e enviar o arquivo | baixo
+2026-11-30 | Passo a passo para tirar MB51 e COOIS atualizados no SAP, com filtros deduzidos dos exports anteriores | chefe (Sonnet 5.5) sozinho | pedido pequeno, só leitura de planilhas | ver uso_2026-11-30.md (sessão curta, baixo)
