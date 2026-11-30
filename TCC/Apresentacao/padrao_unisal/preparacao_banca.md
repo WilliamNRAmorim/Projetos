@@ -94,7 +94,8 @@ Não foi quantificado, porque não se isola das outras mudanças do período. No
 ### Sobre indicadores e decisões de projeto
 
 **"Como o volume era contado 8,3 vezes se a célula tem 8 etapas?"**
-⚠ Tenha essa resposta pronta e conferida nos dados: 8,3 > 8 sugere passadas repetidas (trançadeiras de duas passadas, relances) somadas além das oito etapas. Se não tiver certeza, diga que o indicador somava cada registro de etapa, inclusive passadas repetidas.
+O 8,3 não é "quantas vezes cada mangueira era contada". É a razão entre duas somas do mesmo dia (`GMS/GMS_Diario.md`, 10/09/2026): o KPI "PRODUZIDO" da tela Volume Diário somava os metros de todo evento de fim de etapa (45.578 m), e a saída real da célula foi de 5.472 m. No numerador entra também o material que passou por etapas naquele dia mas ainda não saiu da célula, por isso a razão passa de 8. Exemplo do diário: uma ficha fechou cinco etapas com 800 m cada e virou 4.000 m no KPI, para 800 m de mangueira. "O Sum estava certo; errado era o que estava sendo somado."
+**Quem usava:** o indicador era do **próprio GMS** (tela Volume Diário), e o erro apareceu na conferência contra o que saiu da célula. É o melhor exemplo da tese: medir na origem obriga a conferir a definição do indicador, inclusive a sua.
 
 **"Por que mediana e não média?"**
 Poucas OPs esquecidas abertas numa etapa distorcem a média. No *lead time*, uso também o P90 para mostrar a cauda.
@@ -142,7 +143,7 @@ Em parte, e o texto diz isso: o dado chega à lista no instante e à TV em 2 min
 3. **"Disponível no mesmo segundo"** (subtítulo do slide 4) contra "TV ≤ 2 min" e o BI 8×/dia. É a frase que mais convida a pergunta "isso é tempo real?". Sugestão: "disponível na lista no instante do registro".
 4. **6% (resumo) e 9 min/h (slides)** são métricas diferentes (total agregado × erro por hora). Saiba explicar as duas; veja a seção 3.
 5. **Citação ao lado de resultado próprio.** No slide 9, "(LIN, 2025)" vem ao lado dos 74% e "(WU; XU; ZHENG, 2024)" ao lado do 1–2 dias → 2 min. Pode parecer que o número é deles. Se perguntarem: a citação sustenta o conceito (visibilidade, ganho informacional), o número é seu.
-6. **8,3× com 8 etapas:** confira a explicação nos dados antes da banca (seção 3).
+6. **8,3× com 8 etapas:** resolvido; a explicação está na seção 3 (é razão entre a soma de eventos do dia e a saída da célula, não contagem por mangueira).
 
 ---
 
