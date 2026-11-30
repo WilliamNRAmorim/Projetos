@@ -94,6 +94,16 @@ def ambiente(n, bloco):
         for j, k in enumerate(np.arange(.6, n / SR - 1.0, 1.35)):
             a = int(k * SR); tt = np.arange(int(.12 * SR)) / SR; c = np.sin(2*np.pi*((1300, 1050, 1500)[j % 3] + 2500*tt)*tt) * np.exp(-tt*45) * np.clip(tt/.002, 0, 1) * np.clip((.12-tt)/.02, 0, 1) * .3
             for atraso, g_ in ((0, 1), (.19, .4), (.38, .16)): b_ = a + int(atraso * SR); L[b_:b_+len(c)] += c * g_; R[b_:b_+len(c)] += c * g_ * .7
+    elif AMB[bloco] == "estrada":  # vento de acostamento e um carro passando ao longe
+        w = noise(n, 90, 500) * .16; f = (t % 4.5) / 4.5; car = noise(n, 60, 900) * np.exp(-(((t % 4.5) - 2.2) / .6) ** 2) * .35; L += w + car * (1 - f); R += np.roll(w, 2100) + car * f
+    elif AMB[bloco] == "copias":  # zumbido de tela e bipes que se repetem com atraso
+        w = noise(n, 200, 600) * .07; z = (np.sin(2*np.pi*120*t) + .3*np.sin(2*np.pi*360*t)) * .08; L += w + z; R += np.roll(w, 1500) + z
+        for k in np.arange(.6, n / SR - .7, 1.7):
+            a = int(k * SR); tt = np.arange(int(.09 * SR)) / SR; c = np.sin(2*np.pi*740*tt) * np.clip(tt/.003, 0, 1) * np.clip((.09-tt)/.03, 0, 1) * .2; b_ = a + int(.28 * SR); L[a:a+len(c)] += c; R[b_:b_+len(c)] += c
+    elif AMB[bloco] == "virada":  # mar e fogos distantes
+        w = noise(n, 120, 650) * (.18 + .12*np.sin(2*np.pi*.22*t)); L += w; R += np.roll(w, 2600)
+        for j, k in enumerate(np.arange(.8, n / SR - .8, 1.25)):
+            a = int(k * SR); m = int(.6 * SR); tt = np.arange(m) / SR; c = (np.sin(2*np.pi*(90 - 40*tt)*tt) * np.exp(-tt*9) + .35*noise(m, 800, 3500) * np.exp(-tt*7) * (np.sin(2*np.pi*23*tt) > .6)) * np.clip(tt/.004, 0, 1) * np.clip((.6-tt)/.05, 0, 1) * .35; L[a:a+m] += c * (1 if j % 2 else .5); R[a:a+m] += c * (.5 if j % 2 else 1)
     else:  # água
         w = noise(n, 150, 700) * (.2 + .17*np.sin(2*np.pi*.45*t)); L += w; R += np.roll(w, 2400)
     return np.stack([L, R], 1)
