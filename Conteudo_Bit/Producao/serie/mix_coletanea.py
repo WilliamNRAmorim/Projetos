@@ -82,6 +82,8 @@ def ambiente(n, bloco):
     elif AMB[bloco] == "mata":  # vento e grilos
         w = noise(n, 250, 900) * (.18 + .1*np.sin(t*1.3)); gr = np.sin(2*np.pi*4300*t) * np.clip(np.sin(2*np.pi*28*t)*4, 0, 1) * np.clip(np.sin(2*np.pi*1.7*t)*4 - 1, 0, 1) * .045
         L += w + gr; R += np.roll(w, 900) + np.roll(gr, 7000)
+    elif AMB[bloco] == "campo":  # vento aberto em rajadas
+        w = noise(n, 90, 650) * (.22 + .14*np.sin(t*.55) * np.sin(t*.21 + 1)); L += w; R += np.roll(w, 3100)
     else:  # água
         w = noise(n, 150, 700) * (.2 + .17*np.sin(2*np.pi*.45*t)); L += w; R += np.roll(w, 2400)
     return np.stack([L, R], 1)

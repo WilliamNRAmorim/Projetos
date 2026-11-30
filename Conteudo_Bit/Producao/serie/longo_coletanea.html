@@ -95,6 +95,8 @@ const png = c => new Promise(r => c.toBlob(r, 'image/png'));
       else if (b === 'MATA') { for (const [dx, k] of [[-55, .75], [55, .75], [0, 1]]) { P([[dx, -90 * k + 10], [dx - 40 * k, -20 * k + 10], [dx - 16 * k, -20 * k + 10], [dx - 52 * k, 50 * k + 10], [dx + 52 * k, 50 * k + 10], [dx + 16 * k, -20 * k + 10], [dx + 40 * k, -20 * k + 10], [dx, -90 * k + 10]]); P([[dx, 50 * k + 10], [dx, 90]]); } }
       else if (b === 'RUA') { P([[-50, 90], [-50, -80], [30, -80], [30, -60]]); P([[2, -60], [58, -60], [72, -32], [-12, -32], [2, -60]]); P([[-95, 90], [95, 90]]); P([[12, -8], [0, 36]]); P([[48, -8], [60, 36]]); }
       else if (b === 'SÍTIO') { P([[-82, -80], [-82, 90]]); P([[82, -80], [82, 90]]); for (const dy of [-40, 10, 60]) P([[-82, dy], [82, dy]]); P([[-82, 60], [82, -40]]); }
+      else if (b === 'CAMPO') { P([[-95, 50], [95, 50]]); P([[-45, 50], [-32, 20], [0, 6], [32, 20], [45, 50]]); P([[0, -20], [0, -66]]); P([[-45, -5], [-76, -34]]); P([[45, -5], [76, -34]]); P([[-70, 82], [70, 82]]); }
+      else if (b === 'NOITE') { ctx.arc(-8, 0, 82, .35 * Math.PI, 1.65 * Math.PI); ctx.bezierCurveTo(-45, -40, -45, 40, -8 + 82 * Math.cos(.35 * Math.PI), 82 * Math.sin(.35 * Math.PI)); P([[58, -50], [58, -10]]); P([[38, -30], [78, -30]]); }
       else { for (const dy of [-45, 5, 55]) { ctx.moveTo(-95, dy); for (let i = -95; i <= 95; i += 5) ctx.lineTo(i, dy + Math.sin(i / 95 * Math.PI * 2.5) * 17); } }
       ctx.stroke(); ctx.restore(); }
     const dois = n => String(n).padStart(2, '0');
@@ -154,7 +156,7 @@ const png = c => new Promise(r => c.toBlob(r, 'image/png'));
       foto(g, prox, 1312 + (1 - a) * 120, 0, 608, H, 1 + tt * .012); g.fillStyle = AC; g.fillRect(1300 + (1 - a) * 120, 0, 12, H);
       txt(g, `PARTE ${j + 1} DE ${BLOCOS.length}`, 110, 200, MONO(46), AC, 8);
       icone(g, b, 230, 400, 240, PAPER, ease(tt / 1.1));
-      g.globalAlpha = a; txt(g, b, 96, 800 + (1 - a) * 40, F(330, 900), PAPER, -10); g.globalAlpha = 1;
+      g.globalAlpha = a; txt(g, b, 96, 800 + (1 - a) * 40, F(K.corpoBloco || 330, 900), PAPER, -10); g.globalAlpha = 1;
       txt(g, `A SEGUIR  ${dois(prox + 1)}/10`, 110, 912, MONO(38), MUTE, 4);
       txt(g, C[prox].nome, 110, 990, F(64, 800), PAPER);
     }
@@ -172,7 +174,7 @@ const png = c => new Promise(r => c.toBlob(r, 'image/png'));
     }
     function final(tt, dur) {
       g.fillStyle = INK; g.fillRect(0, 0, W, H);
-      BLOCOS.forEach((b, j) => { const a = ease((tt - .2 - j * .45) / .35), x = 96 + j * 480; g.globalAlpha = a; icone(g, b, x + 55, 120, 96, AC, a); txt(g, b, x + 135, 150, F(86, 900), PAPER, 4); g.globalAlpha = 1; });
+      BLOCOS.forEach((b, j) => { const a = ease((tt - .2 - j * .45) / .35), x = 96 + j * (K.passoFinal || 480); g.globalAlpha = a; icone(g, b, x + 55, 120, 96, AC, a); txt(g, b, x + 135, 150, F(86, 900), PAPER, 4); g.globalAlpha = 1; });
       for (let i = 0; i < 10; i++) { const w = 160, x = 96 + i * (w + 14.2), a = ease((tt - .3 - i * .07) / .4); g.globalAlpha = a; foto(g, i, x, 225, w, 320, 1.12); txt(g, dois(i + 1), x, 590, MONO(30), MUTE); g.globalAlpha = 1; }
       const a = ease((tt - 1.9) / .5); g.globalAlpha = a; bloco(g, K.pergunta || 'Qual dessas lendas já contaram na sua família?', 90, 730, 1740, 92, 2, PAPER); g.globalAlpha = 1;
       const b = ease((tt - 4.4) / .5); g.globalAlpha = b; g.fillStyle = AC; g.fillRect(96, 900, 1728, 108); txt(g, K.pedido || 'Escreva nos comentários: o nome dela e a sua cidade', W / 2, 972, F(58, 900), INK, 0, 'center'); g.globalAlpha = 1;
