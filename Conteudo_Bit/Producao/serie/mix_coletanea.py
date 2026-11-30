@@ -84,6 +84,11 @@ def ambiente(n, bloco):
         L += w + gr; R += np.roll(w, 900) + np.roll(gr, 7000)
     elif AMB[bloco] == "campo":  # vento aberto em rajadas
         w = noise(n, 90, 650) * (.22 + .14*np.sin(t*.55) * np.sin(t*.21 + 1)); L += w; R += np.roll(w, 3100)
+    elif AMB[bloco] == "sinos":  # vento frio e sinos distantes
+        w = noise(n, 100, 480) * (.18 + .1*np.sin(t*.6)); L += w; R += np.roll(w, 2000)
+        for j, k in enumerate(np.arange(.4, n / SR - 1.3, 1.6)):
+            a = int(k * SR); tt = np.arange(int(1.2 * SR)) / SR; f = (880, 698.5, 784)[j % 3]
+            c = (np.sin(2*np.pi*f*tt) + .4*np.sin(2*np.pi*2.76*f*tt) * np.exp(-tt*3)) * np.exp(-tt*3.5) * np.clip(tt/.004, 0, 1) * np.clip((1.2-tt)/.05, 0, 1) * .16; L[a:a+len(tt)] += c; R[a:a+len(tt)] += c * .7
     else:  # água
         w = noise(n, 150, 700) * (.2 + .17*np.sin(2*np.pi*.45*t)); L += w; R += np.roll(w, 2400)
     return np.stack([L, R], 1)

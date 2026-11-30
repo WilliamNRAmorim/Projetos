@@ -97,6 +97,9 @@ const png = c => new Promise(r => c.toBlob(r, 'image/png'));
       else if (b === 'SÍTIO') { P([[-82, -80], [-82, 90]]); P([[82, -80], [82, 90]]); for (const dy of [-40, 10, 60]) P([[-82, dy], [82, dy]]); P([[-82, 60], [82, -40]]); }
       else if (b === 'CAMPO') { P([[-95, 50], [95, 50]]); P([[-45, 50], [-32, 20], [0, 6], [32, 20], [45, 50]]); P([[0, -20], [0, -66]]); P([[-45, -5], [-76, -34]]); P([[45, -5], [76, -34]]); P([[-70, 82], [70, 82]]); }
       else if (b === 'NOITE') { ctx.arc(-8, 0, 82, .35 * Math.PI, 1.65 * Math.PI); ctx.bezierCurveTo(-45, -40, -45, 40, -8 + 82 * Math.cos(.35 * Math.PI), 82 * Math.sin(.35 * Math.PI)); P([[58, -50], [58, -10]]); P([[38, -30], [78, -30]]); }
+      else if (b === 'LUZES') { ctx.moveTo(-95, -60); ctx.quadraticCurveTo(0, -5, 95, -60); for (const [dx, dy] of [[-55, -42], [0, -32], [55, -42]]) { P([[dx, dy], [dx, dy + 24]]); P([[dx - 20, dy + 62], [dx - 14, dy + 24], [dx + 14, dy + 24], [dx + 20, dy + 62], [dx, dy + 94], [dx - 20, dy + 62]]); } }
+      else if (b === 'PRESENTES') { P([[-80, -30], [80, -30], [80, 4], [-80, 4], [-80, -30]]); P([[-66, 4], [-66, 90], [66, 90], [66, 4]]); P([[0, -30], [0, 90]]); P([[0, -30], [-48, -80], [-56, -44], [0, -30], [56, -44], [48, -80], [0, -30]]); }
+      else if (b === 'VISITAS') { P([[-62, 92], [-62, -88], [62, -88], [62, 92]]); P([[-95, 92], [95, 92]]); ctx.moveTo(30, -22); ctx.arc(0, -22, 30, 0, 2 * Math.PI); P([[24, 30], [40, 30]]); }
       else { for (const dy of [-45, 5, 55]) { ctx.moveTo(-95, dy); for (let i = -95; i <= 95; i += 5) ctx.lineTo(i, dy + Math.sin(i / 95 * Math.PI * 2.5) * 17); } }
       ctx.stroke(); ctx.restore(); }
     const dois = n => String(n).padStart(2, '0');
@@ -147,7 +150,7 @@ const png = c => new Promise(r => c.toBlob(r, 'image/png'));
         const t2 = tt - t3; txt(g, K.titulo ? K.titulo.join(' ') : 'NÃO ABRA AINDA', 96, 150, MONO(40), AC, 6);
         txt(g, K.chamada || '10 LENDAS BRASILEIRAS', 90, 285, F(124, 900), PAPER, -4);
         for (let i = 0; i < 10; i++) { const a = ease((t2 - i * .09) / .4), w = 160, x = 96 + i * (w + 14.2), y = 370 + (1 - a) * 60; g.globalAlpha = a; foto(g, i, x, y, w, 390, 1.12); txt(g, dois(i + 1), x, y + 436, MONO(30), MUTE); g.globalAlpha = 1; }
-        BLOCOS.forEach((b, j) => { const a = ease((t2 - 1.0 - j * .5) / .35), x = 96 + j * 600; g.globalAlpha = a; icone(g, b, x + 62, 940, 110, AC, a); txt(g, b, x + 150, 974, F(96, 900), PAPER, 4); g.globalAlpha = 1; });
+        BLOCOS.forEach((b, j) => { const a = ease((t2 - 1.0 - j * .5) / .35), x = 96 + j * 600; g.globalAlpha = a; icone(g, b, x + 62, 940, 110, AC, a); txt(g, b, x + 150, 974, F(K.corpoFase2 || 96, 900), PAPER, 4); g.globalAlpha = 1; });
       }
     }
     // abertura de bloco: j = bloco, prox = índice do primeiro conto
@@ -174,7 +177,7 @@ const png = c => new Promise(r => c.toBlob(r, 'image/png'));
     }
     function final(tt, dur) {
       g.fillStyle = INK; g.fillRect(0, 0, W, H);
-      BLOCOS.forEach((b, j) => { const a = ease((tt - .2 - j * .45) / .35), x = 96 + j * (K.passoFinal || 480); g.globalAlpha = a; icone(g, b, x + 55, 120, 96, AC, a); txt(g, b, x + 135, 150, F(86, 900), PAPER, 4); g.globalAlpha = 1; });
+      BLOCOS.forEach((b, j) => { const a = ease((tt - .2 - j * .45) / .35), x = 96 + j * (K.passoFinal || 480); g.globalAlpha = a; icone(g, b, x + 55, 120, 96, AC, a); txt(g, b, x + 135, 150, F(K.corpoFinal || 86, 900), PAPER, 4); g.globalAlpha = 1; });
       for (let i = 0; i < 10; i++) { const w = 160, x = 96 + i * (w + 14.2), a = ease((tt - .3 - i * .07) / .4); g.globalAlpha = a; foto(g, i, x, 225, w, 320, 1.12); txt(g, dois(i + 1), x, 590, MONO(30), MUTE); g.globalAlpha = 1; }
       const a = ease((tt - 1.9) / .5); g.globalAlpha = a; bloco(g, K.pergunta || 'Qual dessas lendas já contaram na sua família?', 90, 730, 1740, 92, 2, PAPER); g.globalAlpha = 1;
       const b = ease((tt - 4.4) / .5); g.globalAlpha = b; g.fillStyle = AC; g.fillRect(96, 900, 1728, 108); txt(g, K.pedido || 'Escreva nos comentários: o nome dela e a sua cidade', W / 2, 972, F(58, 900), INK, 0, 'center'); g.globalAlpha = 1;
