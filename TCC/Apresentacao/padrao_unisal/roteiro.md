@@ -30,7 +30,7 @@ Para editar, mexa no PPTX desta pasta e exporte o PDF de novo (o Google Slides e
 
 Fecha em cerca de 19 minutos e meio, o que deixa meio minuto de folga num tempo de 20.
 
-Mudanças de 30/11: saiu o cartão "Toque de 48 px" do método; os cartões de limitações deram lugar à tabela de Forest City (as limitações ficam só na fala, se a banca perguntar); entrou o slide da arquitetura de dados; demonstração e tese ganharam cartões; logo do GMS na capa e no encerramento. Estas mudanças foram feitas direto no PPTX: o Google Slides do Drive ficou na versão de 29/11.
+Mudanças de 30/11: saiu o cartão "Toque de 48 px" do método; os cartões de limitações deram lugar à tabela de Forest City (as limitações ficam só na fala, se a banca perguntar); entrou o slide da arquitetura de dados; demonstração e tese ganharam cartões; logo do GMS na capa e no encerramento; um carretel do GMS ao lado do número da página fecha um pouco a cada slide (cheio no 14). Estas mudanças foram feitas direto no PPTX: o Google Slides do Drive ficou na versão de 29/11.
 
 ## Fala
 
