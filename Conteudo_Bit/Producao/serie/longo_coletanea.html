@@ -1,4 +1,14 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>longo coletanea</title>
+<!doctype html>
+<!-- Coletânea N (sem ?n= é o piloto, N=1, caminhos antigos). Outro N: em Producao/serie, serve.ps1 ligado, U = http://127.0.0.1:5178/Producao/serie/longo_coletanea.html?n=N
+1. coletanea_N.json (copie o 2): blocos, textos, contos [num,nome,local,regra,bloco,fim,capa,mp4 em Semanal/]; bloco novo pede ícone em icone() e ambiente no mix
+2. python gen_voz_coletanea.py N   (lê contos-de-terror-semana/coletanea-N-roteiro.md; grava stems/serie/coletanea-N)
+3. node driver.js render "U&pcm=1"   (PCM e folha fins.png em Semanal/_tmp_colN); ajustar fim/capa no json
+4. python mix_coletanea.py ../../Semanal/_tmp_colN N   (linha, mix.wav, capitulos.txt)
+5. node driver.js render "U&mini=1" ; quadros: node driver.js shot "U&t=1,6,20" folha.png --w=1920 --h=1100
+6. node driver.js render "U&render=1" --lim=3000   (Semanal/coletanea-N/coletanea_N.mp4)
+7. node driver.js render "U&verif=1" --lim=3000   (confere quadros/repetidos do MP4 final, grava contato.png e _tmp_colN/final.f32)
+8. python mix_coletanea.py --medir ../../Semanal/_tmp_colN/final.f32 coletanea_linha_N.json ; apagar _tmp_colN e mix.wav -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>longo coletanea</title>
 <script src="../brand.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
 <script>document.write(`<link rel="stylesheet" href="${BRAND.fontsCSS}">`)</script>
@@ -10,10 +20,13 @@ const W = 1920, H = 1080, FPS = 30, SR = 48000, q = new URLSearchParams(location
 const sleep = ms => new Promise(r => setTimeout(r, ms)), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = x => 1 - Math.pow(1 - clamp(x), 3);
 const INK = BRAND.ink, INK2 = BRAND.ink2, PAPER = BRAND.paper, MUTE = BRAND.mute, AC = BRAND.accent;
 const F = (px, w = 800) => `${w} ${px}px Geist, 'Segoe UI', sans-serif`, MONO = (px, w = 700) => `${w} ${px}px 'Geist Mono', monospace`;
-const BLOCOS = ['CASA', 'MATA', 'ÁGUA'];
+const NUM = q.get('n') || '1', PIL = NUM === '1', SUF = PIL ? '' : '_' + NUM, STEMS = '../stems/serie/coletanea' + (PIL ? '' : '-' + NUM), SAIDA = PIL ? 'coletanea-piloto' : 'coletanea-' + NUM, MP4 = PIL ? 'coletanea_piloto.mp4' : `coletanea_${NUM}.mp4`, TMP = '_tmp_col' + NUM;
+const salvar = async (dir, name, body) => { const r = await fetch(`/save?dir=${dir}&name=${name}`, { method: 'POST', body }); if (!r.ok) throw new Error('SAVE status ' + r.status); };
+const png = c => new Promise(r => c.toBlob(r, 'image/png'));
 (async () => {
   try {
-    const D = await (await fetch('coletanea_linha.json')).json(), C = D.contos;
+    const K = PIL ? { blocos: ['CASA', 'MATA', 'ÁGUA'] } : await (await fetch(`coletanea_${NUM}.json`)).json(), BLOCOS = K.blocos;
+    const pcm = q.has('pcm'), D = pcm ? { contos: [] } : await (await fetch(`coletanea_linha${SUF}.json`)).json(), C = D.contos;
     await loadBrandFonts(); await document.fonts.load('500 40px "Geist Mono"');
     const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
     const cv = mk(W, H), g = cv.getContext('2d');
@@ -44,17 +57,44 @@ const BLOCOS = ['CASA', 'MATA', 'ÁGUA'];
           if (fed >= N && !acabou) { acabou = true; await dec.flush(); } else await sleep(1);
         } }, fechar() { if (atual) atual.close(); fila.forEach(f => f.close()); fila = []; dec.close(); } };
     }
+    const wavF32 = async url => { const b = await new OfflineAudioContext(2, SR, SR).decodeAudioData(await (await fetch(url)).arrayBuffer()), L = b.getChannelData(0), R = b.getChannelData(Math.min(1, b.numberOfChannels - 1)), d = new Float32Array(b.length * 2); for (let i = 0; i < b.length; i++) { d[2 * i] = L[i]; d[2 * i + 1] = R[i]; } return d; };
+    if (pcm) { // áudio dos contos e da voz em f32 + folha dos últimos 7,5 s de cada conto (para escolher fim e capa)
+      const sh = mk(135 * 16, 262 * K.contos.length), s = sh.getContext('2d'); s.fillStyle = '#000'; s.fillRect(0, 0, sh.width, sh.height);
+      for (let i = 0; i < K.contos.length; i++) { const c = K.contos[i], u = '/Semanal/' + c[7], L = await leitor(u), dur = L.N / 30;
+        for (let j = 0; j < 16; j++) { const t = dur - 7.5 + j * .49; s.drawImage(await L.quadro(Math.round(t * 30)), j * 135, i * 262, 133, 237); s.fillStyle = '#fff'; s.font = '14px monospace'; s.fillText(`${c[0]}  ${t.toFixed(2)}`, j * 135 + 2, i * 262 + 254); } L.fechar();
+        await salvar(TMP, `s${String(c[0]).padStart(2, '0')}.f32`, await wavF32(u)); }
+      for (let i = 0; i <= K.contos.length; i++) { const n = String(i).padStart(2, '0'); await salvar(TMP, `n${n}.f32`, await wavF32(`${STEMS}/n${n}.mp3`)); }
+      await salvar(TMP, 'fins.png', await png(sh)); document.title = 'ready pcm'; return;
+    }
+    if (q.has('verif')) { // decodifica o MP4 final inteiro
+      const u = `/Semanal/${SAIDA}/${MP4}`, L = await leitor(u), a = mk(96, 54), ag = a.getContext('2d', { willReadFrequently: true }), rel = { quadros: L.N, esperado: Math.round(D.dur * FPS), contos: [] };
+      const sh = mk(1920, 270 * 9), s = sh.getContext('2d'), marcas = []; for (const p of D.partes) marcas.push(...(p.tipo === 'conto' ? [p.t0 + 2, p.t0 + p.dur / 2] : [p.t0 + p.dur * .7])); let m = 0;
+      const foto = async fk => { while (m < marcas.length && Math.round(marcas[m] * FPS) <= fk) { const x = (m % 4) * 480, y = Math.floor(m / 4) * 270; s.drawImage(await L.quadro(fk), x, y, 478, 268); s.fillStyle = '#0f0'; s.font = '16px monospace'; s.fillText(marcas[m].toFixed(1) + 's', x + 4, y + 262); m++; } };
+      const dif = (x, y) => { let e = 0; for (let i = 0; i < x.length; i += 4) e += Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]); return e / (x.length * .75); };
+      for (const p of D.partes) { const n = Math.round(p.dur * FPS), a0 = Math.round(p.t0 * FPS);
+        if (p.tipo !== 'conto') { while (m < marcas.length && marcas[m] < p.t0 + p.dur) await foto(Math.round(marcas[m] * FPS)); continue; }
+        // por conto: quadros repetidos no painel central do final vs. no MP4 de origem
+        const src = await leitor(C[p.i].url); let ant = null, antS = null, iguais = 0, iguaisS = 0, erro = 0, pior = 0, ne = 0;
+        for (let k = 7; k < n - 8; k++) { ag.drawImage(await L.quadro(a0 + k), (W - 608) / 2, 0, 608, H, 0, 0, 96, 54); const x = ag.getImageData(0, 0, 96, 54).data; ag.drawImage(await src.quadro(k), 0, 0, 1080, 1920, 0, 0, 96, 54); const y = ag.getImageData(0, 0, 96, 54).data;
+          const e = dif(x, y); erro += e; pior = Math.max(pior, e); ne++; if (ant && dif(x, ant) < .05) iguais++; if (antS && dif(y, antS) < .05) iguaisS++; ant = x; antS = y; await foto(a0 + k); }
+        rel.contos.push([p.i + 1, iguais, iguaisS, +(erro / ne).toFixed(2), +pior.toFixed(2)]); src.fechar(); document.title = 'verif ' + p.i; }
+      L.fechar(); const c = mk(1920, 270 * Math.ceil(m / 4)); c.getContext('2d').drawImage(sh, 0, 0); await salvar(SAIDA, 'contato.png', await png(c));
+      await salvar(TMP, 'final.f32', await wavF32(u)); window.MOTOR_INFO = rel; document.title = 'ready verif'; return;
+    }
     const capas = [];
     for (const c of C) { const L = await leitor(c.url), k = mk(1080, 1920); k.getContext('2d').drawImage(await L.quadro(Math.round(c.capa * 30)), 0, 0, 1080, 1920); capas.push(k); L.fechar(); }
     // texto: quebra em linhas e reduz o corpo até caber
     function linhas(ctx, txt, larg) { const out = []; let l = ''; for (const p of txt.split(' ')) { const n = l ? l + ' ' + p : p; if (ctx.measureText(n).width > larg && l) { out.push(l); l = p; } else l = n; } out.push(l); return out; }
     function bloco(ctx, txt, x, y, larg, px, maxL, cor, w = 900, lh = 1.04) { let ls; for (; px > 30; px -= 2) { ctx.font = F(px, w); ls = linhas(ctx, txt, larg); if (ls.length <= maxL && ls.every(l => ctx.measureText(l).width <= larg)) break; } ctx.fillStyle = cor; ls.forEach((l, i) => ctx.fillText(l, x, y + i * px * lh)); return y + (ls.length - 1) * px * lh; }
+    function alto(ctx, s, x, y, larg, px, k, cor) { ctx.save(); ctx.translate(x, y); ctx.scale(1, k); bloco(ctx, s, 0, 0, larg, px, 1, cor); ctx.restore(); } // linha em caixa alta esticada, para palavra longa em coluna estreita
     function txt(ctx, s, x, y, font, cor, esp = 0, al = 'left') { ctx.font = font; ctx.fillStyle = cor; ctx.letterSpacing = esp + 'px'; ctx.textAlign = al; ctx.fillText(s, x, y); ctx.letterSpacing = '0px'; ctx.textAlign = 'left'; }
     // desenhos de linha de cada bloco (casa, mata, água), centrados em 0,0 numa caixa de 200x200
     function icone(ctx, b, x, y, s, cor, p = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(s / 200, s / 200); ctx.strokeStyle = cor; ctx.lineWidth = 9; ctx.lineJoin = 'miter'; ctx.setLineDash([1400 * p, 1400]); ctx.beginPath();
       const P = a => a.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
       if (b === 'CASA') { P([[-90, -10], [0, -90], [90, -10]]); P([[-70, -26], [-70, 90], [70, 90], [70, -26]]); P([[-24, 90], [-24, 20], [24, 20], [24, 90]]); }
       else if (b === 'MATA') { for (const [dx, k] of [[-55, .75], [55, .75], [0, 1]]) { P([[dx, -90 * k + 10], [dx - 40 * k, -20 * k + 10], [dx - 16 * k, -20 * k + 10], [dx - 52 * k, 50 * k + 10], [dx + 52 * k, 50 * k + 10], [dx + 16 * k, -20 * k + 10], [dx + 40 * k, -20 * k + 10], [dx, -90 * k + 10]]); P([[dx, 50 * k + 10], [dx, 90]]); } }
+      else if (b === 'RUA') { P([[-50, 90], [-50, -80], [30, -80], [30, -60]]); P([[2, -60], [58, -60], [72, -32], [-12, -32], [2, -60]]); P([[-95, 90], [95, 90]]); P([[12, -8], [0, 36]]); P([[48, -8], [60, 36]]); }
+      else if (b === 'SÍTIO') { P([[-82, -80], [-82, 90]]); P([[82, -80], [82, 90]]); for (const dy of [-40, 10, 60]) P([[-82, dy], [82, dy]]); P([[-82, 60], [82, -40]]); }
       else { for (const dy of [-45, 5, 55]) { ctx.moveTo(-95, dy); for (let i = -95; i <= 95; i += 5) ctx.lineTo(i, dy + Math.sin(i / 95 * Math.PI * 2.5) * 17); } }
       ctx.stroke(); ctx.restore(); }
     const dois = n => String(n).padStart(2, '0');
@@ -62,7 +102,7 @@ const BLOCOS = ['CASA', 'MATA', 'ÁGUA'];
     const VW = 608, VX = (W - VW) / 2;
     const paineis = C.map((c, i) => { const k = mk(W, H), p = k.getContext('2d'); p.fillStyle = INK; p.fillRect(0, 0, W, H);
       // esquerda: número, blocos
-      txt(p, 'LENDA', 60, 130, MONO(40), MUTE, 8);
+      txt(p, K.rotulo || 'LENDA', 60, 130, MONO(40), MUTE, 8);
       p.font = F(340, 900); p.letterSpacing = '-14px'; p.fillStyle = PAPER; p.fillText(dois(i + 1), 46, 440); p.letterSpacing = '0px';
       txt(p, 'DE 10', 60, 530, F(76, 900), AC, 2);
       p.fillStyle = INK2; p.fillRect(60, 600, 530, 4);
@@ -89,18 +129,21 @@ const BLOCOS = ['CASA', 'MATA', 'ÁGUA'];
     function foto(ctx, i, x, y, w, h, zoom = 1) { const k = capas[i], s = Math.max(w / 1080, h / 1920) * zoom; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(k, x + (w - 1080 * s) / 2, y + (h - 1920 * s) / 2, 1080 * s, 1920 * s); ctx.restore(); }
     function abertura(tt, dur) {
       g.fillStyle = INK; g.fillRect(0, 0, W, H);
-      const virada = dur - 2.45; // entra o bloco CASA em "Começamos dentro de casa"
+      const virada = D.partes[0].virada ?? dur - 2.45, t3 = D.partes[0].fase2 ?? 3.9; // o 1º bloco entra na última frase
       if (tt >= virada) return cartaoBloco(0, 0, tt - virada, dur - virada);
-      const fase2 = tt > 3.9;
+      const fase2 = tt > t3;
       // porta com batidas
       const px = 1360, py = 150, pw = 420, ph = 780; let sx = 0; for (const b of [.1, .42, .74]) { const d = tt - b; if (d > 0 && d < .3) sx += Math.sin(d * 90) * 10 * (1 - d / .3); }
-      if (!fase2) { g.strokeStyle = PAPER; g.lineWidth = 10; g.strokeRect(px + sx, py, pw, ph); g.lineWidth = 4; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(px + sx + k * pw / 4, py); g.lineTo(px + sx + k * pw / 4, py + ph); g.stroke(); }
+      if (!fase2 && K.arte) { // personagem do longo (recorte do quadro de capa sem o texto do Short) e título
+        const [ci, cy, ch] = K.arte, w = H * 1080 / ch, x = W - w + sx, z = 1 + tt * .012; g.save(); g.beginPath(); g.rect(x, 0, w, H); g.clip(); g.drawImage(capas[ci], 0, cy, 1080, ch, x - w * (z - 1) / 2, -H * (z - 1) / 2, w * z, H * z); g.restore(); g.fillStyle = AC; g.fillRect(x - 12, 0, 12, H);
+        g.globalAlpha = ease(tt / .6); bloco(g, K.titulo[0], 90, 500, x - 150, 330, 1, PAPER); alto(g, K.titulo[1] + '.', 90, 820, x - 150, 230, 1.7, AC); g.globalAlpha = 1;
+      } else if (!fase2) { g.strokeStyle = PAPER; g.lineWidth = 10; g.strokeRect(px + sx, py, pw, ph); g.lineWidth = 4; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(px + sx + k * pw / 4, py); g.lineTo(px + sx + k * pw / 4, py + ph); g.stroke(); }
         g.fillStyle = AC; g.fillRect(px + sx - 30, py + 360, pw + 60, 34);
         for (const b of [.1, .42, .74, 1.9, 2.9]) { const d = tt - b; if (d > 0 && d < .8) { g.strokeStyle = `rgba(255,59,31,${1 - d / .8})`; g.lineWidth = 8; g.strokeRect(px - d * 140, py + 250 - d * 140, pw + d * 280, 250 + d * 280); } }
         const a = ease(tt / .6); g.globalAlpha = a; txt(g, 'NÃO ABRA', 130, 500, F(230, 900), PAPER, -8); txt(g, 'AINDA.', 130, 740, F(230, 900), AC, -8); g.globalAlpha = 1;
       } else {
-        const t2 = tt - 3.9; txt(g, 'NÃO ABRA AINDA', 96, 150, MONO(40), AC, 6);
-        txt(g, '10 LENDAS BRASILEIRAS', 90, 285, F(124, 900), PAPER, -4);
+        const t2 = tt - t3; txt(g, K.titulo ? K.titulo.join(' ') : 'NÃO ABRA AINDA', 96, 150, MONO(40), AC, 6);
+        txt(g, K.chamada || '10 LENDAS BRASILEIRAS', 90, 285, F(124, 900), PAPER, -4);
         for (let i = 0; i < 10; i++) { const a = ease((t2 - i * .09) / .4), w = 160, x = 96 + i * (w + 14.2), y = 370 + (1 - a) * 60; g.globalAlpha = a; foto(g, i, x, y, w, 390, 1.12); txt(g, dois(i + 1), x, y + 436, MONO(30), MUTE); g.globalAlpha = 1; }
         BLOCOS.forEach((b, j) => { const a = ease((t2 - 1.0 - j * .5) / .35), x = 96 + j * 600; g.globalAlpha = a; icone(g, b, x + 62, 940, 110, AC, a); txt(g, b, x + 150, 974, F(96, 900), PAPER, 4); g.globalAlpha = 1; });
       }
@@ -109,7 +152,7 @@ const BLOCOS = ['CASA', 'MATA', 'ÁGUA'];
     function cartaoBloco(j, prox, tt, dur) {
       g.fillStyle = INK; g.fillRect(0, 0, W, H); const b = BLOCOS[j], a = ease(tt / .5);
       foto(g, prox, 1312 + (1 - a) * 120, 0, 608, H, 1 + tt * .012); g.fillStyle = AC; g.fillRect(1300 + (1 - a) * 120, 0, 12, H);
-      txt(g, `PARTE ${j + 1} DE 3`, 110, 200, MONO(46), AC, 8);
+      txt(g, `PARTE ${j + 1} DE ${BLOCOS.length}`, 110, 200, MONO(46), AC, 8);
       icone(g, b, 230, 400, 240, PAPER, ease(tt / 1.1));
       g.globalAlpha = a; txt(g, b, 96, 800 + (1 - a) * 40, F(330, 900), PAPER, -10); g.globalAlpha = 1;
       txt(g, `A SEGUIR  ${dois(prox + 1)}/10`, 110, 912, MONO(38), MUTE, 4);
@@ -131,8 +174,8 @@ const BLOCOS = ['CASA', 'MATA', 'ÁGUA'];
       g.fillStyle = INK; g.fillRect(0, 0, W, H);
       BLOCOS.forEach((b, j) => { const a = ease((tt - .2 - j * .45) / .35), x = 96 + j * 480; g.globalAlpha = a; icone(g, b, x + 55, 120, 96, AC, a); txt(g, b, x + 135, 150, F(86, 900), PAPER, 4); g.globalAlpha = 1; });
       for (let i = 0; i < 10; i++) { const w = 160, x = 96 + i * (w + 14.2), a = ease((tt - .3 - i * .07) / .4); g.globalAlpha = a; foto(g, i, x, 225, w, 320, 1.12); txt(g, dois(i + 1), x, 590, MONO(30), MUTE); g.globalAlpha = 1; }
-      const a = ease((tt - 1.9) / .5); g.globalAlpha = a; bloco(g, 'Qual dessas lendas já contaram na sua família?', 90, 730, 1740, 92, 2, PAPER); g.globalAlpha = 1;
-      const b = ease((tt - 4.4) / .5); g.globalAlpha = b; g.fillStyle = AC; g.fillRect(96, 900, 1728, 108); txt(g, 'Escreva nos comentários: o nome dela e a sua cidade', W / 2, 972, F(58, 900), INK, 0, 'center'); g.globalAlpha = 1;
+      const a = ease((tt - 1.9) / .5); g.globalAlpha = a; bloco(g, K.pergunta || 'Qual dessas lendas já contaram na sua família?', 90, 730, 1740, 92, 2, PAPER); g.globalAlpha = 1;
+      const b = ease((tt - 4.4) / .5); g.globalAlpha = b; g.fillStyle = AC; g.fillRect(96, 900, 1728, 108); txt(g, K.pedido || 'Escreva nos comentários: o nome dela e a sua cidade', W / 2, 972, F(58, 900), INK, 0, 'center'); g.globalAlpha = 1;
     }
     async function quadro(T) {
       let p = D.partes[D.partes.length - 1]; for (const s of D.partes) if (T < s.t0 + s.dur - 1e-4) { p = s; break; }
@@ -140,7 +183,7 @@ const BLOCOS = ['CASA', 'MATA', 'ÁGUA'];
       if (p.tipo === 'conto') await conto(p.i, tt, p.dur);
       else if (p.n === 0) abertura(tt, p.dur);
       else if (p.prox === null) final(tt, p.dur);
-      else if (p.prox === 3 || p.prox === 6) cartaoBloco(p.prox / 3, p.prox, tt, p.dur);
+      else if (C[p.prox].bloco !== C[p.prox - 1].bloco) cartaoBloco(BLOCOS.indexOf(C[p.prox].bloco), p.prox, tt, p.dur);
       else ligacao(p.prox, tt, p.dur);
       grain(g, W, H, p.tipo === 'conto' ? 0.05 : 0.09);
       // fusão pelo preto nas emendas
@@ -150,13 +193,14 @@ const BLOCOS = ['CASA', 'MATA', 'ÁGUA'];
     if (q.has('mini')) {
       const m = mk(1280, 720), c = m.getContext('2d'); c.fillStyle = INK; c.fillRect(0, 0, 1280, 720);
       // Cabra Cabriola na porta (recorte do quadro sem o texto do Short)
-      const k = capas[0]; 
-      c.drawImage(k, 0, 660, 1080, 1060, 600, 0, 720 * 1080 / 1060, 720);
-      c.fillStyle = AC; c.fillRect(586, 0, 14, 720);
-      txt(c, 'NÃO', 38, 190, F(196, 900), PAPER, -7); txt(c, 'ABRA', 38, 362, F(196, 900), PAPER, -7); txt(c, 'AINDA', 38, 534, F(170, 900), AC, -7);
-      c.fillStyle = PAPER; c.fillRect(38, 580, 510, 108); txt(c, '10 LENDAS', 293, 664, F(84, 900), INK, -2, 'center');
+      const [ci, cy, ch] = K.arte || [0, 660, 1060], w = 720 * 1080 / ch, x = K.arte ? 1280 - w : 600;
+      c.drawImage(capas[ci], 0, cy, 1080, ch, x, 0, w, 720);
+      c.fillStyle = AC; c.fillRect(x - 14, 0, 14, 720);
+      if (K.arte) { bloco(c, K.titulo[0], 34, 260, x - 80, 230, 1, PAPER); alto(c, K.titulo[1], 34, 500, x - 76, 200, 1.9, AC); }
+      else { txt(c, 'NÃO', 38, 190, F(196, 900), PAPER, -7); txt(c, 'ABRA', 38, 362, F(196, 900), PAPER, -7); txt(c, 'AINDA', 38, 534, F(170, 900), AC, -7); }
+      const selo = K.selo || '10 LENDAS', sw = K.arte ? x - 80 : 510; c.fillStyle = PAPER; c.fillRect(38, 580, sw, 108); c.font = F(84, 900); const sp = Math.min(84, Math.floor(84 * (sw - 36) / c.measureText(selo).width)); txt(c, selo, 38 + sw / 2, 664, F(sp, 900), INK, -2, 'center');
       grain(c, 1280, 720, 0.07);
-      const blob = await new Promise(r => m.toBlob(r, 'image/png')); await fetch('/save?dir=coletanea-piloto&name=miniatura.png', { method: 'POST', body: blob });
+      const blob = await new Promise(r => m.toBlob(r, 'image/png')); await salvar(SAIDA, 'miniatura.png', blob);
       m.style.width = '100%'; document.body.append(m); document.title = 'ready mini ' + blob.size; return;
     }
     window.MOTOR_INFO = { dur: D.dur };
@@ -165,7 +209,7 @@ const BLOCOS = ['CASA', 'MATA', 'ÁGUA'];
       for (let n = 0; n < ts.length; n++) { await quadro(ts[n]); sg.drawImage(cv, (n % cols) * sw, Math.floor(n / cols) * sh, sw - 4, sh - 4); }
       sheet.style.cssText = 'width:100%;display:block'; document.body.append(sheet); document.title = 'ready ' + D.dur; return;
     }
-    const buf = await new OfflineAudioContext(2, SR, SR).decodeAudioData(await (await fetch('../stems/serie/coletanea/mix.wav')).arrayBuffer());
+    const buf = await new OfflineAudioContext(2, SR, SR).decodeAudioData(await (await fetch(STEMS + '/mix.wav')).arrayBuffer());
     const AL = buf.getChannelData(0), AR = buf.getChannelData(1), len = buf.length;
     const mux = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, audio: { codec: 'aac', numberOfChannels: 2, sampleRate: SR }, fastStart: 'in-memory' });
     let err = null, nv = 0; const ve = new VideoEncoder({ output: (c, m) => { try { mux.addVideoChunk(c, m); nv++; } catch (x) { err = err || x; } }, error: e => { err = e; } });
@@ -177,7 +221,7 @@ const BLOCOS = ['CASA', 'MATA', 'ÁGUA'];
       if (err) throw err; for (let w = 0; ve.encodeQueueSize > 10; w++) { if (w > 4000) throw new Error('encoder parado'); await sleep(5); } if (fr % 15 === 0) document.title = `${fr}/${total}`; }
     await ve.flush(); await ae.flush(); if (err) throw err; if (nv !== total) throw new Error(`video com ${nv} de ${total} quadros`); mux.finalize();
     if (v) { v.fechar(); v = null; }
-    const rs = await fetch(q.get('max') ? '/save?dir=tmp&name=teste.mp4' : '/save?dir=coletanea-piloto&name=coletanea_piloto.mp4', { method: 'POST', body: mux.target.buffer }); if (!rs.ok) throw new Error('SAVE status ' + rs.status);
+    const rs = await fetch(q.get('max') ? '/save?dir=tmp&name=teste.mp4' : `/save?dir=${SAIDA}&name=${MP4}`, { method: 'POST', body: mux.target.buffer }); if (!rs.ok) throw new Error('SAVE status ' + rs.status);
     document.title = 'ready ' + D.dur;
   } catch (e) { console.error(e); document.title = 'erro: ' + e.message; document.body.append(Object.assign(document.createElement('pre'), { textContent: 'ERRO: ' + e.message })); }
 })();

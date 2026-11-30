@@ -1,3 +1,4 @@
+# N>=2: python mix_coletanea.py <pasta .f32> N  (lê coletanea_N.json; passo a passo no topo de longo_coletanea.html)
 # Coletânea piloto: monta a linha do tempo (coletanea_linha.json), capitulos.txt e a mixagem final (stems/serie/coletanea/mix.wav).
 # Uso: python mix_coletanea.py <pasta com os .f32 estéreo 48 kHz: sNN (áudio dos MP4) e n00..n10 (voz nova, de gen_voz_coletanea.py)>
 # Medir: python mix_coletanea.py --medir <arquivo.f32> [coletanea_linha.json]
@@ -58,6 +59,10 @@ CONTOS = [(19, "Cabra Cabriola", "Pernambuco", "Só abra ao ouvir a cantiga", "C
           (7, "Cabeça de Cuia", "Piauí, rio Parnaíba", "Ouviu a cuia? Não abra", "ÁGUA", 52.25, 53.3),
           (9, "Caboclo d’Água", "Rio São Francisco", "Leve carranca e fumo", "ÁGUA", 54.00, 55.3),
           (21, "Boiúna", "Amazônia", "Barco iluminado à noite? Desvie", "ÁGUA", 54.97, 56.3)]
+NUM = sys.argv[2] if len(sys.argv) > 2 else "1"; PIL = NUM == "1"; AMB = {"CASA": "casa", "MATA": "mata", "ÁGUA": "agua", "RUA": "rua", "SÍTIO": "mata"}
+if not PIL:
+    K = json.load(open(os.path.join(here, f"coletanea_{NUM}.json"), encoding="utf-8")); CONTOS = [tuple(c[:7]) for c in K["contos"]]; AMB.update(K.get("ambiente", {}))
+NC = len(CONTOS)
 rng = np.random.default_rng(7)
 def noise(n, lo, hi):
     f = np.fft.rfftfreq(n, 1 / SR); s = np.fft.rfft(rng.standard_normal(n)) * (1 / (1 + (lo / (f + 1)) ** 4)) * (1 / (1 + (f / hi) ** 4))
@@ -68,10 +73,13 @@ def ambiente(n, bloco):
     t = np.arange(n) / SR
     d = np.sin(2*np.pi*55*t) * .6 + np.sin(2*np.pi*82.4*t + np.sin(t*.7)) * .35 + np.sin(2*np.pi*110.6*t) * .15
     L, R = d.copy(), d.copy()
-    if bloco == "CASA":  # relógio
+    if AMB[bloco] == "casa":  # relógio
         for k in np.arange(.5, n / SR - .2, 1.0):
             a = int(k * SR); m = int(.03 * SR); tt = np.arange(m) / SR; c = np.sin(2*np.pi*1900*tt) * np.exp(-tt*220) * np.clip(tt/.001, 0, 1) * .5; L[a:a+m] += c; R[a:a+m] += c
-    elif bloco == "MATA":  # vento e grilos
+    elif AMB[bloco] == "rua":  # vento baixo e zumbido de poste
+        w = noise(n, 120, 520) * (.2 + .12*np.sin(t*.8)); z = (np.sin(2*np.pi*120*t) + .4*np.sin(2*np.pi*240*t)) * .07
+        L += w + z; R += np.roll(w, 1700) + z
+    elif AMB[bloco] == "mata":  # vento e grilos
         w = noise(n, 250, 900) * (.18 + .1*np.sin(t*1.3)); gr = np.sin(2*np.pi*4300*t) * np.clip(np.sin(2*np.pi*28*t)*4, 0, 1) * np.clip(np.sin(2*np.pi*1.7*t)*4 - 1, 0, 1) * .045
         L += w + gr; R += np.roll(w, 900) + np.roll(gr, 7000)
     else:  # água
@@ -82,7 +90,7 @@ def parte_nova(i, lead, tail, bloco):
     util = (nz[-1] - max(0, nz[0] - 480)) / SR
     v = fades(v, .01, .05); v = v * 10 ** ((-14.3 - lufs(v)) / 20)
     n = int(round((lead + util + tail) * 30)) * (SR // 30)
-    am = ambiente(n, bloco); am = am * 10 ** ((-31 - lufs(am)) / 20); am = fades(am, .35, .5 if i < 10 else 2.0)
+    am = ambiente(n, bloco); am = am * 10 ** ((-31 - lufs(am)) / 20); am = fades(am, .35, .5 if i < NC else 2.0)
     def hit(at, amp, f0):  # batida na porta (abertura) ou golpe grave (ligações)
         m = int(.4 * SR); tt = np.arange(m) / SR
         h = (np.sin(2*np.pi*(f0 - 30*tt)*tt) * np.exp(-tt*12) + .2*noise(m, 100, 600)*np.exp(-tt*45)) * amp * np.clip(tt/.003, 0, 1) * np.clip((.4-tt)/.05, 0, 1)
@@ -96,20 +104,24 @@ partes, audio, t = [], [], 0.0
 def add(x, **p):
     global t
     d = len(x) / SR; partes.append(dict(p, t0=round(t, 4), dur=round(d, 4))); audio.append(x); t += d
-add(parte_nova(0, 1.1, .4, "CASA"), tipo="cartao", n=0, prox=0, voz=1.1)
+extra = {}
+if not PIL:  # abertura: as trocas de tela caem no fim das pausas entre as frases
+    v = load(os.path.join(tmp, "n00.f32")); nz = np.where(np.abs(v).max(1) > .008)[0]; j = np.where(np.diff(nz) > .25 * SR)[0]; ini = max(0, nz[0] - 480)
+    fr = [round(float(1.1 + (nz[k + 1] - ini) / SR - .1), 3) for k in j]; print("frases da abertura em", fr); extra = dict(fase2=fr[0], virada=fr[-1])
+add(parte_nova(0, 1.1, .4, CONTOS[0][4]), tipo="cartao", n=0, prox=0, voz=1.1, **extra)
 for i, (num, nome, reg, regra, bloco, fim, capa) in enumerate(CONTOS):
     if i: add(parte_nova(i, .3, .35, bloco), tipo="cartao", n=i, prox=i, voz=.3)
     s = load(os.path.join(tmp, f"s{num:02d}.f32")); n = int(fim * 30) * (SR // 30); s = fades(s[:n], .015, .25)
     add(s * 10 ** ((-14 - lufs(s)) / 20), tipo="conto", i=i)
-add(parte_nova(10, .4, 3.8, "ÁGUA"), tipo="cartao", n=10, prox=None, voz=.4)
+add(parte_nova(NC, .4, 3.8, CONTOS[-1][4]), tipo="cartao", n=NC, prox=None, voz=.4)
 mix = limiter(np.concatenate(audio))
 mix = limiter(mix * 10 ** ((-14 - lufs(mix)) / 20))
 g = lambda p: "/" + os.path.relpath(glob.glob(os.path.join(root, "Semanal", "soltos-semana-*", f"{p:02d}_*.mp4"))[0], root).replace(os.sep, "/")
 json.dump(dict(dur=round(t, 4), partes=partes, contos=[dict(num=c[0], nome=c[1], regiao=c[2], regra=c[3], bloco=c[4], fim=c[5], capa=c[6], url=g(c[0])) for c in CONTOS]),
-          open(os.path.join(here, "coletanea_linha.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-with wave.open(os.path.join(here, "..", "stems", "serie", "coletanea", "mix.wav"), "wb") as w:
+          open(os.path.join(here, "coletanea_linha.json" if PIL else f"coletanea_linha_{NUM}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+with wave.open(os.path.join(here, "..", "stems", "serie", "coletanea" if PIL else f"coletanea-{NUM}", "mix.wav"), "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(mix, -1, 1) * 32767).astype("<i2").tobytes())
 mm = lambda s: f"{int(s)//60}:{int(s)%60:02d}"
 caps = ["0:00 Abertura"] + [f'{mm(p["t0"])} {p["i"]+1}. {CONTOS[p["i"]][1]} ({CONTOS[p["i"]][4]})' for p in partes if p["tipo"] == "conto"] + [f'{mm(partes[-1]["t0"])} Encerramento']
-d = os.path.join(root, "Semanal", "coletanea-piloto"); os.makedirs(d, exist_ok=True); open(os.path.join(d, "capitulos.txt"), "w", encoding="utf-8").write("\n".join(caps) + "\n")
+d = os.path.join(root, "Semanal", "coletanea-piloto" if PIL else f"coletanea-{NUM}"); os.makedirs(d, exist_ok=True); open(os.path.join(d, "capitulos.txt"), "w", encoding="utf-8").write("\n".join(caps) + "\n")
 print("dur", mm(t), round(t, 2), "LUFS", round(lufs(mix), 2), "pico", round(20*np.log10(np.abs(mix).max()), 2)); print("\n".join(caps))
