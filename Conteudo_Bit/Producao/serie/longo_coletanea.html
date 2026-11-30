@@ -1,0 +1,239 @@
+<!doctype html>
+<!-- Coletânea N (sem ?n= é o piloto, N=1, caminhos antigos). Outro N: em Producao/serie, serve.ps1 ligado, U = http://127.0.0.1:5178/Producao/serie/longo_coletanea.html?n=N
+1. coletanea_N.json (copie o 2): blocos, textos, contos [num,nome,local,regra,bloco,fim,capa,mp4 em Semanal/]; bloco novo pede ícone em icone() e ambiente no mix
+2. python gen_voz_coletanea.py N   (lê contos-de-terror-semana/coletanea-N-roteiro.md; grava stems/serie/coletanea-N)
+3. node driver.js render "U&pcm=1"   (PCM e folha fins.png em Semanal/_tmp_colN); ajustar fim/capa no json
+4. python mix_coletanea.py ../../Semanal/_tmp_colN N   (linha, mix.wav, capitulos.txt)
+5. node driver.js render "U&mini=1" ; quadros: node driver.js shot "U&t=1,6,20" folha.png --w=1920 --h=1100
+6. node driver.js render "U&render=1" --lim=3000   (Semanal/coletanea-N/coletanea_N.mp4)
+7. node driver.js render "U&verif=1" --lim=3000   (confere quadros/repetidos do MP4 final, grava contato.png e _tmp_colN/final.f32)
+8. python mix_coletanea.py --medir ../../Semanal/_tmp_colN/final.f32 coletanea_linha_N.json ; apagar _tmp_colN e mix.wav -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>longo coletanea</title>
+<script src="../brand.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
+<script>document.write(`<link rel="stylesheet" href="${BRAND.fontsCSS}">`)</script>
+<style>body{margin:0;background:#222;padding:0;color:#eee;font:14px monospace}</style></head><body>
+<script>
+// Coletânea 16:9 (base: longo_saga.html). Junta MP4 prontos; linha do tempo em coletanea_linha.json e áudio em stems/serie/coletanea/mix.wav (rodar mix_coletanea.py antes).
+// ?render=1 grava Semanal/coletanea-piloto/coletanea_piloto.mp4 · ?t=1,20 folha de quadros · ?mini=1 grava miniatura.png
+const W = 1920, H = 1080, FPS = 30, SR = 48000, q = new URLSearchParams(location.search);
+const sleep = ms => new Promise(r => setTimeout(r, ms)), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const INK = BRAND.ink, INK2 = BRAND.ink2, PAPER = BRAND.paper, MUTE = BRAND.mute, AC = BRAND.accent;
+const F = (px, w = 800) => `${w} ${px}px Geist, 'Segoe UI', sans-serif`, MONO = (px, w = 700) => `${w} ${px}px 'Geist Mono', monospace`;
+const NUM = q.get('n') || '1', PIL = NUM === '1', SUF = PIL ? '' : '_' + NUM, STEMS = '../stems/serie/coletanea' + (PIL ? '' : '-' + NUM), SAIDA = PIL ? 'coletanea-piloto' : 'coletanea-' + NUM, MP4 = PIL ? 'coletanea_piloto.mp4' : `coletanea_${NUM}.mp4`, TMP = '_tmp_col' + NUM;
+const salvar = async (dir, name, body) => { const r = await fetch(`/save?dir=${dir}&name=${name}`, { method: 'POST', body }); if (!r.ok) throw new Error('SAVE status ' + r.status); };
+const png = c => new Promise(r => c.toBlob(r, 'image/png'));
+(async () => {
+  try {
+    const K = PIL ? { blocos: ['CASA', 'MATA', 'ÁGUA'] } : await (await fetch(`coletanea_${NUM}.json`)).json(), BLOCOS = K.blocos;
+    const pcm = q.has('pcm'), D = pcm ? { contos: [] } : await (await fetch(`coletanea_linha${SUF}.json`)).json(), C = D.contos;
+    await loadBrandFonts(); await document.fonts.load('500 40px "Geist Mono"');
+    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const cv = mk(W, H), g = cv.getContext('2d');
+    // leitor exato de quadros: demultiplexa o MP4 (H.264, sem B-frames) e decodifica em sequência com WebCodecs. O seek de <video> no Edge headless repetia quadros (29/11).
+    async function leitor(url) {
+      const ab = await (await fetch(url)).arrayBuffer(), dv = new DataView(ab), u8 = new Uint8Array(ab), tipo = o => String.fromCharCode(...u8.subarray(o + 4, o + 8));
+      const filhos = (a, b) => { const r = []; while (a + 8 <= b) { const n = dv.getUint32(a); if (n < 8) break; r.push({ t: tipo(a), a: a + 8, b: a + n, ini: a }); a += n; } return r; };
+      const um = (x, t) => filhos(x.a, x.b).find(c => c.t === t);
+      const moov = filhos(0, ab.byteLength).find(c => c.t === 'moov'), trak = filhos(moov.a, moov.b).filter(c => c.t === 'trak').find(t => { const h = um(um(t, 'mdia'), 'hdlr'); return tipo(h.a + 4 + 0) === 'vide'; });
+      const stbl = um(um(um(trak, 'mdia'), 'minf'), 'stbl'), stsd = um(stbl, 'stsd'), avc1 = filhos(stsd.a + 8, stsd.b)[0], avcC = filhos(avc1.a + 78, avc1.b).find(c => c.t === 'avcC');
+      const desc = u8.slice(avcC.a, avcC.b), hex = x => x.toString(16).padStart(2, '0');
+      const sz = um(stbl, 'stsz'), fixo = dv.getUint32(sz.a + 4), N = dv.getUint32(sz.a + 8), tam = Array.from({ length: N }, (_, i) => fixo || dv.getUint32(sz.a + 12 + 4 * i));
+      const co = um(stbl, 'stco') || um(stbl, 'co64'), nc = dv.getUint32(co.a + 4), chunks = Array.from({ length: nc }, (_, i) => co.t === 'stco' ? dv.getUint32(co.a + 8 + 4 * i) : Number(dv.getBigUint64(co.a + 8 + 8 * i)));
+      const sc = um(stbl, 'stsc'), ne = dv.getUint32(sc.a + 4), E = Array.from({ length: ne }, (_, i) => [dv.getUint32(sc.a + 8 + 12 * i), dv.getUint32(sc.a + 12 + 12 * i)]);
+      const pos = []; for (let c = 0, i = 0, e = 0; c < nc; c++) { while (e + 1 < ne && E[e + 1][0] <= c + 1) e++; let o = chunks[c]; for (let k = 0; k < E[e][1] && i < N; k++, i++) { pos.push(o); o += tam[i]; } }
+      const ss = um(stbl, 'stss'), chave = new Set(ss ? Array.from({ length: dv.getUint32(ss.a + 4) }, (_, i) => dv.getUint32(ss.a + 8 + 4 * i) - 1) : [0]);
+      let fila = [], erro = null, fed = 0, acabou = false;
+      const dec = new VideoDecoder({ output: f => fila.push(f), error: e => { erro = e; } });
+      dec.configure({ codec: 'avc1.' + hex(desc[1]) + hex(desc[2]) + hex(desc[3]), description: desc, hardwareAcceleration: 'prefer-software', optimizeForLatency: true });
+      let atual = null;
+      return { N, async quadro(k) {
+        k = Math.max(0, Math.min(N - 1, k)); if (atual && atual.timestamp === k) return atual;
+        for (let espera = 0; ; espera++) {
+          while (fila.length && fila[0].timestamp <= k) { if (atual) atual.close(); atual = fila.shift(); }
+          if (atual && atual.timestamp === k) return atual;
+          if (erro) throw erro; if (espera > 5000) throw new Error('decoder parado em ' + url + ' quadro ' + k);
+          while (fed < N && fed <= k + 6) { dec.decode(new EncodedVideoChunk({ type: chave.has(fed) ? 'key' : 'delta', timestamp: fed, data: u8.subarray(pos[fed], pos[fed] + tam[fed]) })); fed++; }
+          if (fed >= N && !acabou) { acabou = true; await dec.flush(); } else await sleep(1);
+        } }, fechar() { if (atual) atual.close(); fila.forEach(f => f.close()); fila = []; dec.close(); } };
+    }
+    const wavF32 = async url => { const b = await new OfflineAudioContext(2, SR, SR).decodeAudioData(await (await fetch(url)).arrayBuffer()), L = b.getChannelData(0), R = b.getChannelData(Math.min(1, b.numberOfChannels - 1)), d = new Float32Array(b.length * 2); for (let i = 0; i < b.length; i++) { d[2 * i] = L[i]; d[2 * i + 1] = R[i]; } return d; };
+    if (pcm) { // áudio dos contos e da voz em f32 + folha dos últimos 7,5 s de cada conto (para escolher fim e capa)
+      const sh = mk(135 * 16, 262 * K.contos.length), s = sh.getContext('2d'); s.fillStyle = '#000'; s.fillRect(0, 0, sh.width, sh.height);
+      for (let i = 0; i < K.contos.length; i++) { const c = K.contos[i], u = '/Semanal/' + c[7], L = await leitor(u), dur = L.N / 30;
+        for (let j = 0; j < 16; j++) { const t = dur - 7.5 + j * .49; s.drawImage(await L.quadro(Math.round(t * 30)), j * 135, i * 262, 133, 237); s.fillStyle = '#fff'; s.font = '14px monospace'; s.fillText(`${c[0]}  ${t.toFixed(2)}`, j * 135 + 2, i * 262 + 254); } L.fechar();
+        await salvar(TMP, `s${String(c[0]).padStart(2, '0')}.f32`, await wavF32(u)); }
+      for (let i = 0; i <= K.contos.length; i++) { const n = String(i).padStart(2, '0'); await salvar(TMP, `n${n}.f32`, await wavF32(`${STEMS}/n${n}.mp3`)); }
+      await salvar(TMP, 'fins.png', await png(sh)); document.title = 'ready pcm'; return;
+    }
+    if (q.has('verif')) { // decodifica o MP4 final inteiro
+      const u = `/Semanal/${SAIDA}/${MP4}`, L = await leitor(u), a = mk(96, 54), ag = a.getContext('2d', { willReadFrequently: true }), rel = { quadros: L.N, esperado: Math.round(D.dur * FPS), contos: [] };
+      const sh = mk(1920, 270 * 9), s = sh.getContext('2d'), marcas = []; for (const p of D.partes) marcas.push(...(p.tipo === 'conto' ? [p.t0 + 2, p.t0 + p.dur / 2] : [p.t0 + p.dur * .7])); let m = 0;
+      const foto = async fk => { while (m < marcas.length && Math.round(marcas[m] * FPS) <= fk) { const x = (m % 4) * 480, y = Math.floor(m / 4) * 270; s.drawImage(await L.quadro(fk), x, y, 478, 268); s.fillStyle = '#0f0'; s.font = '16px monospace'; s.fillText(marcas[m].toFixed(1) + 's', x + 4, y + 262); m++; } };
+      const dif = (x, y) => { let e = 0; for (let i = 0; i < x.length; i += 4) e += Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]); return e / (x.length * .75); };
+      for (const p of D.partes) { const n = Math.round(p.dur * FPS), a0 = Math.round(p.t0 * FPS);
+        if (p.tipo !== 'conto') { while (m < marcas.length && marcas[m] < p.t0 + p.dur) await foto(Math.round(marcas[m] * FPS)); continue; }
+        // por conto: quadros repetidos no painel central do final vs. no MP4 de origem
+        const src = await leitor(C[p.i].url); let ant = null, antS = null, iguais = 0, iguaisS = 0, erro = 0, pior = 0, ne = 0;
+        for (let k = 7; k < n - 8; k++) { ag.drawImage(await L.quadro(a0 + k), (W - 608) / 2, 0, 608, H, 0, 0, 96, 54); const x = ag.getImageData(0, 0, 96, 54).data; ag.drawImage(await src.quadro(k), 0, 0, 1080, 1920, 0, 0, 96, 54); const y = ag.getImageData(0, 0, 96, 54).data;
+          const e = dif(x, y); erro += e; pior = Math.max(pior, e); ne++; if (ant && dif(x, ant) < .05) iguais++; if (antS && dif(y, antS) < .05) iguaisS++; ant = x; antS = y; await foto(a0 + k); }
+        rel.contos.push([p.i + 1, iguais, iguaisS, +(erro / ne).toFixed(2), +pior.toFixed(2)]); src.fechar(); document.title = 'verif ' + p.i; }
+      L.fechar(); const c = mk(1920, 270 * Math.ceil(m / 4)); c.getContext('2d').drawImage(sh, 0, 0); await salvar(SAIDA, 'contato.png', await png(c));
+      await salvar(TMP, 'final.f32', await wavF32(u)); window.MOTOR_INFO = rel; document.title = 'ready verif'; return;
+    }
+    const capas = [];
+    for (const c of C) { const L = await leitor(c.url), k = mk(1080, 1920); k.getContext('2d').drawImage(await L.quadro(Math.round(c.capa * 30)), 0, 0, 1080, 1920); capas.push(k); L.fechar(); }
+    // arte opcional [conto, y, alt, x, larg, instante]: recorte também na horizontal e quadro próprio, diferente do de capa
+    let arteImg = null; if (K.arte && K.arte[5] && C.length) { const L = await leitor(C[K.arte[0]].url); arteImg = mk(1080, 1920); arteImg.getContext('2d').drawImage(await L.quadro(Math.round(K.arte[5] * 30)), 0, 0, 1080, 1920); L.fechar(); }
+    // texto: quebra em linhas e reduz o corpo até caber
+    function linhas(ctx, txt, larg) { const out = []; let l = ''; for (const p of txt.split(' ')) { const n = l ? l + ' ' + p : p; if (ctx.measureText(n).width > larg && l) { out.push(l); l = p; } else l = n; } out.push(l); return out; }
+    function bloco(ctx, txt, x, y, larg, px, maxL, cor, w = 900, lh = 1.04) { let ls; for (; px > 30; px -= 2) { ctx.font = F(px, w); ls = linhas(ctx, txt, larg); if (ls.length <= maxL && ls.every(l => ctx.measureText(l).width <= larg)) break; } ctx.fillStyle = cor; ls.forEach((l, i) => ctx.fillText(l, x, y + i * px * lh)); return y + (ls.length - 1) * px * lh; }
+    function alto(ctx, s, x, y, larg, px, k, cor) { ctx.save(); ctx.translate(x, y); ctx.scale(1, k); bloco(ctx, s, 0, 0, larg, px, 1, cor); ctx.restore(); } // linha em caixa alta esticada, para palavra longa em coluna estreita
+    function txt(ctx, s, x, y, font, cor, esp = 0, al = 'left') { ctx.font = font; ctx.fillStyle = cor; ctx.letterSpacing = esp + 'px'; ctx.textAlign = al; ctx.fillText(s, x, y); ctx.letterSpacing = '0px'; ctx.textAlign = 'left'; }
+    // desenhos de linha de cada bloco (casa, mata, água), centrados em 0,0 numa caixa de 200x200
+    function icone(ctx, b, x, y, s, cor, p = 1) { ctx.save(); ctx.translate(x, y); ctx.scale(s / 200, s / 200); ctx.strokeStyle = cor; ctx.lineWidth = 9; ctx.lineJoin = 'miter'; ctx.setLineDash([1400 * p, 1400]); ctx.beginPath();
+      const P = a => a.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+      if (b === 'CASA') { P([[-90, -10], [0, -90], [90, -10]]); P([[-70, -26], [-70, 90], [70, 90], [70, -26]]); P([[-24, 90], [-24, 20], [24, 20], [24, 90]]); }
+      else if (b === 'MATA') { for (const [dx, k] of [[-55, .75], [55, .75], [0, 1]]) { P([[dx, -90 * k + 10], [dx - 40 * k, -20 * k + 10], [dx - 16 * k, -20 * k + 10], [dx - 52 * k, 50 * k + 10], [dx + 52 * k, 50 * k + 10], [dx + 16 * k, -20 * k + 10], [dx + 40 * k, -20 * k + 10], [dx, -90 * k + 10]]); P([[dx, 50 * k + 10], [dx, 90]]); } }
+      else if (b === 'RUA') { P([[-50, 90], [-50, -80], [30, -80], [30, -60]]); P([[2, -60], [58, -60], [72, -32], [-12, -32], [2, -60]]); P([[-95, 90], [95, 90]]); P([[12, -8], [0, 36]]); P([[48, -8], [60, 36]]); }
+      else if (b === 'SÍTIO') { P([[-82, -80], [-82, 90]]); P([[82, -80], [82, 90]]); for (const dy of [-40, 10, 60]) P([[-82, dy], [82, dy]]); P([[-82, 60], [82, -40]]); }
+      else if (b === 'CAMPO') { P([[-95, 50], [95, 50]]); P([[-45, 50], [-32, 20], [0, 6], [32, 20], [45, 50]]); P([[0, -20], [0, -66]]); P([[-45, -5], [-76, -34]]); P([[45, -5], [76, -34]]); P([[-70, 82], [70, 82]]); }
+      else if (b === 'NOITE') { ctx.arc(-8, 0, 82, .35 * Math.PI, 1.65 * Math.PI); ctx.bezierCurveTo(-45, -40, -45, 40, -8 + 82 * Math.cos(.35 * Math.PI), 82 * Math.sin(.35 * Math.PI)); P([[58, -50], [58, -10]]); P([[38, -30], [78, -30]]); }
+      else if (b === 'LUZES') { ctx.moveTo(-95, -60); ctx.quadraticCurveTo(0, -5, 95, -60); for (const [dx, dy] of [[-55, -42], [0, -32], [55, -42]]) { P([[dx, dy], [dx, dy + 24]]); P([[dx - 20, dy + 62], [dx - 14, dy + 24], [dx + 14, dy + 24], [dx + 20, dy + 62], [dx, dy + 94], [dx - 20, dy + 62]]); } }
+      else if (b === 'PRESENTES') { P([[-80, -30], [80, -30], [80, 4], [-80, 4], [-80, -30]]); P([[-66, 4], [-66, 90], [66, 90], [66, 4]]); P([[0, -30], [0, 90]]); P([[0, -30], [-48, -80], [-56, -44], [0, -30], [56, -44], [48, -80], [0, -30]]); }
+      else if (b === 'VISITAS') { P([[-62, 92], [-62, -88], [62, -88], [62, 92]]); P([[-95, 92], [95, 92]]); ctx.moveTo(30, -22); ctx.arc(0, -22, 30, 0, 2 * Math.PI); P([[24, 30], [40, 30]]); }
+      else if (b === 'PEDRA') { P([[-95, 80], [-70, -5], [-30, -70], [25, -82], [72, -25], [95, 80], [-95, 80]]); P([[-34, 80], [-26, 22], [0, 2], [26, 22], [34, 80]]); P([[-30, -70], [-8, -35], [25, -82]]); }
+      else if (b === 'ESTRADA') { P([[-95, 90], [-28, -80]]); P([[95, 90], [28, -80]]); for (const [a, z] of [[-70, -48], [-18, 14], [46, 88]]) P([[0, a], [0, z]]); }
+      else if (b === 'CÓPIAS') { P([[-82, -82], [38, -82], [38, 38], [-82, 38], [-82, -82]]); P([[38, -38], [82, -38], [82, 82], [-38, 82], [-38, 38]]); }
+      else if (b === 'VIRADA') { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; P([[Math.cos(a) * 30, Math.sin(a) * 30], [Math.cos(a) * 90, Math.sin(a) * 90]]); } }
+      else { for (const dy of [-45, 5, 55]) { ctx.moveTo(-95, dy); for (let i = -95; i <= 95; i += 5) ctx.lineTo(i, dy + Math.sin(i / 95 * Math.PI * 2.5) * 17); } }
+      ctx.stroke(); ctx.restore(); }
+    const dois = n => String(n).padStart(2, '0');
+    // painéis fixos do conto: vídeo vertical no centro (608x1080), 656 px de cada lado
+    const VW = 608, VX = (W - VW) / 2;
+    const paineis = C.map((c, i) => { const k = mk(W, H), p = k.getContext('2d'); p.fillStyle = INK; p.fillRect(0, 0, W, H);
+      // esquerda: número, blocos
+      txt(p, K.rotulo || 'LENDA', 60, 130, MONO(40), MUTE, 8);
+      p.font = F(340, 900); p.letterSpacing = '-14px'; p.fillStyle = PAPER; p.fillText(dois(i + 1), 46, 440); p.letterSpacing = '0px';
+      txt(p, 'DE 10', 60, 530, F(76, 900), AC, 2);
+      p.fillStyle = INK2; p.fillRect(60, 600, 530, 4);
+      BLOCOS.forEach((b, j) => { const y = 660 + j * 110, on = b === c.bloco; if (on) { p.fillStyle = AC; p.fillRect(60, y, 530, 94); } icone(p, b, 114, y + 47, 62, on ? INK : '#55544F'); txt(p, b, 178, y + 69, F(62, 900), on ? INK : '#55544F', 4); });
+      // direita: nome, região, regra
+      const x = VX + VW + 56, lw = W - x - 50;
+      txt(p, `BLOCO ${c.bloco}`, x, 130, MONO(36), MUTE, 5);
+      p.fillStyle = AC; p.fillRect(x, 168, 90, 8);
+      let y = bloco(p, c.nome.toUpperCase(), x, 290, lw, 104, 3, PAPER);
+      y = bloco(p, c.regiao, x, y + 84, lw, 48, 2, MUTE, 700, 1.15);
+      p.fillStyle = INK2; p.fillRect(x, 610, lw, 4);
+      txt(p, 'A REGRA', x, 690, MONO(42), AC, 6);
+      bloco(p, c.regra, x, 786, lw, 82, 3, PAPER, 800, 1.1);
+      return k; });
+    // vídeo corrente
+    let v = null, vi = -1, ultimo = 0;
+    async function conto(i, tt, dur) {
+      const k = Math.round(tt * 30); if (vi !== i || k < ultimo) { if (v) v.fechar(); v = await leitor(C[i].url); vi = i; } ultimo = k;
+      const f = await v.quadro(k); g.drawImage(paineis[i], 0, 0); g.drawImage(f, VX, 0, VW, H);
+      g.fillStyle = INK2; g.fillRect(60, 1030, 530, 8); for (let k = 0; k < 10; k++) { g.fillStyle = INK; g.fillRect(60 + (k + 1) * 53 - 4, 1030, 4, 8); }
+      g.fillStyle = AC; g.fillRect(60, 1030, 53 * (i + clamp(tt / dur)) - 2, 8);
+    }
+    // cartões
+    function foto(ctx, i, x, y, w, h, zoom = 1) { const k = capas[i], s = Math.max(w / 1080, h / 1920) * zoom; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(k, x + (w - 1080 * s) / 2, y + (h - 1920 * s) / 2, 1080 * s, 1920 * s); ctx.restore(); }
+    function abertura(tt, dur) {
+      g.fillStyle = INK; g.fillRect(0, 0, W, H);
+      const virada = D.partes[0].virada ?? dur - 2.45, t3 = D.partes[0].fase2 ?? 3.9; // o 1º bloco entra na última frase
+      if (tt >= virada) return cartaoBloco(0, 0, tt - virada, dur - virada);
+      const fase2 = tt > t3;
+      // porta com batidas
+      const px = 1360, py = 150, pw = 420, ph = 780; let sx = 0; for (const b of [.1, .42, .74]) { const d = tt - b; if (d > 0 && d < .3) sx += Math.sin(d * 90) * 10 * (1 - d / .3); }
+      if (!fase2 && K.arte) { // personagem do longo (recorte do quadro de capa sem o texto do Short) e título
+        const [ci, cy, ch, cx = 0, cw = 1080] = K.arte, w = H * cw / ch, x = W - w + sx, z = 1 + tt * .012; g.save(); g.beginPath(); g.rect(x, 0, w, H); g.clip(); g.drawImage(arteImg || capas[ci], cx, cy, cw, ch, x - w * (z - 1) / 2, -H * (z - 1) / 2, w * z, H * z); g.restore(); g.fillStyle = AC; g.fillRect(x - 12, 0, 12, H);
+        g.globalAlpha = ease(tt / .6); bloco(g, K.titulo[0], 90, 500, x - 150, 330, 1, PAPER); alto(g, K.titulo[1] + '.', 90, 820, x - 150, 230, 1.7, AC); g.globalAlpha = 1;
+      } else if (!fase2) { g.strokeStyle = PAPER; g.lineWidth = 10; g.strokeRect(px + sx, py, pw, ph); g.lineWidth = 4; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(px + sx + k * pw / 4, py); g.lineTo(px + sx + k * pw / 4, py + ph); g.stroke(); }
+        g.fillStyle = AC; g.fillRect(px + sx - 30, py + 360, pw + 60, 34);
+        for (const b of [.1, .42, .74, 1.9, 2.9]) { const d = tt - b; if (d > 0 && d < .8) { g.strokeStyle = `rgba(255,59,31,${1 - d / .8})`; g.lineWidth = 8; g.strokeRect(px - d * 140, py + 250 - d * 140, pw + d * 280, 250 + d * 280); } }
+        const a = ease(tt / .6); g.globalAlpha = a; txt(g, 'NÃO ABRA', 130, 500, F(230, 900), PAPER, -8); txt(g, 'AINDA.', 130, 740, F(230, 900), AC, -8); g.globalAlpha = 1;
+      } else {
+        const t2 = tt - t3; txt(g, K.titulo ? K.titulo.join(' ') : 'NÃO ABRA AINDA', 96, 150, MONO(40), AC, 6);
+        txt(g, K.chamada || '10 LENDAS BRASILEIRAS', 90, 285, F(124, 900), PAPER, -4);
+        for (let i = 0; i < 10; i++) { const a = ease((t2 - i * .09) / .4), w = 160, x = 96 + i * (w + 14.2), y = 370 + (1 - a) * 60; g.globalAlpha = a; foto(g, i, x, y, w, 390, 1.12); txt(g, dois(i + 1), x, y + 436, MONO(30), MUTE); g.globalAlpha = 1; }
+        BLOCOS.forEach((b, j) => { const a = ease((t2 - 1.0 - j * .5) / .35), x = 96 + j * 600; g.globalAlpha = a; icone(g, b, x + 62, 940, 110, AC, a); txt(g, b, x + 150, 974, F(K.corpoFase2 || 96, 900), PAPER, 4); g.globalAlpha = 1; });
+      }
+    }
+    // abertura de bloco: j = bloco, prox = índice do primeiro conto
+    function cartaoBloco(j, prox, tt, dur) {
+      g.fillStyle = INK; g.fillRect(0, 0, W, H); const b = BLOCOS[j], a = ease(tt / .5);
+      foto(g, prox, 1312 + (1 - a) * 120, 0, 608, H, 1 + tt * .012); g.fillStyle = AC; g.fillRect(1300 + (1 - a) * 120, 0, 12, H);
+      txt(g, `PARTE ${j + 1} DE ${BLOCOS.length}`, 110, 200, MONO(46), AC, 8);
+      icone(g, b, 230, 400, 240, PAPER, ease(tt / 1.1));
+      g.globalAlpha = a; txt(g, b, 96, 800 + (1 - a) * 40, F(K.corpoBloco || 330, 900), PAPER, -10); g.globalAlpha = 1;
+      txt(g, `A SEGUIR  ${dois(prox + 1)}/10`, 110, 912, MONO(38), MUTE, 4);
+      txt(g, C[prox].nome, 110, 990, F(64, 800), PAPER);
+    }
+    // ligação dentro do bloco: o conto anterior sai, uma linha vermelha puxa o próximo
+    function ligacao(prox, tt, dur) {
+      g.fillStyle = INK; g.fillRect(0, 0, W, H); const c = C[prox], a = ease(tt / .45), p = ease((tt - .35) / (dur * .6));
+      g.globalAlpha = .32; foto(g, prox - 1, 96, 250, 330, 586); g.globalAlpha = 1;
+      txt(g, `${dois(prox)}  ${C[prox - 1].nome}`, 96, 890, MONO(30), MUTE);
+      const x1 = 1216; g.fillStyle = AC; g.fillRect(426, 536, (x1 - 426) * p, 12); g.fillRect(426 + (x1 - 426) * p - 14, 524, 28, 36);
+      foto(g, prox, x1 + 14 + (1 - a) * 80, 0, 608, H, 1.0 + tt * .012); if (p > .98) { g.fillStyle = AC; g.fillRect(x1, 0, 14, H); }
+      g.fillStyle = INK; g.fillRect(500, 170, 660, 320); g.fillRect(500, 600, 660, 330);
+      txt(g, `BLOCO ${c.bloco}  ·  A SEGUIR`, 510, 220, MONO(32), MUTE, 3);
+      g.font = F(190, 900); g.fillStyle = PAPER; g.letterSpacing = '-7px'; g.fillText(dois(prox + 1), 500, 440); const nw = g.measureText(dois(prox + 1)).width; g.letterSpacing = '0px'; txt(g, '/10', 500 + nw + 16, 440, F(80, 900), AC);
+      g.globalAlpha = a; const y = bloco(g, c.nome.toUpperCase(), 506, 672, 650, 88, 2, PAPER); bloco(g, c.regiao, 506, y + 74, 650, 44, 2, MUTE, 700); g.globalAlpha = 1;
+    }
+    function final(tt, dur) {
+      g.fillStyle = INK; g.fillRect(0, 0, W, H);
+      BLOCOS.forEach((b, j) => { const a = ease((tt - .2 - j * .45) / .35), x = 96 + j * (K.passoFinal || 480); g.globalAlpha = a; icone(g, b, x + 55, 120, 96, AC, a); txt(g, b, x + 135, 150, F(K.corpoFinal || 86, 900), PAPER, 4); g.globalAlpha = 1; });
+      for (let i = 0; i < 10; i++) { const w = 160, x = 96 + i * (w + 14.2), a = ease((tt - .3 - i * .07) / .4); g.globalAlpha = a; foto(g, i, x, 225, w, 320, 1.12); txt(g, dois(i + 1), x, 590, MONO(30), MUTE); g.globalAlpha = 1; }
+      const a = ease((tt - 1.9) / .5); g.globalAlpha = a; bloco(g, K.pergunta || 'Qual dessas lendas já contaram na sua família?', 90, 730, 1740, 92, 2, PAPER); g.globalAlpha = 1;
+      const b = ease((tt - 4.4) / .5); g.globalAlpha = b; g.fillStyle = AC; g.fillRect(96, 900, 1728, 108); txt(g, K.pedido || 'Escreva nos comentários: o nome dela e a sua cidade', W / 2, 972, F(58, 900), INK, 0, 'center'); g.globalAlpha = 1;
+    }
+    async function quadro(T) {
+      let p = D.partes[D.partes.length - 1]; for (const s of D.partes) if (T < s.t0 + s.dur - 1e-4) { p = s; break; }
+      const tt = Math.max(0, T - p.t0);
+      if (p.tipo === 'conto') await conto(p.i, tt, p.dur);
+      else if (p.n === 0) abertura(tt, p.dur);
+      else if (p.prox === null) final(tt, p.dur);
+      else if (C[p.prox].bloco !== C[p.prox - 1].bloco) cartaoBloco(BLOCOS.indexOf(C[p.prox].bloco), p.prox, tt, p.dur);
+      else ligacao(p.prox, tt, p.dur);
+      grain(g, W, H, p.tipo === 'conto' ? 0.05 : 0.09);
+      // fusão pelo preto nas emendas
+      const fi = p.t0 === 0 ? 0 : clamp(1 - tt / 0.2), fo = clamp((tt - (p.dur - (p.prox === null ? 0.8 : 0.22))) / (p.prox === null ? 0.8 : 0.22)); const f = Math.max(fi, fo);
+      if (f > 0) { g.fillStyle = `rgba(0,0,0,${f})`; g.fillRect(0, 0, W, H); }
+    }
+    if (q.has('mini')) {
+      const m = mk(1280, 720), c = m.getContext('2d'); c.fillStyle = INK; c.fillRect(0, 0, 1280, 720);
+      // Cabra Cabriola na porta (recorte do quadro sem o texto do Short)
+      const [ci, cy, ch, cx = 0, cw = 1080] = K.arte || [0, 660, 1060], w = 720 * cw / ch, x = K.arte ? 1280 - w : 600;
+      c.drawImage(arteImg || capas[ci], cx, cy, cw, ch, x, 0, w, 720);
+      c.fillStyle = AC; c.fillRect(x - 14, 0, 14, 720);
+      if (K.arte) { bloco(c, K.titulo[0], 34, 260, x - 80, 230, 1, PAPER); alto(c, K.titulo[1], 34, 500, x - 76, ...(K.mini || [200, 1.9]), AC); }
+      else { txt(c, 'NÃO', 38, 190, F(196, 900), PAPER, -7); txt(c, 'ABRA', 38, 362, F(196, 900), PAPER, -7); txt(c, 'AINDA', 38, 534, F(170, 900), AC, -7); }
+      const selo = K.selo || '10 LENDAS', sw = K.arte ? x - 80 : 510; c.fillStyle = PAPER; c.fillRect(38, 580, sw, 108); c.font = F(84, 900); const sp = Math.min(84, Math.floor(84 * (sw - 36) / c.measureText(selo).width)); txt(c, selo, 38 + sw / 2, 664, F(sp, 900), INK, -2, 'center');
+      grain(c, 1280, 720, 0.07);
+      const blob = await new Promise(r => m.toBlob(r, 'image/png')); await salvar(SAIDA, 'miniatura.png', blob);
+      m.style.width = '100%'; document.body.append(m); document.title = 'ready mini ' + blob.size; return;
+    }
+    window.MOTOR_INFO = { dur: D.dur };
+    if (!q.has('render')) {
+      const ts = (q.get('t') || '1').split(',').map(Number), sw = 640, sh = 360, cols = 3, sheet = mk(sw * cols, sh * Math.ceil(ts.length / cols)), sg = sheet.getContext('2d');
+      for (let n = 0; n < ts.length; n++) { await quadro(ts[n]); sg.drawImage(cv, (n % cols) * sw, Math.floor(n / cols) * sh, sw - 4, sh - 4); }
+      sheet.style.cssText = 'width:100%;display:block'; document.body.append(sheet); document.title = 'ready ' + D.dur; return;
+    }
+    const buf = await new OfflineAudioContext(2, SR, SR).decodeAudioData(await (await fetch(STEMS + '/mix.wav')).arrayBuffer());
+    const AL = buf.getChannelData(0), AR = buf.getChannelData(1), len = buf.length;
+    const mux = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, audio: { codec: 'aac', numberOfChannels: 2, sampleRate: SR }, fastStart: 'in-memory' });
+    let err = null, nv = 0; const ve = new VideoEncoder({ output: (c, m) => { try { mux.addVideoChunk(c, m); nv++; } catch (x) { err = err || x; } }, error: e => { err = e; } });
+    let vcfg = null; for (const codec of ['avc1.640032', 'avc1.4d0032', 'avc1.42003e']) { const cf = { codec, width: W, height: H, framerate: FPS, bitrate: 3.5e6, bitrateMode: 'variable', hardwareAcceleration: 'prefer-software' }; if ((await VideoEncoder.isConfigSupported(cf)).supported) { vcfg = cf; break; } } if (!vcfg) throw new Error('sem H.264'); ve.configure(vcfg);
+    const ae = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: e => err = e }); ae.configure({ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 192000 });
+    for (let i = 0; i < len; i += 1024) { const n = Math.min(1024, len - i), d = new Float32Array(n * 2); d.set(AL.subarray(i, i + n), 0); d.set(AR.subarray(i, i + n), n); const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / SR), data: d }); ae.encode(ad); ad.close(); if (ae.encodeQueueSize > 50) await sleep(2); }
+    const total = +q.get('max') || Math.round(D.dur * FPS);
+    for (let fr = 0; fr < total; fr++) { await quadro(fr / FPS); const vf = new VideoFrame(cv, { timestamp: Math.round(fr * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(vf, { keyFrame: fr % 60 === 0 }); vf.close();
+      if (err) throw err; for (let w = 0; ve.encodeQueueSize > 10; w++) { if (w > 4000) throw new Error('encoder parado'); await sleep(5); } if (fr % 15 === 0) document.title = `${fr}/${total}`; }
+    await ve.flush(); await ae.flush(); if (err) throw err; if (nv !== total) throw new Error(`video com ${nv} de ${total} quadros`); mux.finalize();
+    if (v) { v.fechar(); v = null; }
+    const rs = await fetch(q.get('max') ? '/save?dir=tmp&name=teste.mp4' : `/save?dir=${SAIDA}&name=${MP4}`, { method: 'POST', body: mux.target.buffer }); if (!rs.ok) throw new Error('SAVE status ' + rs.status);
+    document.title = 'ready ' + D.dur;
+  } catch (e) { console.error(e); document.title = 'erro: ' + e.message; document.body.append(Object.assign(document.createElement('pre'), { textContent: 'ERRO: ' + e.message })); }
+})();
+</script></body></html>

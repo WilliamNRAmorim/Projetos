@@ -106,3 +106,6 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-11-27 | Inventário em processo: escolheu página no Power BI (GMS_Painel) em vez de tela no app
 2026-11-27 | Revisor indisponível na sessão: escolheu o chefe revisar a regra do inventário aqui em vez de abrir sessão nova
 2026-11-27 | Tabelas do inventário: aprovou de primeira a prévia (Aviso numa coluna só, total só em Metros/Insumo, sem zebra, rolagem das OPs mantida)
+- 2026-11-28: videos soltos: aceitou a oferta de corrigir quadro inicial e sobreposicoes e renderizar de novo antes de postar.
+- 2026-11-29: videos soltos no YouTube: ele envia os arquivos; aceitou o chefe preencher titulo, descricao e marcacoes de todos os rascunhos e ele programar. Quer 2 por dia e um longo por dia; aprovou o piloto da coletanea.
+- 2026-11-30: aprovou o piloto da coletanea; pediu para agendar de uma so vez os curtos em rascunho e aceitou a recomendada da coletanea em 10/12 18h; quer mais videos longos para monetizar; deu o sim para apagar as pastas scoped_dir do Temp (esse sim valeu so para aquela vez).

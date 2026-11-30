@@ -16,3 +16,5 @@
 - [2026-10-10] Curtas 2 e 3 (PT, só texto): conferir tempo por cena com folga; recomendei mensagem literal nos dois (paralelismo).
 - [2026-10-24] Série "Sala 4": formato de escolha ao espectador (2ª pessoa, cenário fechado, 2D flat). Pedido do coordenador incluía "Segue pra ver o Dia 2"; omiti por regra de marca (sem CTA), fica a decidir com o William.
 - [2026-10-24] Nova direção: série de terror 'Plantão Noturno' (7 eps, TikTok, Halloween). CTA 'Parte N+1' autorizado só nesta série. Bit/Sala 4 descartados.
+- [2026-11-29] Coletânea de contos (sem Bit): o texto da Matinta (01) não está nos roteiros-soltos; base em roteiros-semana-2.md seção 1.2.
+- [2026-11-30] Coletâneas 2-6 (sem Bit): gerar por script que valida limites de palavras; heredoc longo no Bash trunca, usar Write.

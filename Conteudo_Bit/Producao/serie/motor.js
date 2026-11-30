@@ -800,7 +800,7 @@ window.Motor = (() => {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
     const idxEm = tt => { const i = cenas.findIndex(c => tt < c.t0 + c.dur); return i < 0 ? cenas.length - 1 : i; };
     function frame(tt) {
-      const i = idxEm(tt), c = cenas[i], u = tt - c.t0, fr = Math.round(tt * FPS), tr = out(clamp(u / 0.3)), claro = !c._img && CENARIOS[c.cenario] && CENARIOS[c.cenario].claro, kk = clamp(u / c.dur);
+      const i = idxEm(tt), c = cenas[i], u = tt - c.t0, fr = Math.round(tt * FPS), tr = !i && /^m\d/.test(opts.id) ? 1 : out(clamp(u / 0.3)), claro = !c._img && CENARIOS[c.cenario] && CENARIOS[c.cenario].claro, kk = clamp(u / c.dur);
       const FX = window.Motor.FX, vis = FX ? FX.cfg(ep, c) : null; // camada visual opcional (motor_fx.js): só existe se o JSON tiver "visual"
       g.fillStyle = claro ? P.bege : P.deep; g.fillRect(0, 0, W, H);
       // câmera: zoom lento (Ken Burns) + pan vertical; susto = tremor no começo da cena
