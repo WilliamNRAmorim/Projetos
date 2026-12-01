@@ -380,3 +380,4 @@ Uma linha por demanda: data | demanda | time e modelo de cada um | por quê | cu
 2026-11-30 | Defesa do TCC: subir as correções do William (Engenharia de computação, Fabio sem acento, sem a linha dos operadores) | chefe (Opus 5.5) sozinho | só copiar, gerar PDF e enviar | baixo
 2026-11-30 | Defesa do TCC: tirar o rótulo Classified as Business do mestre dos slides | chefe (Opus 5.5) sozinho | ajuste de uma forma | baixo
 2026-12-01 | BI GMS_Painel: dúvida do Mês atual (é o mês de ontem, mantido) e logo da Danfoss de volta no lugar da do GMS (TCC) | chefe sozinho (Opus 5.5), sem subagente | ajuste pequeno em JSON do PBIP; plano do modelo recusado pelo William | uso.ps1 não achou uso do dia (sessão não contabilizada)
+2026-12-01 | PROD-GR-HOSE de 01/12: saldo × pallets × MB51 (layout novo), relatório do dia | chefe (Opus 5.5) sozinho | contexto na sessão | não medido
