@@ -112,3 +112,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-11-30 | Defesa do TCC: aceitou o plano recomendado (tabela de Forest City no lugar das limitações, arquitetura do Apêndice A, logo do GMS na capa e no final) e pediu redesenhar demonstração e tese
 2026-11-30 | Defesa do TCC: quer os nomes de todos que participaram no Muito obrigado, primeiro e último nome, mesmo que fique cheio
 2026-12-01 | Mês atual do BI: recusou trocar para o mês de hoje; prefere que no dia 1 ainda mostre o mês anterior (mês de ontem)
+2026-12-01 | Refresh do (GMS): aceitou a recomendada de tirar 10:30 e 13:30 da agenda
