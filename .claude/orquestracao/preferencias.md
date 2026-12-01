@@ -111,3 +111,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 - 2026-11-30: aprovou o piloto da coletanea; pediu para agendar de uma so vez os curtos em rascunho e aceitou a recomendada da coletanea em 10/12 18h; quer mais videos longos para monetizar; deu o sim para apagar as pastas scoped_dir do Temp (esse sim valeu so para aquela vez).
 2026-11-30 | Defesa do TCC: aceitou o plano recomendado (tabela de Forest City no lugar das limitações, arquitetura do Apêndice A, logo do GMS na capa e no final) e pediu redesenhar demonstração e tese
 2026-11-30 | Defesa do TCC: quer os nomes de todos que participaram no Muito obrigado, primeiro e último nome, mesmo que fique cheio
+2026-12-01 | Mês atual do BI: recusou trocar para o mês de hoje; prefere que no dia 1 ainda mostre o mês anterior (mês de ontem)
