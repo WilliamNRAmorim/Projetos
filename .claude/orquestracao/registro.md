@@ -383,3 +383,4 @@ Uma linha por demanda: data | demanda | time e modelo de cada um | por quê | cu
 2026-12-01 | PROD-GR-HOSE de 01/12: saldo × pallets × MB51 (layout novo), relatório do dia | chefe (Opus 5.5) sozinho | contexto na sessão | não medido
 2026-12-01 | Falhas de refresh do (GMS) em 30/11 17:30 e 22:30 (limite de 24 h): diagnóstico pelo histórico, 7 agendados + chamadas via API do fluxo do SAP passam de 8; nada alterado | chefe (Opus 5.5) sozinho, navegador embutido, só leitura + doc Microsoft | diagnóstico curto | não medido
 2026-12-01 | Agenda de refresh do (GMS): 10:30 e 13:30 retirados no serviço (sobra cota para o fluxo do SAP) | chefe (Opus 5.5) sozinho, navegador embutido | ajuste de configuração com sim | não medido
+2026-12-01 | Localizar os papéis de estágio (ponto, folhas, declaração) no repositório e em Downloads | chefe (Opus 5.5) sozinho, Glob/Grep/ls | só busca, sem subagente | custo baixo, não medido
