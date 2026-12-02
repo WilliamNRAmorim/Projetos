@@ -2,6 +2,7 @@
 
 Fonte: site SharePoint `Delineamento Hose Manufacturing` (`https://danfoss.sharepoint.com/sites/DelineamentoHM`),
 biblioteca `DM_DATABASE` e listas `DM_MANDREL` e `AdminConsole`. Cópia de 08/10/2026; a fonte oficial é o SharePoint da Engenharia.
+Em 02/12/2026 as 9 planilhas com PARTNUMBER (TUBE_EXTRUSION, COVER_EXTRUSION_REV, EXTRUSAO_COBERTURA, BANDAGEM, LAYLINE, LIST_BOBINAGEM, TESTE_INSP, EXTRA_TESTE_INSP, INTRODUCTION) ganharam as linhas LRL (cópia da L, regra LRL = L) e a cópia daqui foi atualizada; script `incluir_lrl.py`.
 
 | Arquivo | Aba | Linhas × colunas | Cabeçalho (primeiras colunas) |
 |---|---|---|---|

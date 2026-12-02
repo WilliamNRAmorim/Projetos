@@ -113,3 +113,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-11-30 | Defesa do TCC: quer os nomes de todos que participaram no Muito obrigado, primeiro e último nome, mesmo que fique cheio
 2026-12-01 | Mês atual do BI: recusou trocar para o mês de hoje; prefere que no dia 1 ainda mostre o mês anterior (mês de ontem)
 2026-12-01 | Refresh do (GMS): aceitou a recomendada de tirar 10:30 e 13:30 da agenda
+2026-12-02 | Delineamento LRL: aprovou o plano de copiar a L para a LRL e subir as planilhas; quando travou, preferiu editar pelo Excel Online a esperar janela (não precisou: subiu na nova tentativa)
