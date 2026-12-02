@@ -30,7 +30,9 @@
 
 ## App.Formulas
 
-> **Vigente (13/11/2026): `Telas/Formulas.txt` v3.0.18** — §6 ganha fx_PrecisaCimento e fx_EstadoTranc; §12 ganha "CIMENTO" em fx_CorEstadoPosto (MEL-272). Só aditiva.
+> **Vigente (02/12/2026): `Telas/Formulas.txt` v3.0.20** — §14 ganha fx_ConstanteArame, fx_FolgaArame e fx_LimiteFioMin (autonomia de fio do Painel da Célula, MEL-280, F1). Só aditiva.
+>
+> **Antes (13/11/2026): `Telas/Formulas.txt` v3.0.18** — §6 ganha fx_PrecisaCimento e fx_EstadoTranc; §12 ganha "CIMENTO" em fx_CorEstadoPosto (MEL-272). Só aditiva.
 
 > **Antes (26/10/2026): `Telas/Formulas.txt` v3.0.14** — §11 ganha fx_TravaHHMin, fx_DataRefHH, fx_JanelaTravada, fx_AcertoHH e fx_ParadaPropHH (Hora-Hora Trançagem v0.7.0, MEL-248). Só aditiva. Antes dela (22/10): v3.0.13 — §18 nova (painéis de TV: fontes 20/24/28/40/48, cores de texto de parede, histórico, Montagem). Só aditiva. QA: `gms_qa_yaml.py` ganhou os testes 18 a 20 e sai com código 1 quando há FALHOU.
 
