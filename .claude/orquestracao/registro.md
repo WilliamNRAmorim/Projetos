@@ -393,3 +393,4 @@ Uma linha por demanda: data | demanda | time e modelo de cada um | por quê | cu
 2026-12-02 | Trava do GMS_PlanoMangueira_Sync (PL_DEZ, soma 120.040 x TOTAL 53.100): salvamento intermediário; arquivo atual fecha e lista de dezembro já igual ao PL (0 diferenças) | chefe (Opus 5.5) sozinho, SharePoint REST/ExcelRest no navegador embutido | diagnóstico curto, sem subagente | custo baixo, não medido
 2026-12-02 | PROD-GR-HOSE de 02/12 e relatório do dia | chefe (Opus 5.5) sozinho | contexto na sessão | não medido
 2026-12-02 | Conferência v1.3.2: MB51 sem a coluna Quantity | chefe (Opus 5.5) escreveu e testou; revisor-leve (Sonnet) revisou | mudança pequena num arquivo; revisão barata bastou, o revisor-leve não escalou | não medido
+2026-12-02 | Atualizar o controle em Excel e gerar o painel HTML da PROD-GR-HOSE | chefe (Opus 5.5) sozinho | dados já na sessão | não medido
