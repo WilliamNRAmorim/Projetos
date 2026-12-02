@@ -395,3 +395,4 @@ Uma linha por demanda: data | demanda | time e modelo de cada um | por quê | cu
 2026-12-02 | Conferência v1.3.2: MB51 sem a coluna Quantity | chefe (Opus 5.5) escreveu e testou; revisor-leve (Sonnet) revisou | mudança pequena num arquivo; revisão barata bastou, o revisor-leve não escalou | não medido
 2026-12-02 | Atualizar o controle em Excel e gerar o painel HTML da PROD-GR-HOSE | chefe (Opus 5.5) sozinho | dados já na sessão | não medido
 2026-12-02 | Delineamento: LRL = L nas 9 planilhas DM_ do SharePoint (MEL-281) | chefe (Opus 5.5) sozinho: script, conferência e upload pelo navegador | tarefa sequencial e interativa, sem ganho em dividir | não medido (uso.ps1 aponta para outro PC)
+2026-12-02 | GMS Montagem: botão Painel de Montagem só para a AUW e volta do painel para a Hora-Hora de quem veio dela | chefe (Opus 5.5) + revisor-leve (Sonnet) | mudança pequena de navegação, sem regra de negócio | não medido (uso.ps1 aponta para outro PC)
