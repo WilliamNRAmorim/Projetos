@@ -1,64 +1,27 @@
 Screens:
   scr_Catenaria_1:
     Properties:
-      Fill: =fx_CorFundo
-      LoadingSpinnerColor: =fx_CorInfo
+      Fill: =RGBA(241, 245, 249, 1)
+      LoadingSpinnerColor: =RGBA(56, 96, 178, 1)
       OnVisible: |-
-        =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
-                ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-            )
-        );
-        If(
-            varCompostoPermitida,
-            Set(varProcessando, false);
-            UpdateContext({ctxAgora: Now()});
-            UpdateContext({
-                ctxLimpar_cat: false,
-                ctxExcluirCat: 0,
-                locCorte_cat: DateAdd(ctxAgora, -24, TimeUnit.Hours)
-            });
-            ResetForm(frm_catenaria)
-        )
+        =Set(varProcessando, false);
+        UpdateContext({ctxLimpar_cat: false, ctxExcluirCat: 0, locCorte_cat: DateAdd(Now(), -24, TimeUnit.Hours)});
+        ResetForm(frm_catenaria);
+        Reset(cmb_MaquinaBob_2);
+        Reset(tgl_aprovado_cat)
     Children:
-      - tmr_Composto_scr_Catenaria_1:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - rct_header_cat:
           Control: Rectangle@2.3.0
           Properties:
-            BorderColor: =fx_CorBorda
-            Fill: =fx_CorSuperficie
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Fill: =RGBA(255, 255, 255, 1)
             Height: =68
             Width: =1366
       - ico_voltar_cat:
           Control: Classic/Icon@2.5.0
           Properties:
-            BorderColor: =fx_CorBorda
-            Color: =fx_CorInfo
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Color: =RGBA(0, 18, 107, 1)
             Height: =59
             Icon: =Icon.ArrowLeft
             OnSelect: =Navigate(scr_Bobinadeira_1)
@@ -68,11 +31,11 @@ Screens:
           Control: Label@2.5.1
           Properties:
             Align: =Align.Center
-            BorderColor: =fx_CorBorda
-            Font: =fx_FonteFamilia
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Font: =Font.'Segoe UI'
             FontWeight: =FontWeight.Bold
             Height: =59
-            Size: =fx_FonteTitulo
+            Size: =22
             Text: ="Controle de Catenaria - Bobinadeira"
             Width: =700
             X: =333
@@ -81,10 +44,10 @@ Screens:
           Control: Text@0.0.51
           Properties:
             Align: ='TextCanvas.Align'.End
-            FontColor: =fx_CorTextoSuave
+            FontColor: =RGBA(100, 116, 139, 1)
             Height: =59
-            Size: =fx_FonteCorpo
-            Text: =Text(ctxAgora, "dd/mm/yyyy hh:mm")
+            Size: =13
+            Text: =Text(Now(), "dd/mm/yyyy hh:mm")
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Semibold
             Width: =200
@@ -93,16 +56,16 @@ Screens:
       - rct_linha_topo_cat:
           Control: Rectangle@2.3.0
           Properties:
-            BorderColor: =fx_CorBorda
-            Fill: =fx_CorBorda
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Fill: =RGBA(226, 232, 240, 1)
             Height: =1
             Width: =1366
             Y: =68
       - rct_divisor_vertical_cat:
           Control: Rectangle@2.3.0
           Properties:
-            BorderColor: =fx_CorBorda
-            Fill: =fx_CorBorda
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Fill: =RGBA(226, 232, 240, 1)
             Height: =630
             Width: =1
             X: =460
@@ -110,16 +73,16 @@ Screens:
       - rct_rodape_cat:
           Control: Classic/Button@2.2.0
           Properties:
-            BorderColor: =fx_CorBorda
+            BorderColor: =RGBA(226, 232, 240, 1)
             BorderThickness: =1
-            Color: =fx_CorSuperficie
-            DisabledBorderColor: =fx_CorBorda
+            Color: =RGBA(255, 255, 255, 1)
+            DisabledBorderColor: =RGBA(166, 166, 166, 1)
             DisplayMode: =DisplayMode.View
-            Fill: =fx_CorSuperficie
-            Font: =fx_FonteFamilia
+            Fill: =RGBA(255, 255, 255, 1)
+            Font: =Font.'Open Sans'
             Height: =68
             HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
-            HoverColor: =fx_CorSuperficie
+            HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =
             PressedBorderColor: =Self.Fill
             PressedColor: =Self.Fill
@@ -130,43 +93,19 @@ Screens:
       - rct_rodape_linha_cat:
           Control: Rectangle@2.3.0
           Properties:
-            BorderColor: =fx_CorBorda
-            Fill: =fx_CorBorda
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Fill: =RGBA(226, 232, 240, 1)
             Height: =1
             Width: =1366
             Y: =700
-      - tmr_relogio_cat:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =30000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =UpdateContext({ctxAgora: Now()})
-            Repeat: =true
-            Visible: =false
-            X: =1206
-      - tmr_auto_cat:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =120000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =If(!varProcessando, Select(ico_refresh_cat))
-            Repeat: =true
-            Visible: =false
-            X: =1206
       - tmr_watchdog_cat:
           Control: Timer@2.1.0
           Properties:
             BorderColor: =ColorFade(Self.Fill, -15%)
-            Color: =fx_CorSuperficie
+            Color: =RGBA(255, 255, 255, 1)
             Duration: =45000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
+            Fill: =RGBA(56, 96, 178, 1)
+            Font: =Font.'Open Sans'
             OnTimerEnd: |-
               =Set(varProcessando, false);
               Notify("TEMPO LIMITE EXCEDIDO! Tente novamente.", NotificationType.Error)
@@ -178,7 +117,7 @@ Screens:
       - lbl_form_titulo_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorInfo
+            FontColor: =RGBA(30, 58, 138, 1)
             Height: =36
             Text: ="NOVO REGISTRO"
             VerticalAlign: =VerticalAlign.Middle
@@ -189,15 +128,15 @@ Screens:
       - rct_form_fundo_cat:
           Control: Classic/Button@2.2.0
           Properties:
-            BorderColor: =fx_CorBorda
-            Color: =fx_CorSuperficie
-            DisabledBorderColor: =fx_CorBorda
+            BorderColor: =RGBA(226, 232, 240, 1)
+            Color: =RGBA(255, 255, 255, 1)
+            DisabledBorderColor: =RGBA(166, 166, 166, 1)
             DisplayMode: =DisplayMode.View
-            Fill: =fx_CorSuperficie
-            Font: =fx_FonteFamilia
+            Fill: =RGBA(255, 255, 255, 1)
+            Font: =Font.'Open Sans'
             Height: =590
             HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
-            HoverColor: =fx_CorSuperficie
+            HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =
             PressedBorderColor: =Self.Fill
             PressedColor: =Self.Fill
@@ -215,7 +154,7 @@ Screens:
           Variant: Classic
           Layout: Vertical
           Properties:
-            BorderColor: =fx_CorBorda
+            BorderColor: =RGBA(0, 18, 107, 1)
             DataSource: =Controle_Catenaria
             DefaultMode: =FormMode.New
             Height: =560
@@ -232,98 +171,18 @@ Screens:
             X: =20
             Y: =115
           Children:
-            - Maquina_DataCard_cat:
-                Control: TypedDataCard@1.0.7
-                Variant: ClassicTextualEdit
-                Properties:
-                  BorderColor: =fx_CorBorda
-                  DataField: ="Maquina"
-                  Default: =""
-                  DisplayName: ="Maquina"
-                  MaxLength: =DataSourceInfo(%DATACARD_DATASOURCE_NAME.ID%, %DataSourceInfo.RESERVED%.MaxLength, '%DATACARD_FIELD_NAME.ID%')
-                  Required: =true
-                  Update: =DataCardValue_maquina_cat.Text
-                  Width: =200
-                  X: =0
-                  Y: =0
-                Children:
-                  - StarVisible_maquina_cat:
-                      Control: Label@2.5.1
-                      MetadataKey: FieldRequired
-                      Properties:
-                        Align: =Align.Center
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorInfo
-                        Font: =fx_FonteFamilia
-                        Height: =DataCardKey_maquina_cat.Height
-                        Text: ="*"
-                        Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
-                        Width: =30
-                        Wrap: =false
-                        Y: =DataCardKey_maquina_cat.Y
-                  - DataCardKey_maquina_cat:
-                      Control: Label@2.5.1
-                      MetadataKey: FieldName
-                      Properties:
-                        AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorTextoSuave
-                        Font: =fx_FonteFamilia
-                        FontWeight: =FontWeight.Semibold
-                        Height: =28
-                        Text: =Parent.DisplayName
-                        Width: =Parent.Width - 40
-                        Wrap: =false
-                        X: =30
-                  - DataCardValue_maquina_cat:
-                      Control: Classic/TextInput@2.3.2
-                      MetadataKey: FieldValue
-                      Properties:
-                        BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, fx_CorErro)
-                        Default: =Parent.Default
-                        DelayOutput: =true
-                        DisplayMode: =Parent.DisplayMode
-                        Font: =fx_FonteFamilia
-                        HintText: |-
-                          ="Ex: T6"
-                        HoverBorderColor: =fx_CorInfo
-                        HoverFill: =fx_CorInfoSuave
-                        PaddingLeft: =5
-                        RadiusBottomLeft: =4
-                        RadiusBottomRight: =4
-                        RadiusTopLeft: =4
-                        RadiusTopRight: =4
-                        Width: =Parent.Width - 40
-                        X: =30
-                        Y: =DataCardKey_maquina_cat.Y + DataCardKey_maquina_cat.Height + 4
-                  - ErrorMessage_maquina_cat:
-                      Control: Label@2.5.1
-                      MetadataKey: ErrorMessage
-                      Properties:
-                        AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorErro
-                        Font: =fx_FonteFamilia
-                        Height: =10
-                        Live: =Live.Assertive
-                        Size: =14
-                        Text: =Parent.Error
-                        Visible: =Parent.DisplayMode=DisplayMode.Edit
-                        Width: =Parent.Width - 40
-                        X: =30
-                        Y: =DataCardValue_maquina_cat.Y + DataCardValue_maquina_cat.Height
             - NFios_DataCard_cat:
                 Control: TypedDataCard@1.0.7
                 Variant: ClassicNumberEdit
                 Properties:
-                  BorderColor: =fx_CorBorda
+                  BorderColor: =RGBA(0, 18, 107, 1)
                   DataField: ="NFios"
-                  Default: =0
+                  Default: =Blank()
                   DisplayName: ="No. Fios"
                   Required: =true
-                  Update: =If(fx_EhNum(DataCardValue_nfios_cat.Text), fx_Num(DataCardValue_nfios_cat.Text), Blank())
+                  Update: =Value(DataCardValue_nfios_cat.Text)
                   Width: =200
-                  X: =1
+                  X: =0
                   Y: =0
                 Children:
                   - StarVisible_nfios_cat:
@@ -331,9 +190,9 @@ Screens:
                       MetadataKey: FieldRequired
                       Properties:
                         Align: =Align.Center
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorInfo
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
                         Height: =DataCardKey_nfios_cat.Height
                         Text: ="*"
                         Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
@@ -345,9 +204,9 @@ Screens:
                       MetadataKey: FieldName
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorTextoSuave
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(71, 85, 105, 1)
+                        Font: =Font.'Open Sans'
                         FontWeight: =FontWeight.Semibold
                         Height: =28
                         Text: =Parent.DisplayName
@@ -358,14 +217,16 @@ Screens:
                       Control: Classic/TextInput@2.3.2
                       MetadataKey: FieldValue
                       Properties:
-                        BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, fx_CorErro)
+                        BorderColor: =If(StartsWith(ErrorMessage_nfios_cat.Text, "="), Parent.BorderColor, fx_CorErro)
                         Default: =Parent.Default
                         DelayOutput: =true
                         DisplayMode: =Parent.DisplayMode
-                        Font: =fx_FonteFamilia
+                        Font: =Font.'Open Sans'
                         Format: =TextFormat.Number
-                        HoverBorderColor: =fx_CorInfo
-                        HoverFill: =fx_CorInfoSuave
+                        HintText: |-
+                          ="Ex: 8"
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
                         PaddingLeft: =5
                         RadiusBottomLeft: =4
                         RadiusBottomRight: =4
@@ -379,22 +240,35 @@ Screens:
                       MetadataKey: ErrorMessage
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorErro
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =If(StartsWith(Self.Text, "="), fx_CorTextoSuave, fx_CorErro)
+                        Font: =Font.'Open Sans'
                         Height: =10
                         Live: =Live.Assertive
                         Size: =14
-                        Text: =Parent.Error
+                        Text: |-
+                          =With(
+                              {_t: Trim(DataCardValue_nfios_cat.Text)},
+                              With(
+                                  {_n: If(fx_EhNum(_t), fx_Num(_t), Blank())},
+                                  If(
+                                      IsBlank(_t), "",
+                                      IsBlank(_n) || _n <> RoundDown(_n, 0), "número inválido",
+                                      _n < 3 || (_n > 16 && _n <> 22), "sem Tabela 1",
+                                      "= " & Text(_n, "0") & " fios"
+                                  )
+                              )
+                          )
                         Visible: =Parent.DisplayMode=DisplayMode.Edit
                         Width: =Parent.Width - 40
+                        Wrap: =false
                         X: =30
                         Y: =DataCardValue_nfios_cat.Y + DataCardValue_nfios_cat.Height
             - Mangueira_DataCard_cat:
                 Control: TypedDataCard@1.0.7
                 Variant: ClassicTextualEdit
                 Properties:
-                  BorderColor: =fx_CorBorda
+                  BorderColor: =RGBA(0, 18, 107, 1)
                   DataField: ="Mangueira"
                   Default: =""
                   DisplayName: ="Mangueira"
@@ -410,9 +284,9 @@ Screens:
                       MetadataKey: FieldRequired
                       Properties:
                         Align: =Align.Center
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorInfo
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
                         Height: =DataCardKey_mangueira_cat.Height
                         Text: ="*"
                         Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
@@ -424,9 +298,9 @@ Screens:
                       MetadataKey: FieldName
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorTextoSuave
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(71, 85, 105, 1)
+                        Font: =Font.'Open Sans'
                         FontWeight: =FontWeight.Semibold
                         Height: =28
                         Text: =Parent.DisplayName
@@ -437,21 +311,21 @@ Screens:
                       Control: Classic/ComboBox@2.4.0
                       MetadataKey: FieldValue
                       Properties:
-                        BorderColor: =fx_CorBorda
-                        ChevronBackground: =fx_CorInfo
-                        ChevronFill: =fx_CorSuperficie
-                        ChevronHoverBackground: =ColorFade(fx_CorInfo, -20%)
-                        ChevronHoverFill: =fx_CorSuperficie
+                        BorderColor: =If(IsBlank(Self.Selected.NomeMangueira), fx_CorErro, RGBA(226, 232, 240, 1))
+                        ChevronBackground: =RGBA(56, 96, 178, 1)
+                        ChevronFill: =RGBA(255, 255, 255, 1)
+                        ChevronHoverBackground: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                        ChevronHoverFill: =RGBA(255, 255, 255, 1)
                         DisplayFields: =["NomeMangueira"]
-                        Font: =fx_FonteFamilia
-                        HoverFill: =fx_CorInfoSuave
+                        Font: =Font.'Open Sans'
+                        HoverFill: =RGBA(186, 202, 226, 1)
                         Items: =colMangueiras
-                        PressedColor: =fx_CorSuperficie
-                        PressedFill: =fx_CorInfo
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 18, 107, 1)
                         SearchFields: =["NomeMangueira"]
                         SelectMultiple: =false
-                        SelectionColor: =fx_CorSuperficie
-                        SelectionFill: =fx_CorInfo
+                        SelectionColor: =RGBA(255, 255, 255, 1)
+                        SelectionFill: =RGBA(56, 96, 178, 1)
                         Width: =Parent.Width - 40
                         X: =30
                         Y: =DataCardKey_mangueira_cat.Y + DataCardKey_mangueira_cat.Height + 4
@@ -460,9 +334,9 @@ Screens:
                       MetadataKey: ErrorMessage
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorErro
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(168, 0, 0, 1)
+                        Font: =Font.'Open Sans'
                         Height: =10
                         Live: =Live.Assertive
                         Size: =14
@@ -475,7 +349,7 @@ Screens:
                 Control: TypedDataCard@1.0.7
                 Variant: ClassicTextualEdit
                 Properties:
-                  BorderColor: =fx_CorBorda
+                  BorderColor: =RGBA(0, 18, 107, 1)
                   DataField: ="DiamEspecPol"
                   Default: =""
                   DisplayName: ="Diam. Espec. (pol)"
@@ -491,9 +365,9 @@ Screens:
                       MetadataKey: FieldRequired
                       Properties:
                         Align: =Align.Center
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorInfo
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
                         Height: =DataCardKey_especpol_cat.Height
                         Text: ="*"
                         Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
@@ -505,9 +379,9 @@ Screens:
                       MetadataKey: FieldName
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorTextoSuave
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(71, 85, 105, 1)
+                        Font: =Font.'Open Sans'
                         FontWeight: =FontWeight.Semibold
                         Height: =28
                         Text: =Parent.DisplayName
@@ -518,15 +392,15 @@ Screens:
                       Control: Classic/TextInput@2.3.2
                       MetadataKey: FieldValue
                       Properties:
-                        BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, fx_CorErro)
+                        BorderColor: =If(StartsWith(ErrorMessage_especpol_cat.Text, "="), Parent.BorderColor, fx_CorErro)
                         Default: =Parent.Default
                         DelayOutput: =true
                         DisplayMode: =Parent.DisplayMode
-                        Font: =fx_FonteFamilia
+                        Font: =Font.'Open Sans'
                         HintText: |-
                           ="Ex: 0.30"
-                        HoverBorderColor: =fx_CorInfo
-                        HoverFill: =fx_CorInfoSuave
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
                         PaddingLeft: =5
                         RadiusBottomLeft: =4
                         RadiusBottomRight: =4
@@ -540,22 +414,35 @@ Screens:
                       MetadataKey: ErrorMessage
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorErro
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =If(StartsWith(Self.Text, "="), fx_CorTextoSuave, fx_CorErro)
+                        Font: =Font.'Open Sans'
                         Height: =10
                         Live: =Live.Assertive
                         Size: =14
-                        Text: =Parent.Error
+                        Text: |-
+                          =With(
+                              {_t: Trim(DataCardValue_especpol_cat.Text)},
+                              With(
+                                  {_v: fx_DiametroPol(_t)},
+                                  If(
+                                      IsBlank(_t), "",
+                                      IsBlank(_v) || _v <= 0, "número inválido",
+                                      _v < 0.15 || _v > 0.5, "fora da faixa",
+                                      "= " & Text(_v, "[$-en-US]0.00##") & " pol"
+                                  )
+                              )
+                          )
                         Visible: =Parent.DisplayMode=DisplayMode.Edit
                         Width: =Parent.Width - 40
+                        Wrap: =false
                         X: =30
                         Y: =DataCardValue_especpol_cat.Y + DataCardValue_especpol_cat.Height
             - DiamEspecMM_DataCard_cat:
                 Control: TypedDataCard@1.0.7
                 Variant: ClassicTextualEdit
                 Properties:
-                  BorderColor: =fx_CorBorda
+                  BorderColor: =RGBA(0, 18, 107, 1)
                   DataField: ="DiamEspecMM"
                   Default: =""
                   DisplayName: ="Diam. Espec. (mm)"
@@ -571,9 +458,9 @@ Screens:
                       MetadataKey: FieldRequired
                       Properties:
                         Align: =Align.Center
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorInfo
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
                         Height: =DataCardKey_especmm_cat.Height
                         Text: ="*"
                         Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
@@ -584,9 +471,9 @@ Screens:
                       Control: Label@2.5.1
                       MetadataKey: FieldName
                       Properties:
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorTextoSuave
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(71, 85, 105, 1)
+                        Font: =Font.'Open Sans'
                         FontWeight: =FontWeight.Semibold
                         Height: =22
                         Text: =Parent.DisplayName
@@ -598,15 +485,15 @@ Screens:
                       Control: Classic/TextInput@2.3.2
                       MetadataKey: FieldValue
                       Properties:
-                        BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, fx_CorErro)
+                        BorderColor: =If(StartsWith(ErrorMessage_especmm_cat.Text, "="), Parent.BorderColor, fx_CorErro)
                         Default: =Parent.Default
                         DelayOutput: =true
                         DisplayMode: =Parent.DisplayMode
-                        Font: =fx_FonteFamilia
+                        Font: =Font.'Open Sans'
                         HintText: |-
                           ="Ex: 88.90"
-                        HoverBorderColor: =fx_CorInfo
-                        HoverFill: =fx_CorInfoSuave
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
                         PaddingLeft: =5
                         RadiusBottomLeft: =4
                         RadiusBottomRight: =4
@@ -620,22 +507,42 @@ Screens:
                       MetadataKey: ErrorMessage
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorErro
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =If(StartsWith(Self.Text, "="), fx_CorTextoSuave, fx_CorErro)
+                        Font: =Font.'Open Sans'
                         Height: =10
                         Live: =Live.Assertive
                         Size: =14
-                        Text: =Parent.Error
+                        Text: |-
+                          =With(
+                              {_t: Trim(DataCardValue_especmm_cat.Text)},
+                              With(
+                                  {
+                                      _v: fx_NumMedida(_t),
+                                      _n: If(fx_EhNum(DataCardValue_nfios_cat.Text), fx_Num(DataCardValue_nfios_cat.Text), Blank())
+                                  },
+                                  With(
+                                      {_tab: If(((_n >= 3 && _n <= 16) || _n = 22) && _n = RoundDown(_n, 0), If(_n = 10, 114.13, 12.7 * (_n - 1)), Blank())},
+                                      If(
+                                          IsBlank(_t), "",
+                                          IsBlank(_v) || _v <= 0, "número inválido",
+                                          _v < 10 || _v > 300, "fora da faixa",
+                                          !IsBlank(_tab) && Abs(_v - _tab) > 0.05, "Tabela 1: " & Text(_tab, "[$-en-US]0.00"),
+                                          "= " & Text(_v, "[$-en-US]0.00##") & " mm"
+                                      )
+                                  )
+                              )
+                          )
                         Visible: =Parent.DisplayMode=DisplayMode.Edit
                         Width: =Parent.Width - 40
+                        Wrap: =false
                         X: =30
                         Y: =DataCardValue_especmm_cat.Y + DataCardValue_especmm_cat.Height
             - DiamAtualMM_DataCard_cat:
                 Control: TypedDataCard@1.0.7
                 Variant: ClassicTextualEdit
                 Properties:
-                  BorderColor: =fx_CorBorda
+                  BorderColor: =RGBA(0, 18, 107, 1)
                   DataField: ="DiamAtualMM"
                   Default: =""
                   DisplayName: ="Diam. Atual (mm)"
@@ -651,9 +558,9 @@ Screens:
                       MetadataKey: FieldRequired
                       Properties:
                         Align: =Align.Center
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorInfo
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
                         Height: =DataCardKey_atual_cat.Height
                         Text: ="*"
                         Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
@@ -665,9 +572,9 @@ Screens:
                       MetadataKey: FieldName
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorTextoSuave
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(71, 85, 105, 1)
+                        Font: =Font.'Open Sans'
                         FontWeight: =FontWeight.Semibold
                         Height: =28
                         Text: =Parent.DisplayName
@@ -678,14 +585,14 @@ Screens:
                       Control: Classic/TextInput@2.3.2
                       MetadataKey: FieldValue
                       Properties:
-                        BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, fx_CorErro)
+                        BorderColor: =If(StartsWith(ErrorMessage_atual_cat.Text, "="), Parent.BorderColor, fx_CorErro)
                         Default: =Parent.Default
                         DelayOutput: =true
                         DisplayMode: =Parent.DisplayMode
-                        Font: =fx_FonteFamilia
+                        Font: =Font.'Open Sans'
                         HintText: ="Medido agora"
-                        HoverBorderColor: =fx_CorInfo
-                        HoverFill: =fx_CorInfoSuave
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
                         PaddingLeft: =5
                         RadiusBottomLeft: =4
                         RadiusBottomRight: =4
@@ -699,25 +606,48 @@ Screens:
                       MetadataKey: ErrorMessage
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorErro
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: |-
+                          =If(
+                              !StartsWith(Self.Text, "="), fx_CorErro,
+                              "> espec" in Self.Text, fx_CorAlerta,
+                              fx_CorTextoSuave
+                          )
+                        Font: =Font.'Open Sans'
                         Height: =10
                         Live: =Live.Assertive
                         Size: =14
-                        Text: =Parent.Error
+                        Text: |-
+                          =With(
+                              {_t: Trim(DataCardValue_atual_cat.Text)},
+                              With(
+                                  {
+                                      _v: fx_NumMedida(_t),
+                                      _e: fx_NumMedida(DataCardValue_especmm_cat.Text)
+                                  },
+                                  If(
+                                      IsBlank(_t), "",
+                                      IsBlank(_v) || _v <= 0, "número inválido",
+                                      _v > 400, "fora da faixa",
+                                      _e > 0 && _v > _e && tgl_aprovado_cat.Checked, "acima: reprove",
+                                      _e > 0 && _v > _e, "= " & Text(_v, "[$-en-US]0.00##") & " > espec!",
+                                      "= " & Text(_v, "[$-en-US]0.00##") & " mm"
+                                  )
+                              )
+                          )
                         Visible: =Parent.DisplayMode=DisplayMode.Edit
                         Width: =Parent.Width - 40
+                        Wrap: =false
                         X: =30
                         Y: =DataCardValue_atual_cat.Y + DataCardValue_atual_cat.Height
             - TensaoPol_DataCard_cat:
                 Control: TypedDataCard@1.0.7
                 Variant: ClassicTextualEdit
                 Properties:
-                  BorderColor: =fx_CorBorda
+                  BorderColor: =RGBA(0, 18, 107, 1)
                   DataField: ="TensaoPol"
                   Default: =""
-                  DisplayName: ="Tensao (pol)"
+                  DisplayName: ="Tensão (kg)"
                   MaxLength: =DataSourceInfo(%DATACARD_DATASOURCE_NAME.ID%, %DataSourceInfo.RESERVED%.MaxLength, '%DATACARD_FIELD_NAME.ID%')
                   Required: =true
                   Update: =DataCardValue_tensao_cat.Text
@@ -730,9 +660,9 @@ Screens:
                       MetadataKey: FieldRequired
                       Properties:
                         Align: =Align.Center
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorInfo
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
                         Height: =DataCardKey_tensao_cat.Height
                         Text: ="*"
                         Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
@@ -744,9 +674,9 @@ Screens:
                       MetadataKey: FieldName
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorTextoSuave
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(71, 85, 105, 1)
+                        Font: =Font.'Open Sans'
                         FontWeight: =FontWeight.Semibold
                         Height: =28
                         Text: =Parent.DisplayName
@@ -757,15 +687,15 @@ Screens:
                       Control: Classic/TextInput@2.3.2
                       MetadataKey: FieldValue
                       Properties:
-                        BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, fx_CorErro)
+                        BorderColor: =If(StartsWith(ErrorMessage_tensao_cat.Text, "="), Parent.BorderColor, fx_CorErro)
                         Default: =Parent.Default
                         DelayOutput: =true
                         DisplayMode: =Parent.DisplayMode
-                        Font: =fx_FonteFamilia
+                        Font: =Font.'Open Sans'
                         HintText: |-
                           ="Ex: 1"
-                        HoverBorderColor: =fx_CorInfo
-                        HoverFill: =fx_CorInfoSuave
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
                         PaddingLeft: =5
                         RadiusBottomLeft: =4
                         RadiusBottomRight: =4
@@ -779,28 +709,41 @@ Screens:
                       MetadataKey: ErrorMessage
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorErro
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =If(StartsWith(Self.Text, "="), fx_CorTextoSuave, fx_CorErro)
+                        Font: =Font.'Open Sans'
                         Height: =10
                         Live: =Live.Assertive
                         Size: =14
-                        Text: =Parent.Error
+                        Text: |-
+                          =With(
+                              {_t: Trim(DataCardValue_tensao_cat.Text)},
+                              With(
+                                  {_v: fx_NumMedida(Substitute(Substitute(Upper(_t), "KG", ""), "K", ""))},
+                                  If(
+                                      IsBlank(_t), "",
+                                      IsBlank(_v) || _v <= 0, "número inválido",
+                                      _v > 10, "fora da faixa",
+                                      "= " & Text(_v, "[$-en-US]0.00##") & " kg"
+                                  )
+                              )
+                          )
                         Visible: =Parent.DisplayMode=DisplayMode.Edit
                         Width: =Parent.Width - 40
+                        Wrap: =false
                         X: =30
                         Y: =DataCardValue_tensao_cat.Y + DataCardValue_tensao_cat.Height
             - ENumber_DataCard_cat:
                 Control: TypedDataCard@1.0.7
                 Variant: ClassicTextualEdit
                 Properties:
-                  BorderColor: =fx_CorBorda
+                  BorderColor: =RGBA(0, 18, 107, 1)
                   DataField: ="ENumber"
                   Default: =""
-                  DisplayName: ="E-Number"
+                  DisplayName: ="Operador"
                   MaxLength: =DataSourceInfo(%DATACARD_DATASOURCE_NAME.ID%, %DataSourceInfo.RESERVED%.MaxLength, '%DATACARD_FIELD_NAME.ID%')
                   Required: =true
-                  Update: =DataCardValue_enumber_cat.Text
+                  Update: =cmb_operador_cat.Selected.Nome
                   Width: =200
                   X: =0
                   Y: =4
@@ -810,9 +753,9 @@ Screens:
                       MetadataKey: FieldRequired
                       Properties:
                         Align: =Align.Center
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorInfo
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
                         Height: =DataCardKey_enumber_cat.Height
                         Text: ="*"
                         Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
@@ -824,33 +767,38 @@ Screens:
                       MetadataKey: FieldName
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorTextoSuave
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(71, 85, 105, 1)
+                        Font: =Font.'Open Sans'
                         FontWeight: =FontWeight.Semibold
                         Height: =28
                         Text: =Parent.DisplayName
                         Width: =Parent.Width - 40
                         Wrap: =false
                         X: =30
-                  - DataCardValue_enumber_cat:
-                      Control: Classic/TextInput@2.3.2
+                  - cmb_operador_cat:
+                      Control: Classic/ComboBox@2.4.0
                       MetadataKey: FieldValue
                       Properties:
-                        BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, fx_CorErro)
-                        Default: =Parent.Default
-                        DelayOutput: =true
-                        DisplayMode: =Parent.DisplayMode
-                        Font: =fx_FonteFamilia
-                        HintText: |-
-                          ="Ex: Y54"
-                        HoverBorderColor: =fx_CorInfo
+                        AccessibleLabel: ="Operador que mediu a catenária"
+                        BorderColor: =If(IsBlank(Self.Selected.Nome), fx_CorErro, Parent.BorderColor)
+                        ChevronBackground: =fx_CorInfo
+                        ChevronFill: =fx_CorSuperficie
+                        ChevronHoverBackground: =ColorFade(fx_CorInfo, -20%)
+                        ChevronHoverFill: =fx_CorSuperficie
+                        DisplayFields: =["field_1"]
+                        DisplayMode: =If(varProcessando, DisplayMode.Disabled, Parent.DisplayMode)
+                        Font: =Font.'Open Sans'
                         HoverFill: =fx_CorInfoSuave
-                        PaddingLeft: =5
-                        RadiusBottomLeft: =4
-                        RadiusBottomRight: =4
-                        RadiusTopLeft: =4
-                        RadiusTopRight: =4
+                        InputTextPlaceholder: ="Selecione na lista"
+                        IsSearchable: =true
+                        Items: =Colaboradores
+                        PressedColor: =fx_CorSuperficie
+                        PressedFill: =fx_CorInfo
+                        SearchFields: =["field_1"]
+                        SelectMultiple: =false
+                        SelectionColor: =fx_CorSuperficie
+                        SelectionFill: =fx_CorInfo
                         Width: =Parent.Width - 40
                         X: =30
                         Y: =DataCardKey_enumber_cat.Y + DataCardKey_enumber_cat.Height + 4
@@ -859,9 +807,9 @@ Screens:
                       MetadataKey: ErrorMessage
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorErro
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(168, 0, 0, 1)
+                        Font: =Font.'Open Sans'
                         Height: =10
                         Live: =Live.Assertive
                         Size: =14
@@ -869,12 +817,12 @@ Screens:
                         Visible: =Parent.DisplayMode=DisplayMode.Edit
                         Width: =Parent.Width - 40
                         X: =30
-                        Y: =DataCardValue_enumber_cat.Y + DataCardValue_enumber_cat.Height
+                        Y: =cmb_operador_cat.Y + cmb_operador_cat.Height
             - Observacoes_DataCard_cat:
                 Control: TypedDataCard@1.0.7
                 Variant: ClassicTextualEdit
                 Properties:
-                  BorderColor: =fx_CorBorda
+                  BorderColor: =RGBA(0, 18, 107, 1)
                   DataField: ="Observacoes"
                   Default: =""
                   DisplayName: ="Observacoes"
@@ -890,9 +838,9 @@ Screens:
                       MetadataKey: FieldName
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorTextoSuave
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(71, 85, 105, 1)
+                        Font: =Font.'Open Sans'
                         FontWeight: =FontWeight.Semibold
                         Height: =28
                         Text: =Parent.DisplayName
@@ -903,15 +851,15 @@ Screens:
                       Control: Classic/TextInput@2.3.2
                       MetadataKey: FieldValue
                       Properties:
-                        BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, fx_CorErro)
+                        BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, Color.Red)
                         Default: =Parent.Default
                         DelayOutput: =true
                         DisplayMode: =Parent.DisplayMode
-                        Font: =fx_FonteFamilia
+                        Font: =Font.'Open Sans'
                         Height: =60
                         HintText: ="Opcional"
-                        HoverBorderColor: =fx_CorInfo
-                        HoverFill: =fx_CorInfoSuave
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
                         Mode: =TextMode.MultiLine
                         PaddingLeft: =5
                         RadiusBottomLeft: =4
@@ -926,9 +874,9 @@ Screens:
                       MetadataKey: ErrorMessage
                       Properties:
                         AutoHeight: =true
-                        BorderColor: =fx_CorBorda
-                        Color: =fx_CorErro
-                        Font: =fx_FonteFamilia
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(168, 0, 0, 1)
+                        Font: =Font.'Open Sans'
                         Height: =10
                         Live: =Live.Assertive
                         Size: =14
@@ -940,10 +888,10 @@ Screens:
       - lbl_toggle_label_cat:
           Control: Text@0.0.51
           Properties:
-            Font: =fx_FonteFamilia
-            FontColor: =fx_CorTextoSuave
+            Font: =Font.'Open Sans'
+            FontColor: =RGBA(71, 85, 105, 1)
             Height: =28
-            Size: =fx_FonteSecao
+            Size: =15
             Text: ="Aprovado?"
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Semibold
@@ -959,10 +907,10 @@ Screens:
           Control: Text@0.0.51
           Properties:
             BorderRadius: =6
-            Fill: =If(tgl_aprovado_cat.Checked, fx_CorOKSuave, fx_CorErroSuave)
-            FontColor: =If(tgl_aprovado_cat.Checked, fx_CorOK, fx_CorErro)
+            Fill: =If(tgl_aprovado_cat.Checked, RGBA(220, 252, 231, 1), RGBA(254, 226, 226, 1))
+            FontColor: =If(tgl_aprovado_cat.Checked, RGBA(22, 101, 52, 1), RGBA(153, 27, 27, 1))
             Height: =28
-            Size: =fx_FonteCorpo
+            Size: =13
             Text: =If(tgl_aprovado_cat.Checked, "APROVADO", "REPROVADO")
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
@@ -972,46 +920,46 @@ Screens:
       - btn_registrar_cat:
           Control: Classic/Button@2.2.0
           Properties:
-            BorderColor: =Color.Transparent
-            BorderThickness: =0
-            Color: =fx_CorSuperficie
-            DisabledFill: =fx_CorBorda
+            BorderColor: =ColorFade(Self.Fill, -15%)
+            Color: =RGBA(255, 255, 255, 1)
+            DisabledBorderColor: =RGBA(166, 166, 166, 1)
             DisplayMode: |-
               =If(
                   !varProcessando &&
-                  !IsBlank(Trim(DataCardValue_maquina_cat.Text)) &&
-                  !IsBlank(cmb_mangueira_cat.Selected) &&
-                  fx_EhNum(DataCardValue_nfios_cat.Text) && fx_Num(DataCardValue_nfios_cat.Text) > 0 &&
-                  !IsBlank(fx_DiametroPol(DataCardValue_especpol_cat.Text)) &&
-                  !IsBlank(fx_NumMedida(DataCardValue_especmm_cat.Text)) &&
-                  !IsBlank(fx_NumMedida(DataCardValue_atual_cat.Text)) &&
-                  !IsBlank(fx_NumMedida(DataCardValue_tensao_cat.Text)) &&
-                  !IsBlank(Trim(DataCardValue_enumber_cat.Text)),
+                  !IsBlank(cmb_MaquinaBob_2.Selected.Value) &&
+                  !IsBlank(cmb_mangueira_cat.Selected.NomeMangueira) &&
+                  !IsBlank(cmb_operador_cat.Selected.Nome) &&
+                  StartsWith(ErrorMessage_nfios_cat.Text, "=") &&
+                  StartsWith(ErrorMessage_especpol_cat.Text, "=") &&
+                  StartsWith(ErrorMessage_especmm_cat.Text, "=") &&
+                  StartsWith(ErrorMessage_atual_cat.Text, "=") &&
+                  StartsWith(ErrorMessage_tensao_cat.Text, "="),
                   DisplayMode.Edit,
                   DisplayMode.Disabled
               )
-            Fill: =fx_CorOK
-            Font: =fx_FonteFamilia
-            FontWeight: =FontWeight.Bold
+            Fill: =RGBA(54, 176, 75, 1)
+            Font: =Font.'Open Sans'
             Height: =48
+            HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+            HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =ColorFade(Self.Fill, -20%)
             OnSelect: |-
               =Set(varProcessando, true);
               With(
                   {
                       _agora: Now(),
-                      _nfios: If(fx_EhNum(DataCardValue_nfios_cat.Text), fx_Num(DataCardValue_nfios_cat.Text), Blank()),
+                      _nfios: fx_Num(DataCardValue_nfios_cat.Text),
                       _pol: fx_DiametroPol(DataCardValue_especpol_cat.Text),
                       _emm: fx_NumMedida(DataCardValue_especmm_cat.Text),
                       _atual: fx_NumMedida(DataCardValue_atual_cat.Text),
-                      _tensao: fx_NumMedida(DataCardValue_tensao_cat.Text)
+                      _tensao: fx_NumMedida(Substitute(Substitute(Upper(DataCardValue_tensao_cat.Text), "KG", ""), "K", ""))
                   },
                   If(
-                      IsBlank(Trim(DataCardValue_maquina_cat.Text)) || IsBlank(cmb_mangueira_cat.Selected) || IsBlank(Trim(DataCardValue_enumber_cat.Text)),
-                      Notify("Preencha máquina, mangueira e E-Number.", NotificationType.Warning, 6000);
+                      IsBlank(cmb_MaquinaBob_2.Selected.Value) || IsBlank(cmb_mangueira_cat.Selected.NomeMangueira) || IsBlank(cmb_operador_cat.Selected.Nome),
+                      Notify("Escolha máquina, mangueira e operador.", NotificationType.Warning, 6000);
                       Set(varProcessando, false),
-                      IsBlank(_nfios) || _nfios <= 0 || IsBlank(_pol) || IsBlank(_emm) || IsBlank(_atual) || IsBlank(_tensao),
-                      Notify("Confira os números: nº de fios, diâmetros e tensão precisam ser valores válidos.", NotificationType.Warning, 6000);
+                      !StartsWith(ErrorMessage_nfios_cat.Text, "=") || !StartsWith(ErrorMessage_especpol_cat.Text, "=") || !StartsWith(ErrorMessage_especmm_cat.Text, "=") || !StartsWith(ErrorMessage_atual_cat.Text, "=") || !StartsWith(ErrorMessage_tensao_cat.Text, "="),
+                      Notify("Confira os campos em vermelho.", NotificationType.Warning, 6000);
                       Set(varProcessando, false),
                       Patch(
                           Controle_Catenaria,
@@ -1019,7 +967,7 @@ Screens:
                           {
                               Title: Text(_agora, "yyyymmddhhmmss"),
                               DataHora: _agora,
-                              Maquina: Upper(Trim(DataCardValue_maquina_cat.Text)),
+                              Maquina: cmb_MaquinaBob_2.Selected.Value,
                               Mangueira: cmb_mangueira_cat.Selected.NomeMangueira,
                               NFios: _nfios,
                               DiamEspecPol: Text(_pol, "[$-en-US]0.00##"),
@@ -1027,7 +975,7 @@ Screens:
                               DiamAtualMM: Text(_atual, "[$-en-US]0.00##"),
                               TensaoPol: Text(_tensao, "[$-en-US]0.00##"),
                               Aprovado: tgl_aprovado_cat.Checked,
-                              ENumber: Upper(Trim(DataCardValue_enumber_cat.Text)),
+                              ENumber: cmb_operador_cat.Selected.Nome,
                               Observacoes: Trim(DataCardValue_obs_cat.Text),
                               Turno: fx_TurnoEm(_agora)
                           }
@@ -1036,22 +984,19 @@ Screens:
                           !IsEmpty(Errors(Controle_Catenaria)),
                           Notify("Erro ao registrar: " & First(Errors(Controle_Catenaria)).Message, NotificationType.Error, 10000);
                           Set(varProcessando, false),
-                          UpdateContext({ctxAgora: Now()});
-                          UpdateContext({locCorte_cat: DateAdd(ctxAgora, -24, TimeUnit.Hours), ctxExcluirCat: 0});
+                          UpdateContext({locCorte_cat: DateAdd(Now(), -24, TimeUnit.Hours), ctxExcluirCat: 0});
                           IfError(Refresh(Controle_Catenaria), Blank());
                           ResetForm(frm_catenaria);
+                          Reset(cmb_MaquinaBob_2);
                           Reset(tgl_aprovado_cat);
                           Set(varProcessando, false);
                           Notify("Registro salvo!", NotificationType.Success, 3000)
                       )
                   )
               )
-            PressedFill: =ColorFade(Self.Fill, -30%)
-            RadiusBottomLeft: =fx_RaioS
-            RadiusBottomRight: =fx_RaioS
-            RadiusTopLeft: =fx_RaioS
-            RadiusTopRight: =fx_RaioS
-            Size: =fx_FonteDestaque
+            PressedBorderColor: =Self.Fill
+            PressedColor: =Self.Fill
+            PressedFill: =Self.Color
             Text: ="ㅤRegistrar"
             Width: =200
             X: =20
@@ -1059,36 +1004,31 @@ Screens:
       - ico_registrar_cat:
           Control: Image@2.2.3
           Properties:
-            BorderColor: =fx_CorBorda
+            BorderColor: =RGBA(0, 18, 107, 1)
             Height: =28
-            DisplayMode: =btn_registrar_cat.DisplayMode
             Image: =send
-            OnSelect: =Select(btn_registrar_cat)
+            OnSelect: =If(btn_registrar_cat.DisplayMode = DisplayMode.Edit, Select(btn_registrar_cat))
             Width: =28
             X: =35
             Y: =724
       - ico_refresh_cat:
           Control: Classic/Icon@2.5.0
           Properties:
-            BorderColor: =fx_CorBorda
-            Color: =fx_CorRotulo
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Color: =RGBA(148, 163, 184, 1)
             Icon: =Icon.Reload
             OnSelect: |-
-              =UpdateContext({ctxAgora: Now()});
-              UpdateContext({locCorte_cat: DateAdd(ctxAgora, -24, TimeUnit.Hours), ctxExcluirCat: 0});
-              IfError(
-                  Refresh(Controle_Catenaria),
-                  Notify("Não consegui atualizar os registros. Confira a rede.", NotificationType.Warning, 5000)
-              )
+              =UpdateContext({locCorte_cat: DateAdd(Now(), -24, TimeUnit.Hours)});
+                Refresh(Controle_Catenaria)
             Width: =49
             X: =240
             Y: =704
       - lbl_tabela_titulo_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorInfo
+            FontColor: =RGBA(30, 58, 138, 1)
             Height: =36
-            Text: ="REGISTROS DAS ÚLTIMAS 24H - " & CountRows(gal_registros_cat.AllItems) & " registros"
+            Text: ="REGISTROS DAS ULTIMAS 24H - " & Text(CountRows(Filter(Controle_Catenaria, DataHora >= locCorte_cat)), "0") & " registros"
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
             Width: =700
@@ -1097,15 +1037,15 @@ Screens:
       - rct_tabela_header_cat:
           Control: Classic/Button@2.2.0
           Properties:
-            BorderColor: =fx_CorBorda
-            Color: =fx_CorSuperficie
-            DisabledBorderColor: =fx_CorBorda
+            BorderColor: =RGBA(203, 213, 225, 1)
+            Color: =RGBA(255, 255, 255, 1)
+            DisabledBorderColor: =RGBA(166, 166, 166, 1)
             DisplayMode: =DisplayMode.View
-            Fill: =fx_CorHeader
-            Font: =fx_FonteFamilia
+            Fill: =RGBA(30, 41, 59, 1)
+            Font: =Font.'Open Sans'
             Height: =36
             HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
-            HoverColor: =fx_CorSuperficie
+            HoverColor: =RGBA(255, 255, 255, 1)
             HoverFill: =
             PressedBorderColor: =Self.Fill
             PressedColor: =Self.Fill
@@ -1117,9 +1057,9 @@ Screens:
       - lbl_th_hora_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =36
-            Size: =fx_FonteApoio
+            Size: =11
             Text: ="HORA"
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
@@ -1129,9 +1069,9 @@ Screens:
       - lbl_th_maquina_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =36
-            Size: =fx_FonteApoio
+            Size: =11
             Text: ="MAQ."
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
@@ -1141,9 +1081,9 @@ Screens:
       - lbl_th_mangueira_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =36
-            Size: =fx_FonteApoio
+            Size: =11
             Text: ="MANGUEIRA"
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
@@ -1153,9 +1093,9 @@ Screens:
       - lbl_th_fios_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =36
-            Size: =fx_FonteApoio
+            Size: =11
             Text: ="FIOS"
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
@@ -1165,9 +1105,9 @@ Screens:
       - lbl_th_especpol_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =36
-            Size: =fx_FonteApoio
+            Size: =11
             Text: ="ESP.(pol)"
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
@@ -1177,9 +1117,9 @@ Screens:
       - lbl_th_especmm_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =36
-            Size: =fx_FonteApoio
+            Size: =11
             Text: ="ESP.(mm)"
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
@@ -1189,9 +1129,9 @@ Screens:
       - lbl_th_atual_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =36
-            Size: =fx_FonteApoio
+            Size: =11
             Text: ="ATUAL(mm)"
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
@@ -1201,10 +1141,10 @@ Screens:
       - lbl_th_tensao_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =36
-            Size: =fx_FonteApoio
-            Text: ="TEN.(pol)"
+            Size: =11
+            Text: ="TEN.(kg)"
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
             Width: =70
@@ -1214,9 +1154,9 @@ Screens:
           Control: Text@0.0.51
           Properties:
             Align: ='TextCanvas.Align'.Center
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =36
-            Size: =fx_FonteApoio
+            Size: =11
             Text: ="APROV."
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
@@ -1226,10 +1166,10 @@ Screens:
       - lbl_th_enumber_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =36
-            Size: =fx_FonteApoio
-            Text: ="E-NUM."
+            Size: =11
+            Text: ="OPERADOR"
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
             Width: =65
@@ -1238,9 +1178,9 @@ Screens:
       - lbl_th_obs_cat:
           Control: Text@0.0.51
           Properties:
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =36
-            Size: =fx_FonteApoio
+            Size: =11
             Text: ="OBS."
             VerticalAlign: =VerticalAlign.Middle
             Weight: ='TextCanvas.Weight'.Bold
@@ -1251,7 +1191,7 @@ Screens:
           Control: Gallery@2.15.0
           Variant: Vertical
           Properties:
-            BorderColor: =fx_CorBorda
+            BorderColor: =RGBA(226, 232, 240, 1)
             Fill: =Color.Transparent
             Height: =545
             Items: |-
@@ -1263,7 +1203,7 @@ Screens:
                     DataHora,
                     SortOrder.Descending
                 )
-            TemplateFill: =If(Mod(ThisItem.ID, 2) = 0, fx_CorFundo, fx_CorSuperficie)
+            TemplateFill: =If(Mod(ThisItem.ID, 2) = 0, RGBA(248, 250, 252, 1), RGBA(255, 255, 255, 1))
             TemplateSize: =44
             Width: =880
             X: =475
@@ -1272,14 +1212,14 @@ Screens:
             - lbl_row_hora_cat:
                 Control: Label@2.5.1
                 Properties:
-                  BorderColor: =fx_CorBorda
-                  Color: =fx_CorTexto
-                  Font: =fx_FonteFamilia
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  Color: =RGBA(51, 65, 85, 1)
+                  Font: =Font.'Open Sans'
                   Height: =44
                   Size: =12
                   Text: |-
                     =If(
-                          ThisItem.DataHora < Date(Year(ctxAgora), Month(ctxAgora), Day(ctxAgora)),
+                          ThisItem.DataHora < Today(),
                           Text(ThisItem.DataHora, "dd/mm") & Char(10) & Text(ThisItem.DataHora, "hh:mm"),
                           Text(ThisItem.DataHora, "hh:mm")
                       )
@@ -1288,9 +1228,9 @@ Screens:
             - lbl_row_maquina_cat:
                 Control: Label@2.5.1
                 Properties:
-                  BorderColor: =fx_CorBorda
-                  Color: =fx_CorTexto
-                  Font: =fx_FonteFamilia
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  Color: =RGBA(51, 65, 85, 1)
+                  Font: =Font.'Open Sans'
                   FontWeight: =FontWeight.Semibold
                   Height: =44
                   Size: =12
@@ -1300,9 +1240,9 @@ Screens:
             - lbl_row_mangueira_cat:
                 Control: Label@2.5.1
                 Properties:
-                  BorderColor: =fx_CorBorda
-                  Color: =fx_CorInfo
-                  Font: =fx_FonteFamilia
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  Color: =RGBA(30, 58, 138, 1)
+                  Font: =Font.'Open Sans'
                   FontWeight: =FontWeight.Semibold
                   Height: =44
                   Size: =12
@@ -1312,9 +1252,9 @@ Screens:
             - lbl_row_fios_cat:
                 Control: Label@2.5.1
                 Properties:
-                  BorderColor: =fx_CorBorda
-                  Color: =fx_CorTexto
-                  Font: =fx_FonteFamilia
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  Color: =RGBA(51, 65, 85, 1)
+                  Font: =Font.'Open Sans'
                   Height: =44
                   Size: =12
                   Text: =ThisItem.NFios
@@ -1323,9 +1263,9 @@ Screens:
             - lbl_row_especpol_cat:
                 Control: Label@2.5.1
                 Properties:
-                  BorderColor: =fx_CorBorda
-                  Color: =fx_CorTexto
-                  Font: =fx_FonteFamilia
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  Color: =RGBA(51, 65, 85, 1)
+                  Font: =Font.'Open Sans'
                   Height: =44
                   Size: =12
                   Text: =ThisItem.DiamEspecPol
@@ -1334,9 +1274,9 @@ Screens:
             - lbl_row_especmm_cat:
                 Control: Label@2.5.1
                 Properties:
-                  BorderColor: =fx_CorBorda
-                  Color: =fx_CorTexto
-                  Font: =fx_FonteFamilia
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  Color: =RGBA(51, 65, 85, 1)
+                  Font: =Font.'Open Sans'
                   Height: =44
                   Size: =12
                   Text: =ThisItem.DiamEspecMM
@@ -1345,9 +1285,9 @@ Screens:
             - lbl_row_atual_cat:
                 Control: Label@2.5.1
                 Properties:
-                  BorderColor: =fx_CorBorda
-                  Color: =fx_CorTexto
-                  Font: =fx_FonteFamilia
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  Color: =RGBA(51, 65, 85, 1)
+                  Font: =Font.'Open Sans'
                   Height: =44
                   Size: =12
                   Text: =ThisItem.DiamAtualMM
@@ -1356,9 +1296,9 @@ Screens:
             - lbl_row_tensao_cat:
                 Control: Label@2.5.1
                 Properties:
-                  BorderColor: =fx_CorBorda
-                  Color: =fx_CorTexto
-                  Font: =fx_FonteFamilia
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  Color: =RGBA(51, 65, 85, 1)
+                  Font: =Font.'Open Sans'
                   Height: =44
                   Size: =12
                   Text: =ThisItem.TensaoPol
@@ -1369,10 +1309,10 @@ Screens:
                 Properties:
                   Align: ='TextCanvas.Align'.Center
                   BorderRadius: =4
-                  Fill: =If(ThisItem.Aprovado, fx_CorOKSuave, fx_CorErroSuave)
-                  FontColor: =If(ThisItem.Aprovado, fx_CorOK, fx_CorErro)
+                  Fill: =If(ThisItem.Aprovado, RGBA(220, 252, 231, 1), RGBA(254, 226, 226, 1))
+                  FontColor: =If(ThisItem.Aprovado, RGBA(22, 101, 52, 1), RGBA(153, 27, 27, 1))
                   Height: =28
-                  Size: =fx_FonteApoio
+                  Size: =11
                   Text: =If(ThisItem.Aprovado, "APROV", "REPROV")
                   VerticalAlign: =VerticalAlign.Middle
                   Weight: ='TextCanvas.Weight'.Bold
@@ -1382,33 +1322,37 @@ Screens:
             - lbl_row_enumber_cat:
                 Control: Label@2.5.1
                 Properties:
-                  BorderColor: =fx_CorBorda
-                  Color: =fx_CorTexto
-                  Font: =fx_FonteFamilia
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  Color: =RGBA(51, 65, 85, 1)
+                  Font: =Font.'Open Sans'
                   Height: =44
-                  Size: =12
-                  Text: =ThisItem.ENumber
+                  Size: =11
+                  Text: |-
+                    =With(
+                        {_p: Split(Trim(ThisItem.ENumber), " ")},
+                        First(_p).Value & If(CountRows(_p) > 1, " " & Left(Last(_p).Value, 1) & ".", "")
+                    )
                   Width: =65
                   X: =645
             - lbl_row_obs_cat:
                 Control: Label@2.5.1
                 Properties:
-                  BorderColor: =fx_CorBorda
-                  Color: =fx_CorTextoSuave
-                  Font: =fx_FonteFamilia
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  Color: =RGBA(100, 116, 139, 1)
+                  Font: =Font.'Open Sans'
                   Height: =44
-                  Size: =fx_FonteApoio
+                  Size: =11
                   Text: =ThisItem.Observacoes
                   Width: =120
                   X: =715
             - Image14:
                 Control: Image@2.2.3
                 Properties:
-                  BorderColor: =fx_CorBorda
+                  BorderColor: =RGBA(0, 18, 107, 1)
                   Height: =24
                   Image: |-
                     ="data:image/svg+xml;utf8," & EncodeUrl(
-                        "<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='" & If(ctxExcluirCat = ThisItem.ID, "#FEE2E2", "none") & "' stroke='" & If(ctxExcluirCat = ThisItem.ID, "#7F1D1D", "#DC2626") & "' stroke-width='" & If(ctxExcluirCat = ThisItem.ID, "3", "2") & "' stroke-linecap='round' stroke-linejoin='round'>
+                        "<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='" & If(ctxExcluirCat = ThisItem.ID, "#FECACA", "none") & "' stroke='" & If(ctxExcluirCat = ThisItem.ID, "#7F1D1D", "#DC2626") & "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>
                           <path d='M3 6h18'/>
                           <path d='M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6'/>
                           <path d='M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2'/>
@@ -1422,14 +1366,14 @@ Screens:
                         Set(varProcessando, true);
                         Remove(Controle_Catenaria, ThisItem);
                         If(
-                            !IsEmpty(Errors(Controle_Catenaria)),
-                            Notify("Não consegui excluir: " & First(Errors(Controle_Catenaria)).Message, NotificationType.Error, 8000),
-                            Notify("Apontamento removido.", NotificationType.Success, 3000)
+                            IsEmpty(Errors(Controle_Catenaria)),
+                            Notify("Registro removido.", NotificationType.Success, 2000),
+                            Notify("Erro ao remover: " & First(Errors(Controle_Catenaria)).Message, NotificationType.Error, 8000)
                         );
                         UpdateContext({ctxExcluirCat: 0});
                         Set(varProcessando, false),
                         UpdateContext({ctxExcluirCat: ThisItem.ID});
-                        Notify("Toque de novo na lixeira para confirmar a exclusão.", NotificationType.Warning, 4000)
+                        Notify("Toque de novo na lixeira para excluir este registro.", NotificationType.Warning, 3000)
                     )
                   Width: =35
                   X: =835
@@ -1437,8 +1381,8 @@ Screens:
       - rct_overlay_spinner_cat:
           Control: Rectangle@2.3.0
           Properties:
-            BorderColor: =fx_CorBorda
-            Fill: =fx_CorOverlayForte
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Fill: =RGBA(0, 0, 0, 0.7)
             Height: =768
             Visible: =varProcessando
             Width: =1366
@@ -1453,7 +1397,7 @@ Screens:
           Control: Text@0.0.51
           Properties:
             Align: ='TextCanvas.Align'.Center
-            FontColor: =fx_CorSuperficie
+            FontColor: =RGBA(255, 255, 255, 1)
             Height: =60
             Size: =25
             Text: ="Salvando... Aguarde"
@@ -1463,3 +1407,41 @@ Screens:
             Width: =247
             X: =561
             Y: =403
+      - cmb_MaquinaBob_2:
+          Control: Classic/DropDown@2.3.1
+          Properties:
+            AccessibleLabel: ="Máquina de bobinagem"
+            AllowEmptySelection: =true
+            BorderColor: =If(IsBlank(Self.Selected.Value), fx_CorErro, fx_CorBorda)
+            ChevronBackground: =Color.Transparent
+            ChevronFill: =fx_CorRotulo
+            ChevronHoverBackground: =fx_CorFundo
+            ChevronHoverFill: =fx_CorRotulo
+            Default: =""
+            DisplayMode: =If(varProcessando, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =fx_AlturaCampo
+            HoverFill: =fx_CorInfoSuave
+            Items: =["BA13", "BA14","BA15", "BA16"]
+            Items.Value: =Value
+            PressedColor: =fx_CorSuperficie
+            PressedFill: =fx_CorInfo
+            SelectionColor: =fx_CorInfo
+            SelectionFill: =fx_CorInfoSuave
+            Size: =fx_FonteCorpo
+            Width: =148
+            X: =246
+            Y: =158
+      - lbl_RotMaquinaBob_2:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Semibold
+            Height: =36
+            Size: =fx_FonteApoio
+            Text: ="MÁQUINA DE BOBINAGEM *"
+            Width: =161
+            X: =244
+            Y: =121

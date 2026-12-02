@@ -114,3 +114,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-12-01 | Mês atual do BI: recusou trocar para o mês de hoje; prefere que no dia 1 ainda mostre o mês anterior (mês de ontem)
 2026-12-01 | Refresh do (GMS): aceitou a recomendada de tirar 10:30 e 13:30 da agenda
 2026-12-02 | Delineamento LRL: aprovou o plano de copiar a L para a LRL e subir as planilhas; quando travou, preferiu editar pelo Excel Online a esperar janela (não precisou: subiu na nova tentativa)
+2026-12-02 | Catenária: aceitou as 3 recomendadas (bloquear APROVADO com atual acima do espec.; tensão peso fixo até 10 kg; corrigir o ID 511 e deixar o 547)
