@@ -2,6 +2,8 @@
 
 Objetivo: o Painel mostra quando a trançadeira para por falta de arame, ao lado da autonomia de tubo, e acusa no andon quando o fio acaba primeiro.
 
+**Para o operador não muda nada:** nenhum campo novo, nenhuma medição. Ele continua só apertando Buscar LI e fio, como já faz; a gravação do consumo vai junto, sem tela nem clique a mais. Se o carrinho não bater com a OP, o LI é copiado do mesmo jeito e ele só vê um aviso.
+
 ## Lógica (simples e com folga)
 
 1. **Arame que entrou na máquina** = bobina do carrinho na FIFO (`FifoBobinadeira`): `Metragem` × **0,90** (10% de folga para ponta, refugo e erro de bobinagem).
