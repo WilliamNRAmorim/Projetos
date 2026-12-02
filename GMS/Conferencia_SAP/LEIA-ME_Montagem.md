@@ -92,6 +92,8 @@ Os scripts ficam no seu OneDrive (Documentos/Office Scripts) e servem para qualq
 > *Obter metadados do arquivo usando o caminho* a cada execução e passa o **Id** para o *Executar script*
 > (campo Arquivo → valor personalizado → Id dinâmico); (3) o motor acha a aba e a linha de cabeçalho
 > pelos nomes das colunas do MB51. Só o nome e a pasta do arquivo precisam continuar iguais.
+> Desde a v1.3.2 a quantidade vem de "Quantity" ou, se ela não existir, de "Qty in unit of entry" (as duas são iguais
+> para metro); o sinal vem do movimento (101 +, 102 −). O mb51.xlsx de 01/12 veio sem "Quantity" e a v1.3.1 parou.
 
 Coloque os passos 3.2 a 3.10 dentro de um **Escopo** chamado `Conferir` (o 3.11 depende disso).
 

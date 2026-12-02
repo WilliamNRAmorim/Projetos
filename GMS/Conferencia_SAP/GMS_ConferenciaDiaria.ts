@@ -1,5 +1,8 @@
 /**
- * GMS_ConferenciaDiaria  v1.3.1  (23/11/2026)  MEL-196  C29
+ * GMS_ConferenciaDiaria  v1.3.2  (02/12/2026)  MEL-196  C29
+ * v1.3.2: leitura do MB51 aceita "Qty in unit of entry" quando nao ha "Quantity" (o mb51.xlsx de 01/12 veio sem
+ *   Quantity e a conferencia parou com erro). So entram linhas com Unit of Entry = M, onde as duas colunas tem o
+ *   mesmo valor. O sinal passa a vir do tipo de movimento: 101 positivo, 102 negativo.
  * v1.3.1: o indicador PROD-GR-HOSE so vale para OP iniciada a partir de PH_DESDE (16/10). A 1a rodada (21/11) acusou 18.870 m
  *   contra 5.016 m reais no deposito: 37 OPs de 06-15/10 tiveram o packlist no BD antigo (apagado em 08/10) e nunca entraram
  *   em Packing_Pallets, mas os pallets foram transferidos. Desde 16/10 todo lance tem pallet no GMS.
@@ -210,6 +213,7 @@ function txt(v: Val): string { return v === null || v === undefined ? "" : Strin
 function lerMB51(workbook: ExcelScript.Workbook, inicio: string): DocSap[] {
   const precisa = ["Material", "Order", "Storage location", "Movement type", "Material Document",
     "Material Doc.Item", "Posting Date", "Unit of Entry", "Quantity", "User Name"];
+  const QTD = ["Quantity", "Qty in unit of entry"];   // v1.3.2: a primeira que existir
   const chave = (v: string | number | boolean) => String(v).trim().toLowerCase().replace(/\s+/g, " ");
   let ws: ExcelScript.Worksheet | null = null;
   let linCab = -1;
@@ -224,15 +228,17 @@ function lerMB51(workbook: ExcelScript.Workbook, inicio: string): DocSap[] {
     const topo = w.getRangeByIndexes(0, 0, Math.min(15, nl), nc).getValues();
     for (let r = 0; r < topo.length && !ws; r++) {
       const cab = topo[r].map(chave);
-      if (cab.indexOf("order") < 0 || cab.indexOf("posting date") < 0 || cab.indexOf("quantity") < 0) { continue; }
-      const faltando = precisa.filter(n => cab.indexOf(chave(n)) < 0);
+      const qtd = QTD.map(chave).filter(n => cab.indexOf(n) >= 0);
+      if (cab.indexOf("order") < 0 || cab.indexOf("posting date") < 0 || !qtd.length) { continue; }
+      const faltando = precisa.filter(n => n !== "Quantity" && cab.indexOf(chave(n)) < 0);
       if (faltando.length) { throw new Error("MB51 (aba " + w.getName() + ") sem a(s) coluna(s): " + faltando.join(", ") + ". O export do SAP mudou?"); }
       for (const n of precisa) { idx[n] = cab.indexOf(chave(n)); }
+      idx["Quantity"] = cab.indexOf(qtd[0]);
       ws = w; linCab = r; nLin = nl; nCol = u.getColumnCount();
     }
     if (ws) { break; }
   }
-  if (!ws) { throw new Error("Nenhuma aba do mb51.xlsx tem o cabeçalho do MB51 (Order, Posting Date, Quantity) nas 15 primeiras linhas."); }
+  if (!ws) { throw new Error("Nenhuma aba do mb51.xlsx tem o cabeçalho do MB51 (Order, Posting Date e Quantity ou Qty in unit of entry) nas 15 primeiras linhas."); }
   // agrupa colunas contiguas para ler menos vezes
   const cols = precisa.map(n => idx[n]).sort((a, b) => a - b);
   const grupos: number[][] = [];
@@ -264,7 +270,7 @@ function lerMB51(workbook: ExcelScript.Workbook, inicio: string): DocSap[] {
         op: op,
         pn: normPN(String(L[idx["Material"]])),
         doc: String(L[idx["Material Document"]]).trim() + "/" + String(L[idx["Material Doc.Item"]]).trim(),
-        q: num(L[idx["Quantity"]]),
+        q: (mvt === "102" ? -1 : 1) * Math.abs(num(L[idx["Quantity"]])),   // v1.3.2: sinal pelo movimento
         dia: diaDeSerial(serial),
         mvt: mvt,
         user: String(L[idx["User Name"]]).trim(),
