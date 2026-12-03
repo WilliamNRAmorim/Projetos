@@ -287,3 +287,27 @@ jsave(pr_p, pr)
 
 open(f"{S}/out/log.txt", "w", encoding="utf-8").write("\n".join(log))
 print("\n".join(log))
+
+# ---------- 7. Tira o Flow_Composto do pacote (pedido do William em 03/12) ----------
+# Molde: a build de 02/12, que e o mesmo app sem essa fonte.
+FLOW = "Flow_Composto"
+dsp = f"{OUT}/References/DataSources.json"
+ds = jload(dsp)
+antes = len(ds["DataSources"])
+ds["DataSources"] = [e for e in ds["DataSources"] if e["Name"] != FLOW]
+assert len(ds["DataSources"]) == antes - 1
+jsave(dsp, ds)
+pr = jload(pr_p)
+lcr = json.loads(pr["LocalConnectionReferences"])
+tirar = [k for k, v in lcr.items() if v.get("dataSources") == [FLOW]]
+assert len(tirar) == 1, tirar
+for k in tirar:
+    del lcr[k]
+for v in lcr.values():
+    if tirar[0] in v.get("dependents", []):
+        v["dependents"] = [d for d in v["dependents"] if d != tirar[0]]
+pr["LocalConnectionReferences"] = json.dumps(lcr, ensure_ascii=False, separators=(",", ":"))
+jsave(pr_p, pr)
+log.append(f"Flow_Composto removido: DataSources.json, conexao {tirar[0]} e dependents")
+open(f"{S}/out/log.txt", "w", encoding="utf-8").write("\n".join(log))
+print(log[-1])
