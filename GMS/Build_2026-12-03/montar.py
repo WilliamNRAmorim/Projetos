@@ -213,6 +213,14 @@ for n, yc in ya.items():
         if p == "TemplateFill" and c["Template"]["Name"] == "gallery":
             alvo_c = next(x for x in c["Children"] if x["Template"]["Name"] == "galleryTemplate")
         set_rule(alvo_c, p, yscript(props[p]), motivo="(MEL-282)")
+# MaxLength dos cartoes: explicito, para o Studio nao depender do padrao do template
+# (com o padrao, os cartoes de DisplayName trocado acusavam DataSourceInfo com Unknown)
+for n, (c, _) in ic.items():
+    if c["Template"]["Name"] != "typedDataCard" or "MaxLength" not in (ya.get(n, {}).get("Properties") or {}):
+        continue
+    campo = next(r["InvariantScript"] for r in c["Rules"] if r["Property"] == "DataField")
+    set_rule(c, "MaxLength", f"DataSourceInfo(Controle_Catenaria, DataSourceInfo.MaxLength, {campo})",
+             category="Data", motivo="(MaxLength explicito)")
 for n in ic:
     if n not in ya and ic[n][0]["Template"]["Name"] != "galleryTemplate":
         raise SystemExit(f"controle no pacote que o Telas/ nao tem: {n}")
@@ -243,7 +251,15 @@ lp, i2, j2 = bloco_controle(tp, "btn_VoltarMon")
 open(f"{OUT}/Src/scr_PainelMontagem_1.pa.yaml", "w", encoding="utf-8").write("\n".join(lp[:i2] + lb[i1:j1] + lp[j2:]))
 # Catenaria: cabecalho do publicado + Telas/
 cab = "".join(l for l in open(f"{PUB}/Src/scr_Catenaria_1.pa.yaml", encoding="utf-8-sig") if l.startswith("#"))
-open(f"{OUT}/Src/scr_Catenaria_1.pa.yaml", "w", encoding="utf-8").write(cab + "\n" + open(f"{TELAS}/scr_Catenaria_1.txt", encoding="utf-8-sig").read())
+linhas_cat, campo = [], None
+for l in open(f"{TELAS}/scr_Catenaria_1.txt", encoding="utf-8-sig").read().split("\n"):
+    mdf = re.match(r'^\s*DataField: =(".*")\s*$', l)
+    if mdf:
+        campo = mdf.group(1)
+    if "MaxLength:" in l and "DATACARD_DATASOURCE_NAME" in l:
+        l = l[: l.index("MaxLength:")] + f"MaxLength: =DataSourceInfo(Controle_Catenaria, DataSourceInfo.MaxLength, {campo})"
+    linhas_cat.append(l)
+open(f"{OUT}/Src/scr_Catenaria_1.pa.yaml", "w", encoding="utf-8").write(cab + "\n" + "\n".join(linhas_cat))
 # App: OnStart sem gate
 ta = open(f"{PUB}/Src/App.pa.yaml", encoding="utf-8-sig").read()
 la = ta.split("\n")
