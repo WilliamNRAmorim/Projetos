@@ -117,3 +117,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-12-02 | Catenária: aceitou as 3 recomendadas (bloquear APROVADO com atual acima do espec.; tensão peso fixo até 10 kg; corrigir o ID 511 e deixar o 547)
 2026-12-03 | Tempos por tipo: aceitou a recomendada de contar o bundle em bundles; aceitou a recomendada de ler a lista em lotes de 5.000 (laço por ID) quando a paginação 20.000 foi recusada
 2026-12-03 | Build do GMS: aprovou de primeira o plano recomendado (base no publicado + só as mudanças novas da build; Tempos depois da carga)
+2026-12-03 | Metas de dezembro: aceitou a recomendada (plano igual por dia em 01–18/12 seg–sex e Montagem/Fittings repetindo novembro com 14 dias úteis)
