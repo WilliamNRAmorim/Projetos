@@ -39,3 +39,19 @@ Por quê: a fonte `Tempos` do app (Material, TempoMinPc; 3.995 linhas) estava **
 - Adicionar a fonte `Tempos_Montagem` e trocar `Tempos` (estática) por ela; as fórmulas não mudam (Material / TempoMinPc).
   `LookUp` por `Material =` em lista SharePoint é delegável; a coluna está indexada. Respeitar a lição 4.4 (sem LookUp em propriedade de pintura).
 - Quando estiver validado, remover a fonte estática `Tempos` do app.
+
+## v1.1.0 (02/12/2026): tempos por tipo
+Por quê: o app usava a mesma fonte de montagem para todas as células, inclusive CORTE-* e BUNDLE. O `PN prod time.xlsx` tem 3 tabelas (`Tempos_montagem`, `Tempos_corte` com "min / pc" e `Tempos_bundle` com "Labour (min/bundl)" = minutos por bundle). Agora a lista guarda o tipo e o app lê o tempo certo por célula.
+- Lista `Tempos_Montagem` ganha a coluna `Tipo`: texto de uma linha, indexada, sem valor padrão. Valores: `MONTAGEM`, `CORTE`, `BUNDLE`.
+- Script `GMS_LerTemposMontagem.ts` v1.1.0: lê as 3 tabelas (por nome, com fallback pela aba; tabela de corte ou bundle ausente dá erro). Chave = Tipo + Material. Saída com `porTipo` e `k` em `novos` e `alterados`. Gravar no OneDrive (`Documents\Office Scripts`) como `GMS_LerTemposMontagem_v110`.
+- No fluxo `GMS_Tempos_Sync`:
+  1. **Get items**: selecionar também `Tipo` (`ID,Title,TempoMinPc,Tipo`) e **subir o limite de paginação para 20.000** (a lista passa de 5.000; com o limite antigo o script veria só 5.000 itens e recriaria os outros a cada execução, revisor 02/12).
+  1b. **Trava**: logo depois do Get items, condição `length(body('Get_items')?['value'])` < ItemCount da lista (Send an HTTP request to SharePoint `_api/web/lists/getbytitle('Tempos_Montagem')?$select=ItemCount`) → Terminate com falha. Evita duplicar se a paginação voltar a cortar.
+  2. **Select**: acrescentar `k` = `item()?['Tipo']` (junto de `id`, `m`, `t`).
+  3. **Run script**: trocar o script para `GMS_LerTemposMontagem_v110` (`existentesJson` continua `string(body('Select'))`).
+  4. **Parse JSON** (se usado): esquema `{total, porTipo{MONTAGEM,CORTE,BUNDLE}, novos[{m,t,k}], alterados[{id,m,t,k}], duplicados, invalidos}`.
+  5. **Create item** (novos): `Title` = `m`, `TempoMinPc` = `t`, `Tipo` = `k`.
+  6. **Update item** (alterados): `Id` = `id`, `Title` = `m`, `TempoMinPc` = `t`, `Tipo` = `k`.
+- Carga esperada na 1ª execução: ~4.604 novos de CORTE + 19 de BUNDLE + 3.995 alterados (os de montagem existentes, só para preencher o Tipo). Depois, a 2ª execução imediata deve dar `novos` = 0 e `alterados` = 0.
+- Itens antigos de material que já saiu da aba de montagem ficam com `Tipo` vazio (o script só mexe no que está na planilha); o app nunca os lê. Conferir que os sem Tipo são só esses.
+- Conferir: `ItemCount` ≈ 8.618 (3.995 + 4.604 + 19) e `porTipo` da saída batendo com a lista. O `LookUp` do app exige `Tipo`: só trocar o app depois da carga conferida (`Telas/_patch_Tempos_por_Tipo.md`).

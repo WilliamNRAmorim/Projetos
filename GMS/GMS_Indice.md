@@ -30,7 +30,9 @@
 
 ## App.Formulas
 
-> **Vigente (02/12/2026): `Telas/Formulas.txt` v3.0.20** — §14 ganha fx_ConstanteArame, fx_FolgaArame e fx_LimiteFioMin (autonomia de fio do Painel da Célula, MEL-280, F1). Só aditiva.
+> **Vigente (02/12/2026): `Telas/Formulas.txt` v3.0.21** (aguarda publish) — §15 ganha fx_TipoTempo e fx_TempoMinPc (tempo padrão por PN e célula: montagem, corte ou bundle, lista Tempos_Montagem com coluna Tipo; `_patch_Tempos_por_Tipo.md`). Só aditiva.
+>
+> **Antes (02/12/2026): v3.0.20** — §14 ganha fx_ConstanteArame, fx_FolgaArame e fx_LimiteFioMin (autonomia de fio do Painel da Célula, MEL-280, F1). Só aditiva.
 >
 > **Antes (13/11/2026): `Telas/Formulas.txt` v3.0.18** — §6 ganha fx_PrecisaCimento e fx_EstadoTranc; §12 ganha "CIMENTO" em fx_CorEstadoPosto (MEL-272). Só aditiva.
 
@@ -75,9 +77,9 @@
 | Consulta OP | `scr_ConsultaOP_2` | v0.3.0 | — | — |
 | Volume Diário | `scr_VolumeDiario_2` | v1.0.0 | PATCH v1.0.1 SaidaDaCelula | — |
 | Ficha Técnica | `scr_FichaTecnica_1` | v1.2.1 | COLAR Menu_FichaTecnica | — |
-| Montagem Hora-Hora | `scr_Montagem_HoraHora` | v0.5.1 | COLAR v0.5.0 ColunasCarimbadas + _colar_Montagem_DescontoParada.md (MEL-277) | — |
+| Montagem Hora-Hora | `scr_Montagem_HoraHora` | **v0.5.2** (02/12, `Telas/`, aguarda publish) — tempo por tipo da célula: abrir OT usa `fx_TempoMinPc`, o resto lê 60/MetaHora gravada na OT · base v0.5.1 | COLAR v0.5.0 ColunasCarimbadas + _colar_Montagem_DescontoParada.md (MEL-277) + `_patch_Tempos_por_Tipo.md` | Colar Formulas v3.0.21 e os blocos de `_patch_Tempos_por_Tipo.md` só depois da carga do fluxo GMS_Tempos_Sync v1.1.0 |
 | Painel da Montagem (TV) | `scr_PainelMontagem_1` | **v0.2.0** (27/10, `Telas/`) — v0.1.0 (22/10) AO VIVO + histórico, galeria 4×3, + diagnóstico no rodapé (v0.1.1) + ficha de consulta ao tocar no card (`_patch_PainelMontagem_v0.2.0_ficha.md`); mockup `Mockups/painel_montagem_layout.html` | — | Colar Formulas v3.0.13, a tela e o botão "Painel de TV" no menu; confirmar nomes internos das listas da Montagem |
-| Menu da Montagem | `scr_selecaosetor_Montagem` | + botão `btn_PainelTVSelM` (22/10, X=680) | — | — |
+| Menu da Montagem | `scr_selecaosetor_Montagem` | + botão `btn_PainelTVSelM` (22/10, X=680) · 02/12 (`Telas/`, aguarda publish): tempo por `fx_TempoMinPc(_f.PN, _c.Celula)` | `_patch_Tempos_por_Tipo.md` | Colar junto com Formulas v3.0.21 |
 | Bloqueio (kill switch Composto) | — | **DESCARTADO em 27/11/2026** — só o gate do `App.OnStart` tinha sido publicado de fato (achado ao abrir o export de 27/11; `OnError`/Gate+Timer das 23 telas nunca foram colados). Removido do `OnStart.txt` e do export entregue ao sucessor. | — | William apagar `Flow_Composto` e a lista SharePoint `Composto` no ambiente (órfãos, inofensivos, fora do zip) |
 
 Pergunta aberta desde 03/09: **quais telas `_1` legadas ainda estão publicadas?** A resposta fecha a coluna "Nome da tela".
