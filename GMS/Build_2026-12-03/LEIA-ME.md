@@ -15,7 +15,7 @@ A build salva no Studio em 02/12 às 13:53 (`Downloads/Guaratinguetá Manufactur
 
 ## O que tem dentro
 - **Base:** o publicado de 27/11, tela por tela.
-- **App.OnStart:** sem o gate do kill switch (`Flow_Composto`), com o miolo igual a `Telas/OnStart.txt`. A fonte `Flow_Composto` continua no pacote sem ninguém chamar, como foi decidido em 27/11.
+- **App.OnStart:** sem o gate do kill switch (`Flow_Composto`), com o miolo igual a `Telas/OnStart.txt`. A fonte `Flow_Composto` saiu do pacote em 03/12, a pedido do William. Saíram a entrada em `DataSources.json` e a referência de conexão.
 - **Montagem Hora-Hora:** a do publicado (que já tem a MEL-277 revisada), mais o botão `btn_PainelTVSelM_1`, visível só na AUW.
 - **Painel da Montagem:** o do publicado, mais o `btn_VoltarMon.OnSelect`, que volta pela origem (`ctxVeioAUW`).
 - **Catenária:** igual a `Telas/scr_Catenaria_1.txt`: o dropdown de máquina da build mais a MEL-282 inteira.

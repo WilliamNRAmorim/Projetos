@@ -4,76 +4,48 @@ Screens:
       Fill: =fx_CorFundo
       LoadingSpinnerColor: =fx_CorInfo
       OnVisible: |-
-        =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
-                ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-            )
+        =UpdateContext({
+            ctxAgora: Now(),
+            ctxProcExt: false,
+            ctxModalDelinExt: false,
+            ctxModoInicioExt: false,
+            ctxModalIniExt: false,
+            ctxModalRefExt: false,
+            ctxModalGestaoExt: false,
+            ctxModalCancExt: false,
+            ctxCarrSelExt: ""
+        });
+        ClearCollect(
+            colBitolasExt,
+            { Bitola: 3,  PartNumber: "FM00195" },
+            { Bitola: 4,  PartNumber: "FM00248" },
+            { Bitola: 5,  PartNumber: "FM00315" },
+            { Bitola: 6,  PartNumber: "FM00370" },
+            { Bitola: 7,  PartNumber: "FM00425" },
+            { Bitola: 8,  PartNumber: "FM00480" },
+            { Bitola: 8,  PartNumber: "FM00500" },
+            { Bitola: 10, PartNumber: "FM00610" },
+            { Bitola: 12, PartNumber: "FM00730" },
+            { Bitola: 16, PartNumber: "FM00980" }
         );
         If(
-            varCompostoPermitida,
-            UpdateContext({
-                ctxAgora: Now(),
-                ctxProcExt: false,
-                ctxModalDelinExt: false,
-                ctxModoInicioExt: false,
-                ctxModalIniExt: false,
-                ctxModalRefExt: false,
-                ctxModalGestaoExt: false,
-                ctxModalCancExt: false,
-                ctxCarrSelExt: ""
-            });
-            ClearCollect(colBitolasExt, fx_PNMandril);
-            If(
-                IsEmpty(colMaquinasMandril),
-                ClearCollect(
-                    colMaquinasMandril,
-                    { Posto: "TERMOFUSAO",  Rotulo: "Solda Quente" },
-                    { Posto: "VIBRACIONAL", Rotulo: "Solda Vibracional" }
-                )
-            );
-            If(
-                IsEmpty(colDM_MANDREL),
-                IfError(
-                    ClearCollect(colDM_MANDREL, DM_MANDREL),
-                    Notify("Não consegui ler o set-up (DM_MANDREL). Toque em atualizar.", NotificationType.Error, 8000)
-                )
-            );
-            UpdateContext({
-                ctxBitolaExt: If(
-                    IsBlank(ctxBitolaExt.PartNumber),
-                    First(colBitolasExt),
-                    ctxBitolaExt
-                )
-            });
-            Select(btn_CarregarExt)
-        )
+            IsEmpty(colMaquinasMandril),
+            ClearCollect(
+                colMaquinasMandril,
+                { Posto: "TERMOFUSAO",  Rotulo: "Solda Quente" },
+                { Posto: "VIBRACIONAL", Rotulo: "Solda Vibracional" }
+            )
+        );
+        If(IsEmpty(colDM_MANDREL), ClearCollect(colDM_MANDREL, DM_MANDREL));
+        UpdateContext({
+            ctxBitolaExt: If(
+                IsBlank(ctxBitolaExt.PartNumber),
+                First(colBitolasExt),
+                ctxBitolaExt
+            )
+        });
+        Select(btn_CarregarExt)
     Children:
-      - tmr_Composto_scr_ExtrusoraMandril_1:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - tmr_RelogioExt_1:
           Control: Timer@2.1.0
           Properties:
@@ -128,15 +100,9 @@ Screens:
             Height: =1
             HoverFill: =Color.Transparent
             OnSelect: |-
-              =IfError(
-                  Concurrent(
-                      Refresh(CarreteisMandril),
-                      Refresh(ControleExtrusora_estrutura),
-                      Refresh(ficha_producao),
-                      Refresh(Plano_OPs)
-                  ),
-                  Notify("Não consegui atualizar do servidor. Confira a conexão e toque em atualizar.", NotificationType.Error, 8000)
-              );
+              =Refresh(CarreteisMandril);
+              Refresh(ControleExtrusora_estrutura);
+              Refresh(ficha_producao);
               Concurrent(
                   ClearCollect(colCarrExt, CarreteisMandril),
                   ClearCollect(
@@ -149,18 +115,6 @@ Screens:
                   ClearCollect(
                       colSoldaExt,
                       Filter(ficha_producao, processo = "Mandril", status_processo = "Em processo")
-                  ),
-                  ClearCollect(
-                      colPlanoExt,
-                      AddColumns(
-                          Filter(Plano_OPs, Tipo = "Extrusora", Encerrada = false),
-                          "OPnum", Value(Title),
-                          "Rotulo", Title & "  ·  " & Coalesce(PN, "") & If(!IsBlank(Trancadeira), "  ·  " & Trancadeira, "")
-                      )
-                  ),
-                  ClearCollect(
-                      colOPsUsadasExt,
-                      ShowColumns(Filter(ControleExtrusora_estrutura, OP > 0), "OP", "ID")
                   )
               );
               With(
@@ -175,7 +129,7 @@ Screens:
                                       LookUp(colCarrExt As _c, _c.Title = _r.Title && _c.Status = "Enchendo").ID
                                   )
                               ),
-                              data_hora_inicio,
+                              ID,
                               SortOrder.Descending
                           )
                       )
@@ -692,7 +646,7 @@ Screens:
                   If(
                       _i.Cheios = 0,
                       "nenhum cheio",
-                      Text(_i.Cheios, "[$-pt-BR]0") & " · " & fx_MetrosUn(_i.Metros)
+                      Text(_i.Cheios, "[$-pt-BR]0") & " · " & Text(_i.Metros, "[$-pt-BR]#.##0") & " m"
                   )
               )
             Width: =165
@@ -863,8 +817,8 @@ Screens:
           Control: Classic/TextInput@2.3.2
           Properties:
             AccessibleLabel: ="Metragem extrudada neste carretel"
-            BorderColor: =If(ctxProduzindoExt && !fx_MetragemOk(fx_Num(Self.Text)), fx_CorErro, fx_CorBorda)
-            Default: =If(ctxRegExt.quantidade > 0, Text(ctxRegExt.quantidade), "")
+            BorderColor: =If(ctxProduzindoExt && Coalesce(fx_Num(Self.Text), 0) <= 0, fx_CorErro, fx_CorBorda)
+            Default: =Text(ctxRegExt.quantidade)
             DelayOutput: =true
             DisplayMode: =If(ctxProduzindoExt && !ctxProcExt, DisplayMode.Edit, DisplayMode.Disabled)
             Font: =fx_FonteFamilia
@@ -894,30 +848,24 @@ Screens:
             Width: =148
             X: =531
             Y: =320
-      - cmb_OpExt:
-          Control: Classic/ComboBox@2.4.0
+      - inp_OpExt:
+          Control: Classic/TextInput@2.3.2
           Properties:
-            AccessibleLabel: ="OP da extrusão, do plano"
-            BorderColor: =If(ctxProduzindoExt && IsBlank(Self.Selected.OPnum), fx_CorErro, fx_CorBorda)
-            ChevronBackground: =fx_CorInfo
-            ChevronFill: =fx_CorSuperficie
-            ChevronHoverBackground: =ColorFade(fx_CorInfo, -20%)
-            ChevronHoverFill: =fx_CorSuperficie
-            DefaultSelectedItems: =Filter(colPlanoExt, OPnum = ctxRegExt.OP)
-            DisplayFields: =["Rotulo"]
+            AccessibleLabel: ="OP da extrusão"
+            BorderColor: =If(!IsBlank(Trim(Self.Text)) && !IsMatch(Trim(Self.Text), "\d+"), fx_CorErro, fx_CorBorda)
+            Default: =If(IsBlank(ctxRegExt.OP), "", Text(ctxRegExt.OP, "[$-en-US]0"))
+            DelayOutput: =true
             DisplayMode: =If(ctxProduzindoExt && !ctxProcExt, DisplayMode.Edit, DisplayMode.Disabled)
             Font: =fx_FonteFamilia
             Height: =fx_AlturaCampo
+            HintText: =
             HoverFill: =fx_CorInfoSuave
-            InputTextPlaceholder: ="Escolha a OP do plano"
-            IsSearchable: =true
-            Items: =Filter(colPlanoExt, !(OPnum in colOPsUsadasExt.OP) || OPnum = ctxRegExt.OP)
-            PressedColor: =fx_CorSuperficie
-            PressedFill: =fx_CorInfo
-            SearchFields: =["Title", "PN"]
-            SelectMultiple: =false
-            SelectionColor: =fx_CorSuperficie
-            SelectionFill: =fx_CorInfo
+            PaddingLeft: =10
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteCorpo
             Width: =148
             X: =531
             Y: =354
@@ -1097,7 +1045,7 @@ Screens:
             Font: =fx_FonteFamilia
             FontWeight: =FontWeight.Semibold
             Height: =38
-            Size: =fx_FonteApoio
+            Size: =10
             Text: |-
               =If(
                   ctxProduzindoExt,
@@ -1230,14 +1178,6 @@ Screens:
                       " e não há nenhum cheio no estoque. Priorize a bitola " & Text(_falta.Bitola) & ".",
                       IsBlank(LookUp(colDM_MANDREL, _1MANDREL_PN = ctxBitolaExt.PartNumber)._1MANDREL_PN),
                       "⚠ Este PN não tem set-up em DM_MANDREL. Confira a receita com a engenharia antes de extrudar.",
-                      ctxProduzindoExt &&
-                      fx_MetragemSubiu(
-                          fx_Num(inp_QtdExt_1.Text),
-                          fx_NumSpec(Text(LookUp(colDM_MANDREL, _1MANDREL_PN = ctxBitolaExt.PartNumber)._34REEL_QTT))
-                      ),
-                      "⚠ Quantidade passa do lote padrão do delineamento (" &
-                      fx_Ou(Text(LookUp(colDM_MANDREL, _1MANDREL_PN = ctxBitolaExt.PartNumber)._34REEL_QTT)) &
-                      " m, margem " & fx_MargemMetragemPct & "%). Confira a digitação.",
                       _sel.Nivel = "ATENCAO",
                       "⚠ A solda está trabalhando na bitola " & Text(_sel.Bitola) & " e o estoque dela está zerado.",
                       !IsBlank(_orfao.Title),
@@ -1341,7 +1281,7 @@ Screens:
                   !ctxProcExt &&
                   !IsBlank(ctxDesmExt) &&
                   !IsBlank(cmb_OperadorExt_1.Selected.Nome) &&
-                  fx_MetragemOk(fx_Num(inp_QtdExt_1.Text)),
+                  Coalesce(fx_Num(inp_QtdExt_1.Text), 0) > 0,
                   DisplayMode.Edit,
                   DisplayMode.Disabled
               )
@@ -1358,8 +1298,8 @@ Screens:
                   {
                       _r: LookUp(ControleExtrusora_estrutura, ID = ctxRegExt.ID),
                       _agora: Now(),
-                      _q: fx_Num(inp_QtdExt_1.Text),
-                      _op: Text(cmb_OpExt.Selected.OPnum, "[$-en-US]0"),
+                      _q: Coalesce(fx_Num(inp_QtdExt_1.Text), 0),
+                      _op: Trim(inp_OpExt.Text),
                       _quem: cmb_OperadorExt_1.Selected.Nome
                   },
                   With(
@@ -1373,11 +1313,11 @@ Screens:
                           Notify("Esta extrusão já foi fechada em outro aparelho. A tela foi recarregada.", NotificationType.Error, 8000);
                           Select(btn_CarregarExt);
                           UpdateContext({ctxProcExt: false}),
-                          !fx_MetragemOk(_q),
+                          _q <= 0,
                           Notify("Informe a metragem extrudada.", NotificationType.Warning, 6000);
                           UpdateContext({ctxProcExt: false}),
-                          IsBlank(cmb_OpExt.Selected.OPnum),
-                          Notify("Escolha a OP do plano para fechar a extrusão.", NotificationType.Warning, 6000);
+                          !IsBlank(_op) && !IsMatch(_op, "\d+"),
+                          Notify("A OP da extrusão aceita só números.", NotificationType.Warning, 6000);
                           UpdateContext({ctxProcExt: false}),
                           Patch(
                               ControleExtrusora_estrutura,
@@ -1432,15 +1372,15 @@ Screens:
                                           15000
                                       ),
                                       Notify(
-                                          "Carretel " & _car.Title & " cheio — " & fx_MetrosUn(_q) &
-                                          " de bitola " & Text(_r.Bitola) & " disponíveis para a solda.",
+                                          "Carretel " & _car.Title & " cheio — " & Text(_q, "[$-pt-BR]#.##0") &
+                                          " m de bitola " & Text(_r.Bitola) & " disponíveis para a solda.",
                                           NotificationType.Success,
                                           6000
                                       )
                                   )
                               );
                               Reset(inp_QtdExt_1);
-                              Reset(cmb_OpExt);
+                              Reset(inp_OpExt);
                               Reset(inp_ObsExt);
                               UpdateContext({ctxDesmExt: ""});
                               Select(btn_CarregarExt);
@@ -1479,7 +1419,7 @@ Screens:
                   {
                       _r: LookUp(ControleExtrusora_estrutura, ID = ctxRegExt.ID),
                       _q: fx_Num(inp_QtdExt_1.Text),
-                      _op: Text(cmb_OpExt.Selected.OPnum, "[$-en-US]0")
+                      _op: Trim(inp_OpExt.Text)
                   },
                   If(
                       IsBlank(_r.ID) || !IsBlank(_r.data_hora_final),
@@ -1489,6 +1429,9 @@ Screens:
                       _r.Modified <> ctxRegExt.Modified,
                       Notify("Outro aparelho salvou esta extrusão. A tela foi recarregada — confira os campos e salve de novo.", NotificationType.Error, 8000);
                       Select(btn_CarregarExt);
+                      UpdateContext({ctxProcExt: false}),
+                      !IsBlank(_op) && !IsMatch(_op, "\d+"),
+                      Notify("A OP da extrusão aceita só números.", NotificationType.Warning, 6000);
                       UpdateContext({ctxProcExt: false}),
                       Patch(
                           ControleExtrusora_estrutura,
@@ -1615,7 +1558,7 @@ Screens:
               )
             ShowScrollbar: =false
             TemplateFill: =Color.Transparent
-            TemplateSize: =48
+            TemplateSize: =56
             Width: =183
             X: =1163
             Y: =78
@@ -1628,7 +1571,7 @@ Screens:
                   FontWeight: =FontWeight.Bold
                   Height: =22
                   PaddingLeft: =0
-                  Size: =fx_FonteCorpo
+                  Size: =12
                   Text: =ThisItem.Rotulo
                   Width: =170
                   X: =3
@@ -1640,7 +1583,7 @@ Screens:
                   FontWeight: =FontWeight.Semibold
                   Height: =34
                   PaddingLeft: =0
-                  Size: =fx_FonteApoio
+                  Size: =10
                   Text: |-
                     =If(
                         !ThisItem.Produzindo,
@@ -1650,7 +1593,7 @@ Screens:
                     )
                   Width: =170
                   X: =3
-                  Y: =22
+                  Y: =15
       - btn_CardEstoqueExt:
           Control: Classic/Button@2.2.0
           Properties:
@@ -1709,9 +1652,9 @@ Screens:
             Text: |-
               =With(
                   { _m: Sum(Filter(colCarrExt, Status = "Cheio"), quantidade_metros) },
-                  "carretéis cheios · " & fx_MetrosUn(Coalesce(_m, 0))
+                  "carretéis cheios · " & Text(Coalesce(_m, 0), "[$-pt-BR]#.##0") & " m"
               )
-            Width: =115
+            Width: =121
             X: =1231
             Y: =236
       - lbl_StatusEstoqueExt:
@@ -1852,7 +1795,7 @@ Screens:
             Font: =fx_FonteFamilia
             Height: =26
             Size: =fx_FonteApoio
-            Text: ="Versão 0.3.0"
+            Text: ="Versão 0.2.1"
             Width: =183
             X: =1168
             Y: =710
@@ -2256,24 +2199,23 @@ Screens:
                   Height: =fx_AlturaAcaoS
                   HoverFill: =ColorFade(fx_CorOK, -20%)
                   OnSelect: |-
-                    =UpdateContext({ctxProcExt: true});
-                    Concurrent(
-                        Refresh(CarreteisMandril),
-                        Refresh(ControleExtrusora_estrutura)
-                    );
-                    Concurrent(
-                        ClearCollect(colCarrExt, CarreteisMandril),
-                        ClearCollect(
-                            colAbertosExt,
-                            Filter(
-                                ControleExtrusora_estrutura,
-                                data_hora_inicio >= DateAdd(Now(), -7, TimeUnit.Days)
-                            )
+                    =UpdateContext({
+                        ctxProcExt: true,
+                        ctxTitIniExt: cmb_CarretelIniExt.Selected.Title
+                    });
+                    Refresh(CarreteisMandril);
+                    Refresh(ControleExtrusora_estrutura);
+                    ClearCollect(colCarrExt, CarreteisMandril);
+                    ClearCollect(
+                        colAbertosExt,
+                        Filter(
+                            ControleExtrusora_estrutura,
+                            data_hora_inicio >= DateAdd(Now(), -7, TimeUnit.Days)
                         )
                     );
                     With(
                         {
-                            _car: LookUp(CarreteisMandril, Title = cmb_CarretelIniExt.Selected.Title),
+                            _car: LookUp(CarreteisMandril, Title = ctxTitIniExt),
                             _aberto: LookUp(
                                 colAbertosExt As _r,
                                 IsBlank(_r.data_hora_final) &&
@@ -2353,6 +2295,11 @@ Screens:
                                             12000
                                         );
                                         UpdateContext({ctxProcExt: false}),
+                                        UpdateContext({
+                                            ctxRegExt: _novo,
+                                            ctxProduzindoExt: true,
+                                            ctxDesmExt: Coalesce(_novo.desmoldante, "")
+                                        });
                                         Reset(cmb_CarretelIniExt);
                                         UpdateContext({ctxModalIniExt: false});
                                         Select(btn_CarregarExt);
@@ -2435,7 +2382,6 @@ Screens:
                 Properties:
                   Color: =If(IsBlank(cmb_OperadorExt_1.Selected.Nome), fx_CorErro, fx_CorTextoSuave)
                   Font: =fx_FonteFamilia
-                  Height: =24
                   Size: =fx_FonteCorpo
                   Text: |-
                     ="Bitola " & Text(Coalesce(ctxRegExt.Bitola, 0)) &
@@ -2621,7 +2567,7 @@ Screens:
                                 RefugoExtrusora_estrutura,
                                 Defaults(RefugoExtrusora_estrutura),
                                 {
-                                    Title: Coalesce(Text(cmb_OpExt.Selected.OPnum, "[$-en-US]0"), ctxRegExt.Title),
+                                    Title: Trim(inp_OpExt.Text),
                                     Bitola: ctxRegExt.Bitola,
                                     cod_mandril: ctxRegExt.cod_mandril,
                                     CodigoErro: cmb_TipoRefExt.Selected.Value,
@@ -2645,7 +2591,7 @@ Screens:
                                 Reset(inp_ObsRefExt);
                                 UpdateContext({ctxModalRefExt: false, ctxProcExt: false});
                                 Notify(
-                                    "Refugo registrado: " & fx_QtdBR(_kg) & " kg · " & cmb_TipoRefExt.Selected.Value & ".",
+                                    "Refugo registrado: " & Text(_kg, "[$-pt-BR]#.##0,0") & " kg · " & cmb_TipoRefExt.Selected.Value & ".",
                                     NotificationType.Success,
                                     5000
                                 )
@@ -2820,7 +2766,7 @@ Screens:
                         Size: =fx_FonteApoio
                         Text: |-
                           ="bitola " & Text(Coalesce(ThisItem.Bitola, 0)) &
-                          "  ·  " & fx_MetrosUn(ThisItem.quantidade_metros) &
+                          "  ·  " & Text(Coalesce(ThisItem.quantidade_metros, 0), "[$-pt-BR]#.##0") & " m" &
                           If(IsBlank(ThisItem.OP_solda), "", "  ·  solda OP " & ThisItem.OP_solda) &
                           If(
                               IsBlank(ThisItem.data_enchimento),
@@ -3143,7 +3089,7 @@ Screens:
                                         )
                                     );
                                     Reset(inp_QtdExt_1);
-                                    Reset(cmb_OpExt);
+                                    Reset(inp_OpExt);
                                     Reset(inp_ObsExt);
                                     Reset(inp_MotivoCancExt);
                                     UpdateContext({ctxDesmExt: "", ctxModalCancExt: false});

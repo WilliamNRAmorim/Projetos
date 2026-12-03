@@ -1,0 +1,2900 @@
+Screens:
+  scr_HoraHora_Trancagem_2:
+    Properties:
+      Fill: =fx_CorFundo
+      LoadingSpinnerColor: =fx_CorInfo
+      OnVisible: |-
+        =If(
+            IsBlank(varCompostoPermitida),
+            IfError(
+                With(
+                    {resComposto: Flow_Composto.Run()},
+                    Set(varCompostoPermitida, resComposto.permitido);
+                    Set(varCompostoMensagem, resComposto.mensagem)
+                ),
+                Set(varCompostoPermitida, false);
+                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
+            )
+        );
+        If(
+            varCompostoPermitida,
+            UpdateContext({
+                ctxAgoraHHT: Now(),
+                ctxAlteradoHHT: false,
+                ctxModalPendHHT: false,
+                ctxModalReplicaHHT: false,
+                ctxSobrescreverHHT: false,
+                ctxOrdOrigemHHT: 0,
+                ctxCelulaCarregadaHHT: "",
+                ctxCarregandoHHT: false,
+                ctxIniCargaHHT: Now(),
+                ctxTurnoCarregadoHHT: 0,
+                ctxDataCarregadaHHT: fx_DataRefEm(Now())
+            });
+            Set(varProcessando, false);
+            Set(varTurnoHHT, fx_TurnoLabelEm(Now()));
+            Reset(cmb_TurnoHHT);
+            Reset(cmb_CelulaHHT);
+            Select(btn_CarregarHHT)
+        )
+    Children:
+      - tmr_Composto_scr_HoraHora_Trancagem_2:
+          Control: Timer@2.1.0
+          Properties:
+            AutoStart: =true
+            Duration: =1800000
+            Fill: =fx_CorInfo
+            Font: =fx_FonteFamilia
+            OnTimerEnd: |-
+              =IfError(
+                  With(
+                      {resComposto: Flow_Composto.Run()},
+                      Set(varCompostoPermitida, resComposto.permitido);
+                      Set(varCompostoMensagem, resComposto.mensagem)
+                  ),
+                  Set(varCompostoPermitida, false);
+                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
+              )
+            Repeat: =true
+            Visible: =false
+      - rct_HeaderHHT:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =fx_CorHeader
+            Height: =96
+            Width: =1366
+      - ico_VoltarHHT:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            AccessibleLabel: ="Voltar para a ficha da Trançagem"
+            Color: =fx_CorSuperficie
+            Height: =44
+            Icon: =Icon.ArrowLeft
+            OnSelect: |-
+              =If(
+                  ctxAlteradoHHT,
+                  Notify(
+                      "Há alterações não salvas nesta máquina. Toque em Salvar antes de sair.",
+                      NotificationType.Warning,
+                      6000
+                  ),
+                  Navigate(scr_Trancagem_3)
+              )
+            Width: =44
+            X: =16
+            Y: =26
+      - lbl_TituloHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =56
+            Size: =fx_FonteTitulo
+            Text: ="Hora-Hora · Trançagem"
+            Width: =375
+            X: =60
+      - lbl_SubHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            Height: =46
+            Size: =fx_FonteCorpo
+            Text: |-
+              =Text(ctxDataCarregadaHHT, "[$-pt-BR]dd/mm/yyyy") & "   ·   " &
+              If(IsBlank(ctxCelulaCarregadaHHT), "nenhuma máquina", ctxCelulaCarregadaHHT) &
+              "   ·   agora " & Text(ctxAgoraHHT, "[$-pt-BR]hh:mm")
+            Width: =340
+            X: =72
+            Y: =50
+      - lbl_TurnoVirouHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorAlerta
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =26
+            Size: =fx_FonteApoio
+            Text: |-
+              =With(
+                  { _ta: fx_TurnoEm(ctxAgoraHHT) },
+                  "O relógio virou para o " & Text(_ta) & "º turno — você continua apontando o " &
+                  Text(ctxTurnoCarregadoHHT) & "º. Troque acima quando fechar este."
+              )
+            Visible: =ctxTurnoCarregadoHHT > 0 && ctxTurnoCarregadoHHT <> fx_TurnoEm(ctxAgoraHHT)
+            Width: =735
+            X: =323
+      - lbl_RotTurnoHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =fx_FonteApoio
+            Text: ="TURNO"
+            Width: =160
+            X: =420
+            Y: =26
+      - cmb_TurnoHHT:
+          Control: Classic/DropDown@2.3.1
+          Properties:
+            AccessibleLabel: ="Turno do apontamento"
+            BorderColor: =fx_CorBorda
+            ChevronBackground: =Color.Transparent
+            ChevronFill: =fx_CorRotulo
+            ChevronHoverBackground: =fx_CorFundo
+            ChevronHoverFill: =fx_CorRotulo
+            Default: =varTurnoHHT
+            DisplayMode: =If(varProcessando, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =fx_AlturaCampo
+            HoverFill: =fx_CorInfoSuave
+            Items: =["1º Turno", "2º Turno", "3º Turno"]
+            Items.Value: =Value
+            PressedColor: =fx_CorSuperficie
+            PressedFill: =fx_CorInfo
+            SelectionColor: =fx_CorInfo
+            SelectionFill: =fx_CorInfoSuave
+            Size: =fx_FonteCorpo
+            Width: =160
+            X: =420
+            Y: =44
+      - lbl_RotCelulaHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Semibold
+            Height: =16
+            Size: =fx_FonteApoio
+            Text: ="MÁQUINA"
+            Width: =170
+            X: =596
+            Y: =26
+      - cmb_CelulaHHT:
+          Control: Classic/DropDown@2.3.1
+          Properties:
+            AccessibleLabel: ="Trançadeira do apontamento"
+            BorderColor: =fx_CorBorda
+            ChevronBackground: =Color.Transparent
+            ChevronFill: =fx_CorRotulo
+            ChevronHoverBackground: =fx_CorFundo
+            ChevronHoverFill: =fx_CorRotulo
+            Default: =varCelulaHHT
+            DisplayMode: =If(varProcessando, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =fx_AlturaCampo
+            HoverFill: =fx_CorInfoSuave
+            Items: =fx_CelulasTrancagem
+            Items.Value: =Celula
+            PressedColor: =fx_CorSuperficie
+            PressedFill: =fx_CorInfo
+            SelectionColor: =fx_CorInfo
+            SelectionFill: =fx_CorInfoSuave
+            Size: =fx_FonteCorpo
+            Width: =170
+            X: =596
+            Y: =44
+      - btn_AbrirHHT:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Color: =fx_CorSuperficie
+            DisabledFill: =fx_CorChip
+            DisplayMode: |-
+              =If(
+                  varProcessando ||
+                  ctxCarregandoHHT ||
+                  IsBlank(cmb_CelulaHHT.Selected.Celula) ||
+                  (
+                      cmb_TurnoHHT.Selected.Value = varTurnoHHT &&
+                      cmb_CelulaHHT.Selected.Celula = ctxCelulaCarregadaHHT
+                  ),
+                  DisplayMode.Disabled,
+                  DisplayMode.Edit
+              )
+            Fill: =fx_CorInfo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =fx_AlturaCampo
+            HoverFill: =ColorFade(fx_CorInfo, -20%)
+            OnSelect: |-
+              =If(
+                  ctxAlteradoHHT,
+                  Notify(
+                      "Há alterações não salvas em " & ctxCelulaCarregadaHHT &
+                      ". Toque em Salvar antes de trocar de máquina ou turno.",
+                      NotificationType.Warning,
+                      6000
+                  ),
+                  Set(varTurnoHHT, cmb_TurnoHHT.Selected.Value);
+                  Set(varCelulaHHT, cmb_CelulaHHT.Selected.Celula);
+                  Select(btn_CarregarHHT)
+              )
+            PressedFill: =ColorFade(fx_CorInfo, -30%)
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteCorpo
+            Text: ="Abrir"
+            Width: =110
+            X: =782
+            Y: =44
+      - lbl_RotPendenciasHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Semibold
+            Height: =42
+            Size: =fx_FonteApoio
+            Text: ="TODAS AS TRANÇADEIRAS NESTE TURNO"
+            Width: =270
+            X: =1080
+      - btn_PendenciasHHT:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Color: =fx_CorSuperficie
+            Fill: |-
+              =If(
+                  Sum(colResumoHHT, SemApontar) + Sum(colResumoHHT, SemMotivo) > 0,
+                  fx_CorAlerta,
+                  fx_CorOK
+              )
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =fx_AlturaCampo
+            HoverFill: =ColorFade(Self.Fill, -20%)
+            OnSelect: |-
+              =UpdateContext({ctxModalPendHHT: true})
+            PressedFill: =ColorFade(Self.Fill, -30%)
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteCorpo
+            Text: |-
+              =With(
+                  {
+                      _f: Sum(colResumoHHT, SemApontar),
+                      _m: Sum(colResumoHHT, SemMotivo),
+                      _p: CountRows(Filter(colResumoHHT As _r0, !_r0.Ativa))
+                  },
+                  If(
+                      _f + _m = 0,
+                      "Turno em dia na célula" & If(_p > 0, "  ·  " & Text(_p) & " parada(s)", ""),
+                      Text(_f) & " sem apontar  ·  " & Text(_m) & " sem motivo" &
+                      If(_p > 0, "  ·  " & Text(_p) & " parada(s)", "")
+                  )
+              )
+            Width: =270
+            X: =1080
+            Y: =44
+      - rct_FaixaAlertaHHT:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: |-
+              =If(
+                  CountRows(
+                      Filter(
+                          colLinhasHHT As _l1,
+                          fx_PendenciaMaqHH(
+                              _l1.Ativa,
+                              fx_FaixaVencida(_l1.Fim, ctxTurnoCarregadoHHT, ctxAgoraHHT),
+                              _l1.Mangueira, _l1.Meta, _l1.Real, _l1.Motivo
+                          ) = "SEM_MOTIVO"
+                      )
+                  ) > 0,
+                  fx_CorErroSuave,
+                  CountRows(
+                      Filter(
+                          colLinhasHHT As _l4,
+                          fx_PendenciaMaqHH(
+                              _l4.Ativa,
+                              fx_FaixaVencida(_l4.Fim, ctxTurnoCarregadoHHT, ctxAgoraHHT),
+                              _l4.Mangueira, _l4.Meta, _l4.Real, _l4.Motivo
+                          ) = "SEM_APONTAMENTO" &&
+                          !fx_JanelaTravada(_l4.RData, ctxTurnoCarregadoHHT, _l4.Fim, ctxAgoraHHT)
+                      )
+                  ) > 0,
+                  fx_CorAlertaSuave,
+                  fx_CorInfoSuave
+              )
+            Height: =40
+            Visible: |-
+              =!IsBlank(ctxCelulaCarregadaHHT) &&
+              CountRows(
+                  Filter(
+                      colLinhasHHT As _l2,
+                      fx_PendenciaMaqHH(
+                          _l2.Ativa,
+                          fx_FaixaVencida(_l2.Fim, ctxTurnoCarregadoHHT, ctxAgoraHHT),
+                          _l2.Mangueira, _l2.Meta, _l2.Real, _l2.Motivo
+                      ) <> ""
+                  )
+              ) > 0
+            Width: =1366
+            Y: =96
+      - lbl_AlertaHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: |-
+              =If(
+                  CountRows(
+                      Filter(
+                          colLinhasHHT As _l3,
+                          fx_PendenciaMaqHH(
+                              _l3.Ativa,
+                              fx_FaixaVencida(_l3.Fim, ctxTurnoCarregadoHHT, ctxAgoraHHT),
+                              _l3.Mangueira, _l3.Meta, _l3.Real, _l3.Motivo
+                          ) = "SEM_MOTIVO"
+                      )
+                  ) > 0,
+                  fx_CorErro,
+                  CountRows(
+                      Filter(
+                          colLinhasHHT As _l5,
+                          fx_PendenciaMaqHH(
+                              _l5.Ativa,
+                              fx_FaixaVencida(_l5.Fim, ctxTurnoCarregadoHHT, ctxAgoraHHT),
+                              _l5.Mangueira, _l5.Meta, _l5.Real, _l5.Motivo
+                          ) = "SEM_APONTAMENTO" &&
+                          !fx_JanelaTravada(_l5.RData, ctxTurnoCarregadoHHT, _l5.Fim, ctxAgoraHHT)
+                      )
+                  ) > 0,
+                  fx_CorAlerta,
+                  fx_CorInfo
+              )
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            PaddingLeft: =10
+            Size: =fx_FonteCorpo
+            Text: |-
+              =With(
+                  {
+                      _f: CountRows(
+                          Filter(
+                              colLinhasHHT As _a,
+                              fx_PendenciaMaqHH(
+                                  _a.Ativa,
+                                  fx_FaixaVencida(_a.Fim, ctxTurnoCarregadoHHT, ctxAgoraHHT),
+                                  _a.Mangueira, _a.Meta, _a.Real, _a.Motivo
+                              ) = "SEM_APONTAMENTO" &&
+                              !fx_JanelaTravada(_a.RData, ctxTurnoCarregadoHHT, _a.Fim, ctxAgoraHHT)
+                          )
+                      ),
+                      _t: CountRows(
+                          Filter(
+                              colLinhasHHT As _a2,
+                              fx_PendenciaMaqHH(
+                                  _a2.Ativa,
+                                  fx_FaixaVencida(_a2.Fim, ctxTurnoCarregadoHHT, ctxAgoraHHT),
+                                  _a2.Mangueira, _a2.Meta, _a2.Real, _a2.Motivo
+                              ) = "SEM_APONTAMENTO" &&
+                              fx_JanelaTravada(_a2.RData, ctxTurnoCarregadoHHT, _a2.Fim, ctxAgoraHHT)
+                          )
+                      ),
+                      _m: CountRows(
+                          Filter(
+                              colLinhasHHT As _b,
+                              fx_PendenciaMaqHH(
+                                  _b.Ativa,
+                                  fx_FaixaVencida(_b.Fim, ctxTurnoCarregadoHHT, ctxAgoraHHT),
+                                  _b.Mangueira, _b.Meta, _b.Real, _b.Motivo
+                              ) = "SEM_MOTIVO"
+                          )
+                      )
+                  },
+                  If(_f > 0, "⚠ " & Text(_f) & " janela(s) já fechada(s) sem apontamento. Dá para lançar até " & Text(fx_TravaHHMin / 60) & " h depois do fim.   ", "") &
+                  If(_t > 0, "🔒 " & Text(_t) & " janela(s) passaram de " & Text(fx_TravaHHMin / 60) & " h sem apontamento e travaram vazias. Só a lista SharePoint corrige.   ", "") &
+                  If(_m > 0, "⛔ " & Text(_m) & " janela(s) abaixo da meta sem motivo de parada — se fechar assim, vão como Motivo Não Declarado, com o tempo parado proporcional.", "")
+              )
+            Visible: =rct_FaixaAlertaHHT.Visible
+            Width: =1330
+            X: =18
+            Y: =96
+      - rct_CabecalhoHHT:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =fx_CorSuperficie
+            Height: =34
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =1366
+            Y: =140
+      - lbl_ColHoraHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            PaddingLeft: =10
+            Size: =fx_FonteApoio
+            Text: ="JANELA"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            X: =8
+            Y: =140
+      - lbl_ColMangHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            Size: =fx_FonteApoio
+            Text: ="MANGUEIRA          ↓"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =190
+            X: =162
+            Y: =140
+      - lbl_ColMinutosHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            Size: =fx_FonteApoio
+            Text: ="MIN"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =52
+            X: =356
+            Y: =140
+      - lbl_ColMetaHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            Size: =fx_FonteApoio
+            Text: ="META"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =64
+            X: =412
+            Y: =140
+      - lbl_ColMetaAcHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            Size: =fx_FonteApoio
+            Text: ="META ACUM"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =76
+            X: =480
+            Y: =140
+      - lbl_ColRealHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            Size: =fx_FonteApoio
+            Text: ="REAL"
+            Tooltip: ="O Real só abre depois de escolher a mangueira da janela."
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =76
+            X: =560
+            Y: =140
+      - lbl_ColRealAcHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            Size: =fx_FonteApoio
+            Text: ="REAL ACUM"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =76
+            X: =640
+            Y: =140
+      - lbl_ColDifHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =fx_FonteApoio
+            Text: ="FALTOU"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =68
+            X: =716
+            Y: =140
+      - lbl_ColParadoHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =36
+            Size: =fx_FonteApoio
+            Text: ="PARADO"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =77
+            X: =782
+            Y: =140
+      - lbl_ColMotivoHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            Size: =fx_FonteApoio
+            Text: ="MOTIVO DA PARADA"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =200
+            X: =859
+            Y: =140
+      - lbl_ColMotivo2HHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            Size: =fx_FonteApoio
+            Text: ="2º MOTIVO"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            X: =1056
+            Y: =140
+      - lbl_ColComentHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =34
+            Size: =fx_FonteApoio
+            Text: ="AÇÃO TOMADA"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =148
+            X: =1210
+            Y: =140
+      - gal_LinhasHHT:
+          Control: Gallery@2.15.0
+          Variant: Vertical
+          Properties:
+            BorderColor: =fx_CorBorda
+            Fill: =Color.Transparent
+            Height: =450
+            Items: |-
+              =AddColumns(
+                  DropColumns(colLinhasHHT, Vencida),
+                  Vencida,
+                  fx_FaixaVencida(Fim, ctxTurnoCarregadoHHT, ctxAgoraHHT),
+                  Travada,
+                  fx_JanelaTravada(RData, ctxTurnoCarregadoHHT, Fim, ctxAgoraHHT),
+                  Iniciada,
+                  fx_FaixaVencida(Fim - Minutos, ctxTurnoCarregadoHHT, ctxAgoraHHT)
+              )
+            TemplateFill: =Color.Transparent
+            TemplateSize: =44
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =1366
+            Y: =176
+          Children:
+            - btn_LinhaHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: |-
+                    =If(
+                        !IsBlank(LookUp(colFalhasHHT As _fl, _fl.fRotulo = ThisItem.Rotulo)),
+                        fx_CorErro,
+                        ThisItem.Fora,
+                        fx_CorAlerta,
+                        Switch(
+                            fx_PendenciaMaqHH(ThisItem.Ativa, ThisItem.Vencida, ThisItem.Mangueira, ThisItem.Meta, ThisItem.Real, ThisItem.Motivo),
+                            "SEM_MOTIVO",      fx_CorErro,
+                            "SEM_APONTAMENTO", If(ThisItem.Travada, fx_CorBorda, fx_CorAlerta),
+                            fx_CorBorda
+                        )
+                    )
+                  BorderThickness: |-
+                    =If(
+                        ThisItem.Fora || !IsBlank(LookUp(colFalhasHHT As _fb, _fb.fRotulo = ThisItem.Rotulo)),
+                        3,
+                        fx_PendenciaMaqHH(ThisItem.Ativa, ThisItem.Vencida, ThisItem.Mangueira, ThisItem.Meta, ThisItem.Real, ThisItem.Motivo) = "" ||
+                        (
+                            fx_PendenciaMaqHH(ThisItem.Ativa, ThisItem.Vencida, ThisItem.Mangueira, ThisItem.Meta, ThisItem.Real, ThisItem.Motivo) = "SEM_APONTAMENTO" &&
+                            ThisItem.Travada
+                        ),
+                        1,
+                        2
+                    )
+                  Color: =fx_CorTexto
+                  DisplayMode: =DisplayMode.View
+                  Fill: |-
+                    =Switch(
+                        fx_PendenciaMaqHH(ThisItem.Ativa, ThisItem.Vencida, ThisItem.Mangueira, ThisItem.Meta, ThisItem.Real, ThisItem.Motivo),
+                        "SEM_MOTIVO",      fx_CorErroSuave,
+                        "SEM_APONTAMENTO", If(ThisItem.Travada, fx_CorSuperficie, fx_CorAlertaSuave),
+                        If(ThisItem.Vencida, fx_CorSuperficie, fx_CorFundo)
+                    )
+                  Font: =fx_FonteFamilia
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Text: =""
+                  Width: =1350
+                  X: =6
+                  Y: =2
+            - lbl_HoraHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =If(ThisItem.Vencida, fx_CorTexto, fx_CorTextoSuave)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  PaddingLeft: =10
+                  Size: =fx_FonteCorpo
+                  Text: =ThisItem.Rotulo & If(ThisItem.Travada, "  🔒", "")
+                  Tooltip: |-
+                    =If(
+                        ThisItem.Travada,
+                        "Janela fechada para edição. Passou de " & Text(fx_TravaHHMin / 60) & " h do fim. Correção só pela lista SharePoint.",
+                        ""
+                    )
+                  X: =8
+                  Y: =2
+            - btn_ReplicarLinhaHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =fx_CorBorda
+                  BorderThickness: =1
+                  Color: =fx_CorInfo
+                  DisabledFill: =fx_CorFundo
+                  DisplayMode: |-
+                    =If(
+                        varProcessando ||
+                        IsBlank(ThisItem.Mangueira) ||
+                        ThisItem.Fora ||
+                        ThisItem.Ord >= CountRows(colLinhasHHT),
+                        DisplayMode.Disabled,
+                        DisplayMode.Edit
+                    )
+                  Fill: =fx_CorInfoSuave
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =38
+                  HoverFill: =ColorFade(fx_CorInfoSuave, -15%)
+                  OnSelect: |-
+                    =UpdateContext({
+                        ctxOrdOrigemHHT: ThisItem.Ord,
+                        ctxSobrescreverHHT: false,
+                        ctxModalReplicaHHT: true
+                    });
+                    Reset(cmb_AteHHT)
+                  PressedFill: =fx_CorInfoSuave
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteCorpo
+                  Text: ="↓"
+                  Width: =26
+                  X: =326
+                  Y: =3
+            - lbl_MinutosHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Center
+                  Color: =If(ThisItem.Minutos < 60, fx_CorInfo, fx_CorTextoSuave)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =If(ThisItem.Minutos < 60, FontWeight.Bold, FontWeight.Normal)
+                  Size: =fx_FonteApoio
+                  Text: =Text(ThisItem.Minutos) & " min"
+                  Tooltip: ="Esta janela vale " & Text(ThisItem.Minutos) & " minutos. A meta é proporcional a ela, não a uma hora cheia."
+                  Width: =52
+                  X: =356
+                  Y: =2
+            - lbl_MetaHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Center
+                  Color: =fx_CorTexto
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Size: =fx_FonteCorpo
+                  Text: =If(ThisItem.Meta > 0, Text(ThisItem.Meta * If(ThisItem.DP, 2, 1), "[$-pt-BR]#.##0"), "—")
+                  Width: =64
+                  X: =412
+                  Y: =2
+            - lbl_MetaAcHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Center
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  Size: =fx_FonteCorpo
+                  Text: |-
+                    =Text(
+                        Sum(Filter(colLinhasHHT As _ma, _ma.Ord <= ThisItem.Ord), Meta * If(DP, 2, 1)),
+                        "[$-pt-BR]#.##0"
+                    )
+                  Width: =76
+                  X: =480
+                  Y: =2
+            - inp_RealHHT:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  AccessibleLabel: ="Metros produzidos nesta janela"
+                  BorderColor: |-
+                    =If(
+                        (
+                            fx_PendenciaMaqHH(ThisItem.Ativa, ThisItem.Vencida, ThisItem.Mangueira, ThisItem.Meta, ThisItem.Real, ThisItem.Motivo) = "SEM_APONTAMENTO" &&
+                            !ThisItem.Travada
+                        ) ||
+                        (ThisItem.Meta > 0 && ThisItem.Real > ThisItem.Meta * (1 + fx_MargemMetragemPct / 100)),
+                        fx_CorAlerta,
+                        ThisItem.DP,
+                        fx_CorInfo,
+                        fx_CorBorda
+                    )
+                  Color: =If(IsBlank(ThisItem.Mangueira), fx_CorRotulo, fx_CorTexto)
+                  Default: =If(ThisItem.Real = 0 && IsBlank(ThisItem.Mangueira), "", Text(If(ThisItem.DP, ThisItem.Real * 2, ThisItem.Real)))
+                  DelayOutput: =true
+                  DisplayMode: =If(varProcessando, DisplayMode.Disabled, ThisItem.Travada || IsBlank(ThisItem.Mangueira), DisplayMode.View, DisplayMode.Edit)
+                  Fill: =If(ThisItem.Travada || IsBlank(ThisItem.Mangueira), fx_CorFundo, fx_CorSuperficie)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  Format: =TextFormat.Number
+                  Height: =38
+                  HintText: =If(IsBlank(ThisItem.Mangueira), "—", "")
+                  HoverFill: =fx_CorInfoSuave
+                  OnChange: |-
+                    =With(
+                        { _v: Coalesce(fx_Num(Self.Text), 0) },
+                        If(
+                            _v <> If(ThisItem.DP, ThisItem.Real * 2, ThisItem.Real),
+                            Patch(
+                                colLinhasHHT,
+                                LookUp(colLinhasHHT As _lp, _lp.Ord = ThisItem.Ord),
+                                { Real: If(ThisItem.DP, _v / 2, _v) }
+                            );
+                            If(_v > 0, UpdateIf(colLinhasHHT, Ord > 0, { Ativa: true }));
+                            UpdateContext({ctxAlteradoHHT: true})
+                        )
+                    )
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteCorpo
+                  Width: =76
+                  X: =560
+                  Y: =3
+            - lbl_RealAcHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Center
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  Size: =fx_FonteCorpo
+                  Text: |-
+                    =Text(
+                        Sum(Filter(colLinhasHHT As _ra, _ra.Ord <= ThisItem.Ord), Real * If(DP, 2, 1)),
+                        "[$-pt-BR]#.##0"
+                    )
+                  Width: =76
+                  X: =640
+                  Y: =2
+            - lbl_DifHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Center
+                  Color: =If(ThisItem.Meta - ThisItem.Real > 0, fx_CorErro, fx_CorOK)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Size: =fx_FonteCorpo
+                  Text: |-
+                    =If(
+                        ThisItem.Meta <= 0 && ThisItem.Real <= 0,
+                        "—",
+                        Text((ThisItem.Meta - ThisItem.Real) * If(ThisItem.DP, 2, 1), "[$-pt-BR]#.##0")
+                    )
+                  Width: =64
+                  X: =720
+                  Y: =2
+            - inp_ParadoHHT:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  AccessibleLabel: ="Minutos de máquina parada nesta janela"
+                  BorderColor: =If(ThisItem.TempoParado > ThisItem.Minutos, fx_CorErro, fx_CorBorda)
+                  Default: |-
+                    =With(
+                        {
+                            _p: fx_ParadaEfetivaHH(
+                                ThisItem.Minutos, ThisItem.Meta, ThisItem.Real, ThisItem.TempoParado, ThisItem.Motivo,
+                                !IsBlank(Trim(ThisItem.Mangueira)) && ThisItem.Iniciada,
+                                ThisItem.Travada
+                            )
+                        },
+                        If(_p = 0, "", Text(_p))
+                    )
+                  DelayOutput: =true
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorFundo
+                  Font: =fx_FonteFamilia
+                  Format: =TextFormat.Number
+                  Height: =38
+                  HoverFill: =fx_CorInfoSuave
+                  OnChange: |-
+                    =With(
+                        { _v: Coalesce(fx_Num(Self.Text), 0) },
+                        If(
+                            _v > ThisItem.Minutos,
+                            Notify(
+                                "A janela " & ThisItem.Rotulo & " vale " & Text(ThisItem.Minutos) &
+                                " min — a parada não pode passar disso.",
+                                NotificationType.Error,
+                                8000
+                            );
+                            Reset(Self),
+
+                            _v <> ThisItem.TempoParado,
+                            Patch(
+                                colLinhasHHT,
+                                LookUp(colLinhasHHT As _lp2, _lp2.Ord = ThisItem.Ord),
+                                { TempoParado: _v }
+                            );
+                            UpdateContext({ctxAlteradoHHT: true})
+                        )
+                    )
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteCorpo
+                  Width: =60
+                  X: =788
+                  Y: =3
+            - cmb_MangHHT:
+                Control: Classic/ComboBox@2.4.0
+                Properties:
+                  AccessibleLabel: ="Mangueira produzida nesta janela"
+                  BorderColor: =fx_CorBorda
+                  ChevronBackground: =Color.Transparent
+                  ChevronFill: =fx_CorRotulo
+                  ChevronHoverBackground: =fx_CorFundo
+                  ChevronHoverFill: =fx_CorRotulo
+                  DefaultSelectedItems: =LookUp(colMangMaqHHT As _cm, _cm.Chave = fx_MangCanon(ThisItem.Mangueira))
+                  DisplayFields: =["Mangueira"]
+                  DisplayMode: =If(varProcessando, DisplayMode.Disabled, ThisItem.Travada, DisplayMode.View, DisplayMode.Edit)
+                  Fill: =If(ThisItem.Travada, fx_CorFundo, fx_CorSuperficie)
+                  Font: =fx_FonteFamilia
+                  Height: =38
+                  HoverFill: =fx_CorInfoSuave
+                  InputTextPlaceholder: =If(ThisItem.Travada, "—", "Mangueira...")
+                  Items: =colMangMaqHHT
+                  OnChange: |-
+                    =With(
+                        {
+                            _m: Coalesce(Self.Selected.Mangueira, ""),
+                            _f: Coalesce(Self.Selected.MFG, 0),
+                            _dp: Coalesce(Self.Selected.DP, false),
+                            _tot: If(ThisItem.DP, ThisItem.Real * 2, ThisItem.Real)
+                        },
+                        If(
+                            IsBlank(_m),
+                            If(
+                                !IsBlank(ThisItem.Mangueira) && !ThisItem.Fora,
+                                Patch(
+                                    colLinhasHHT,
+                                    LookUp(colLinhasHHT As _lp3, _lp3.Ord = ThisItem.Ord),
+                                    {
+                                        Mangueira: "",
+                                        MFG: 0,
+                                        Meta: 0,
+                                        DP: false,
+                                        Fora: false,
+                                        Real: _tot
+                                    }
+                                );
+                                UpdateContext({ctxAlteradoHHT: true})
+                            ),
+
+                            _m <> ThisItem.Mangueira,
+                            Patch(
+                                colLinhasHHT,
+                                LookUp(colLinhasHHT As _lp3, _lp3.Ord = ThisItem.Ord),
+                                {
+                                    Mangueira: _m,
+                                    MFG: _f,
+                                    DP: _dp,
+                                    Fora: false,
+                                    Meta: If(_f > 0, fx_MetaFaixa(_f, ThisItem.Minutos), 0),
+                                    Real: If(_dp, _tot / 2, _tot)
+                                }
+                            );
+                            UpdateIf(colLinhasHHT, Ord > 0, { Ativa: true });
+                            UpdateContext({ctxAlteradoHHT: true})
+                        )
+                    )
+                  PressedColor: =fx_CorSuperficie
+                  PressedFill: =fx_CorInfo
+                  SearchFields: =["Mangueira","Chave"]
+                  SelectMultiple: =false
+                  SelectionColor: =fx_CorInfo
+                  SelectionFill: =fx_CorInfoSuave
+                  Size: =fx_FonteApoio
+                  Width: =160
+                  X: =158
+                  Y: =6
+            - cmb_MotivoHHT:
+                Control: Classic/DropDown@2.3.1
+                Properties:
+                  AccessibleLabel: ="Motivo da parada nesta janela"
+                  AllowEmptySelection: =true
+                  BorderColor: |-
+                    =If(
+                        fx_PendenciaMaqHH(ThisItem.Ativa, ThisItem.Vencida, ThisItem.Mangueira, ThisItem.Meta, ThisItem.Real, ThisItem.Motivo) = "SEM_MOTIVO" ||
+                        fx_MotivoObrigatorioHH(!IsBlank(Trim(ThisItem.Mangueira)) && ThisItem.Iniciada, ThisItem.Meta, ThisItem.Real, ThisItem.Motivo),
+                        fx_CorErro,
+                        fx_CorBorda
+                    )
+                  ChevronBackground: =Color.Transparent
+                  ChevronFill: =fx_CorRotulo
+                  ChevronHoverBackground: =fx_CorFundo
+                  ChevronHoverFill: =fx_CorRotulo
+                  Default: =ThisItem.Motivo
+                  DisplayMode: =If(varProcessando, DisplayMode.Disabled, ThisItem.Travada, DisplayMode.View, DisplayMode.Edit)
+                  Fill: =If(ThisItem.Travada, fx_CorFundo, fx_CorSuperficie)
+                  Font: =fx_FonteFamilia
+                  Height: =38
+                  HoverFill: =fx_CorInfoSuave
+                  Items: =fx_MotivosParada
+                  Items.Value: =Motivo
+                  OnChange: |-
+                    =With(
+                        { _v: Coalesce(Self.Selected.Motivo, "") },
+                        If(
+                            _v <> ThisItem.Motivo,
+                            Patch(
+                                colLinhasHHT,
+                                LookUp(colLinhasHHT As _lp4, _lp4.Ord = ThisItem.Ord),
+                                {
+                                    Motivo: _v,
+                                    TempoParado: If(_v = fx_MotivoAmostra, ThisItem.Minutos, ThisItem.TempoParado),
+                                    Mangueira: If(_v = fx_MotivoAmostra && IsBlank(ThisItem.Mangueira), fx_MotivoAmostra, ThisItem.Mangueira)
+                                }
+                            );
+                            If(_v = fx_MotivoAmostra, UpdateIf(colLinhasHHT, Ord > 0, { Ativa: true }));
+                            UpdateContext({ctxAlteradoHHT: true})
+                        )
+                    )
+                  PressedColor: =fx_CorSuperficie
+                  PressedFill: =fx_CorInfo
+                  SelectionColor: =fx_CorInfo
+                  SelectionFill: =fx_CorInfoSuave
+                  Size: =fx_FonteApoio
+                  Width: =200
+                  X: =852
+                  Y: =3
+            - cmb_Motivo2HHT:
+                Control: Classic/DropDown@2.3.1
+                Properties:
+                  AccessibleLabel: ="Segundo motivo de parada, se houver"
+                  AllowEmptySelection: =true
+                  BorderColor: =fx_CorBorda
+                  ChevronBackground: =Color.Transparent
+                  ChevronFill: =fx_CorRotulo
+                  ChevronHoverBackground: =fx_CorFundo
+                  ChevronHoverFill: =fx_CorRotulo
+                  Default: =ThisItem.Motivo2
+                  DisplayMode: =If(varProcessando, DisplayMode.Disabled, ThisItem.Travada, DisplayMode.View, DisplayMode.Edit)
+                  Fill: =If(ThisItem.Travada, fx_CorFundo, fx_CorSuperficie)
+                  Font: =fx_FonteFamilia
+                  Height: =38
+                  HoverFill: =fx_CorInfoSuave
+                  Items: =fx_MotivosParada
+                  Items.Value: =Motivo
+                  OnChange: |-
+                    =With(
+                        { _v: Coalesce(Self.Selected.Motivo, "") },
+                        If(
+                            _v <> ThisItem.Motivo2,
+                            Patch(
+                                colLinhasHHT,
+                                LookUp(colLinhasHHT As _lp5, _lp5.Ord = ThisItem.Ord),
+                                { Motivo2: _v }
+                            );
+                            UpdateContext({ctxAlteradoHHT: true})
+                        )
+                    )
+                  PressedColor: =fx_CorSuperficie
+                  PressedFill: =fx_CorInfo
+                  SelectionColor: =fx_CorInfo
+                  SelectionFill: =fx_CorInfoSuave
+                  Size: =fx_FonteApoio
+                  Width: =150
+                  X: =1056
+                  Y: =3
+            - inp_ComentHHT:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  AccessibleLabel: ="Ação tomada nesta janela"
+                  BorderColor: =fx_CorBorda
+                  Default: =ThisItem.Comentario
+                  DelayOutput: =true
+                  DisplayMode: =If(varProcessando, DisplayMode.Disabled, ThisItem.Travada, DisplayMode.View, DisplayMode.Edit)
+                  Fill: =If(ThisItem.Travada, fx_CorFundo, fx_CorSuperficie)
+                  Font: =fx_FonteFamilia
+                  Height: =38
+                  HintText: =If(ThisItem.Travada, "", "o que foi feito")
+                  HoverFill: =fx_CorInfoSuave
+                  OnChange: |-
+                    =If(
+                        Self.Text <> ThisItem.Comentario,
+                        Patch(
+                            colLinhasHHT,
+                            LookUp(colLinhasHHT As _lp6, _lp6.Ord = ThisItem.Ord),
+                            { Comentario: Self.Text }
+                        );
+                        UpdateContext({ctxAlteradoHHT: true})
+                    )
+                  PaddingLeft: =8
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteApoio
+                  Width: =148
+                  X: =1208
+                  Y: =3
+            - btn_TravaMangHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Fill: =Color.Transparent
+                  FocusedBorderThickness: =0
+                  Font: =fx_FonteFamilia
+                  Height: =38
+                  HoverFill: =Color.Transparent
+                  OnSelect: |-
+                    =Notify(
+                        "Janela " & ThisItem.Rotulo & " fechada para edição. Passou de " & Text(fx_TravaHHMin / 60) & " h do fim. Correção só pela lista SharePoint.",
+                        NotificationType.Information,
+                        6000
+                    )
+                  PressedFill: =Color.Transparent
+                  Text: =""
+                  Visible: =ThisItem.Travada
+                  Width: =164
+                  X: =158
+                  Y: =3
+            - btn_TravaCamposHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Fill: =Color.Transparent
+                  FocusedBorderThickness: =0
+                  Font: =fx_FonteFamilia
+                  Height: =38
+                  HoverFill: =Color.Transparent
+                  OnSelect: |-
+                    =Notify(
+                        "Janela " & ThisItem.Rotulo & " fechada para edição. Passou de " & Text(fx_TravaHHMin / 60) & " h do fim. Correção só pela lista SharePoint.",
+                        NotificationType.Information,
+                        6000
+                    )
+                  PressedFill: =Color.Transparent
+                  Text: =""
+                  Visible: =ThisItem.Travada
+                  Width: =1000
+                  X: =356
+                  Y: =3
+            - btn_SemMangRealHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Fill: =Color.Transparent
+                  FocusedBorderThickness: =0
+                  Font: =fx_FonteFamilia
+                  Height: =38
+                  HoverFill: =Color.Transparent
+                  OnSelect: |-
+                    =Notify(
+                        "Escolha a mangueira da janela " & ThisItem.Rotulo & " antes de lançar o Real.",
+                        NotificationType.Information,
+                        4000
+                    )
+                  PressedFill: =Color.Transparent
+                  Text: =""
+                  Visible: =!ThisItem.Travada && IsBlank(ThisItem.Mangueira)
+                  Width: =76
+                  X: =560
+                  Y: =3
+      - lbl_SemCelulaHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorTextoSuave
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =60
+            Size: =fx_FonteTitulo
+            Text: ="Escolha o turno e a máquina no topo e toque em Abrir."
+            Visible: =IsBlank(ctxCelulaCarregadaHHT)
+            Width: =900
+            X: =233
+            Y: =340
+      - rct_RodapeHHT:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =fx_CorSuperficie
+            Height: =140
+            Width: =1366
+            Y: =628
+      - rct_LinhaRodapeHHT:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =fx_CorBorda
+            Height: =1
+            Width: =1366
+            Y: =628
+      - lbl_RotResumoHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =20
+            Size: =fx_FonteApoio
+            Text: ="RESUMO DO TURNO NESTA MÁQUINA"
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =340
+            X: =20
+            Y: =644
+      - lbl_ResumoHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorTexto
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =54
+            Size: =fx_FonteDestaque
+            Text: |-
+              =With(
+                  {
+                      _meta: Sum(colLinhasHHT, Meta * If(DP, 2, 1)),
+                      _real: Sum(colLinhasHHT, Real * If(DP, 2, 1)),
+                      _par: Sum(
+                          colLinhasHHT,
+                          fx_ParadaEfetivaHH(
+                              Minutos, Meta, Real, TempoParado, Motivo,
+                              !IsBlank(Trim(Mangueira)) && fx_FaixaVencida(Fim - Minutos, ctxTurnoCarregadoHHT, ctxAgoraHHT),
+                              fx_JanelaTravada(RData, ctxTurnoCarregadoHHT, Fim, ctxAgoraHHT)
+                          )
+                      )
+                  },
+                  "Meta " & Text(_meta, "[$-pt-BR]#.##0") & " m      Real " & Text(_real, "[$-pt-BR]#.##0") &
+                  " m      Aderência " & Text(fx_RendimentoHH(_meta, _real), "[$-pt-BR]#0.0") & "%      Parado " &
+                  Text(_par, "[$-pt-BR]#.##0") & " min"
+              )
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =716
+            Y: =664
+      - lbl_MinutosTurnoHHT:
+          Control: Label@2.5.1
+          Properties:
+            Color: |-
+              =If(
+                  !IsEmpty(colFalhasHHT), fx_CorErro,
+                  ctxAlteradoHHT,         fx_CorAlerta,
+                  !IsEmpty(Filter(colLinhasHHT As _fo5, _fo5.Fora)), fx_CorAlerta,
+                  fx_CorTextoSuave
+              )
+            Font: =fx_FonteFamilia
+            FontWeight: =If(!IsEmpty(colFalhasHHT) || ctxAlteradoHHT || !IsEmpty(Filter(colLinhasHHT As _fo6, _fo6.Fora)), FontWeight.Bold, FontWeight.Normal)
+            Height: =50
+            Size: =fx_FonteApoio
+            Text: |-
+              =If(
+                  !IsEmpty(colFalhasHHT),
+                  "⛔ Não gravou: " & Concat(colFalhasHHT, fRotulo, ", ") &
+                  ".  Toque em Salvar de novo. O que já entrou não duplica.",
+
+                  ctxAlteradoHHT,
+                  "⚠ Alterações ainda NÃO gravadas. Nada vai para o SharePoint até você tocar em Salvar ou Fechar turno.",
+
+                  CountRows(Filter(colLinhasHHT As _fo3, _fo3.Fora)) > 0,
+                  "⚠ Mangueira sem velocidade cadastrada para esta máquina em: " &
+                  Concat(Filter(colLinhasHHT As _fo4, _fo4.Fora), Rotulo & " (" & Mangueira & ")", ", ") &
+                  ".  Dá para salvar; a meta dessas janelas é a gravada antes. Avise a engenharia para cadastrar a velocidade no DM_ENGRENAGENS.",
+
+                  CountRows(Filter(colLinhasHHT As _q0, _q0.Meta > 0 && _q0.Real > _q0.Meta * (1 + fx_MargemMetragemPct / 100))) > 0,
+                  "⚠ " & Text(CountRows(Filter(colLinhasHHT As _q9, _q9.Meta > 0 && _q9.Real > _q9.Meta * (1 + fx_MargemMetragemPct / 100)))) &
+                  " janela(s) com Real acima da meta em mais de " & Text(fx_MargemMetragemPct) & "% (borda laranja). Confira se não foi digitação; se estiver certo, pode salvar.",
+
+                  CountRows(Filter(colLinhasHHT As _q1, _q1.Ativa)) = 0 && !IsBlank(ctxCelulaCarregadaHHT),
+                  "Sem sinal de produção nesta máquina neste turno — nada está sendo cobrado. Se ela ficou parada, registre o motivo ao lado; se ela rodou, escolha a mangueira e lance a primeira janela.",
+
+                  With(
+                      { _m: Sum(colLinhasHHT, Minutos) },
+                      "Este turno tem " & Text(_m) & " minutos de janela em " & Text(CountRows(colLinhasHHT)) &
+                      " linhas. O botão ↓ repete a mangueira nas janelas seguintes. O Real só abre depois de escolher a mangueira da janela." &
+                      If(
+                          CountRows(Filter(colLinhasHHT As _tv, fx_JanelaTravada(_tv.RData, ctxTurnoCarregadoHHT, _tv.Fim, ctxAgoraHHT))) > 0,
+                          "  🔒 = janela fechada há mais de " & Text(fx_TravaHHMin / 60) & " h, só a lista SharePoint corrige.",
+                          ""
+                      ) &
+                      If(
+                          CountRows(Filter(colLinhasHHT As _dp1, _dp1.DP)) > 0,
+                          "  Borda azul no REAL = mangueira de duas passagens: digite o TOTAL das duas; o sistema grava a metade, e a meta também é a metade da velocidade da máquina.",
+                          ""
+                      )
+                  )
+              )
+            Visible: =!IsBlank(ctxCelulaCarregadaHHT)
+            Width: =709
+            Y: =718
+      - lbl_AjudaFecharHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorTextoSuave
+            Font: =fx_FonteFamilia
+            Height: =42
+            Size: =fx_FonteApoio
+            Text: ="Só Salvar e Fechar turno gravam no sistema. Digitar na tela não grava nada sozinho."
+            Visible: |-
+              =!IsBlank(ctxCelulaCarregadaHHT) &&
+              CountRows(Filter(colLinhasHHT As _v4, _v4.Ativa)) > 0
+            Width: =521
+            X: =709
+            Y: =726
+      - lbl_VersaoHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            Height: =24
+            Size: =fx_FonteApoio
+            Text: ="Versão 0.7.3"
+            Width: =140
+            X: =1226
+            Y: =728
+      - btn_FecharTurnoHHT:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Color: =fx_CorSuperficie
+            DisabledFill: =fx_CorBorda
+            DisplayMode: |-
+              =If(
+                  varProcessando ||
+                  ctxCarregandoHHT ||
+                  IsBlank(ctxCelulaCarregadaHHT) ||
+                  CountRows(
+                      Filter(
+                          colLinhasHHT As _f1,
+                          fx_PendenciaMaqHH(
+                              _f1.Ativa,
+                              fx_FaixaVencida(_f1.Fim, ctxTurnoCarregadoHHT, ctxAgoraHHT),
+                              _f1.Mangueira, _f1.Meta, _f1.Real, _f1.Motivo
+                          ) = "SEM_APONTAMENTO" &&
+                          !fx_JanelaTravada(_f1.RData, ctxTurnoCarregadoHHT, _f1.Fim, ctxAgoraHHT)
+                      )
+                  ) > 0,
+                  DisplayMode.Disabled,
+                  DisplayMode.Edit
+              )
+            Fill: =fx_CorOK
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =fx_AlturaAcao
+            HoverFill: =ColorFade(fx_CorOK, -20%)
+            OnSelect: |-
+              =With(
+                  { _agora: Now() },
+                  With(
+                      {
+                          _pend: CountRows(
+                              Filter(
+                                  colLinhasHHT As _f2,
+                                  fx_PendenciaMaqHH(
+                                      _f2.Ativa,
+                                      fx_FaixaVencida(_f2.Fim, ctxTurnoCarregadoHHT, _agora),
+                                      _f2.Mangueira, _f2.Meta, _f2.Real, _f2.Motivo
+                                  ) = "SEM_APONTAMENTO" &&
+                                  !fx_JanelaTravada(_f2.RData, ctxTurnoCarregadoHHT, _f2.Fim, _agora)
+                              )
+                          ),
+                          _sem: Filter(
+                              colLinhasHHT As _f5,
+                              _f5.Real > 0 && IsBlank(Trim(_f5.Mangueira)) &&
+                              !fx_JanelaTravada(_f5.RData, ctxTurnoCarregadoHHT, _f5.Fim, _agora)
+                          ),
+                          _perd: Filter(
+                              colLinhasHHT As _f6,
+                              _f6.IDsp <= 0 &&
+                              (!IsBlank(_f6.Mangueira) || _f6.Real > 0 || _f6.TempoParado > 0) &&
+                              fx_JanelaTravada(_f6.RData, ctxTurnoCarregadoHHT, _f6.Fim, _agora)
+                          )
+                      },
+                      If(
+                          _pend > 0,
+                          Notify(
+                              "Faltam " & Text(_pend) & " janela(s) fechada(s) sem apontamento, ainda dentro das " & Text(fx_TravaHHMin / 60) & " h. Informe a mangueira e os metros, ou o motivo de a máquina não ter produzido.",
+                              NotificationType.Error,
+                              10000
+                          ),
+
+                          !IsEmpty(_sem),
+                          Notify(
+                              "Real sem mangueira em " & Concat(_sem, Rotulo, ", ") &
+                              ". Escolha a mangueira da janela antes de gravar.",
+                              NotificationType.Error,
+                              10000
+                          ),
+
+                          If(
+                              !IsEmpty(_perd),
+                              Notify(
+                                  "Janela(s) " & Concat(_perd, Rotulo, ", ") &
+                                  " travaram antes de ser gravadas e ficaram de fora. Só a lista SharePoint pode lançá-las.",
+                                  NotificationType.Warning,
+                                  12000
+                              )
+                          );
+
+                          Set(varProcessando, true);
+                          Clear(colFalhasHHT);
+
+                          // ── A · O que vai gravar. Congelado antes de tocar na rede.
+                          //        cParado é CAPADO na janela: dado impossível não chega ao BI.
+                          //        Janela TRAVADA só entra se já existe na lista (a trava não deixa criar linha por fora).
+                          ClearCollect(
+                              colGravarHHT,
+                              ForAll(
+                                  Filter(
+                                      colLinhasHHT As _p,
+                                      (_p.IDsp > 0 || !IsBlank(_p.Mangueira) || _p.Real > 0 || _p.TempoParado > 0) &&
+                                      (_p.IDsp > 0 || !fx_JanelaTravada(_p.RData, ctxTurnoCarregadoHHT, _p.Fim, _agora))
+                                  ) As _q,
+                                  With(
+                                      {
+                                          _ac: fx_AcertoHH(
+                                              _q.Ativa && fx_FaixaVencida(_q.Fim, ctxTurnoCarregadoHHT, _agora),
+                                              _q.Meta, _q.Real, _q.Motivo, _q.TempoParado
+                                          )
+                                      },
+                                      {
+                                          cIDsp:       _q.IDsp,
+                                          cHora:       _q.Hora,
+                                          cRotulo:     _q.Rotulo,
+                                          cMinutos:    _q.Minutos,
+                                          cMangueira:  _q.Mangueira,
+                                          cMeta:       _q.Meta,
+                                          cReal:       _q.Real,
+                                          cMetaAc:     Sum(Filter(colLinhasHHT As _c3, _c3.Ord <= _q.Ord), Meta),
+                                          cRealAc:     Sum(Filter(colLinhasHHT As _c4, _c4.Ord <= _q.Ord), Real),
+                                          cParado:     fx_ParadaEfetivaHH(
+                                              _q.Minutos, _q.Meta, _q.Real, _q.TempoParado, _q.Motivo,
+                                              !IsBlank(Trim(_q.Mangueira)) && fx_FaixaVencida(_q.Fim - _q.Minutos, ctxTurnoCarregadoHHT, _agora),
+                                              fx_JanelaTravada(_q.RData, ctxTurnoCarregadoHHT, _q.Fim, _agora)
+                                          ),
+                                          cMotivo:     If(_ac = "ND", "Motivo Não Declarado", _q.Motivo),
+                                          cMotivo2:    _q.Motivo2,
+                                          cComentario: _q.Comentario,
+                                          cCelula:     _q.RCelula,
+                                          cTurno:      _q.RTurno,
+                                          cData:       _q.RData,
+                                          cND:         _ac = "ND",
+                                          cNT:         _ac = "NT"
+                                      }
+                                  )
+                              )
+                          );
+
+                          // ── B · Uma linha por vez. Base lida por ID AGORA, nunca de coleção velha.
+                          //        Falha de uma não contamina as outras.
+                          ForAll(
+                              colGravarHHT As _u,
+                              With(
+                                  {
+                                      _base: With(
+                                          { _b0: If(_u.cIDsp > 0, LookUp('Hora-Hora', ID = _u.cIDsp)) },
+                                          If(
+                                              !IsBlank(_b0) && _b0.Célula = _u.cCelula && _b0.Turno = _u.cTurno && _b0.Hora = _u.cHora,
+                                              _b0,
+                                              Defaults('Hora-Hora')
+                                          )
+                                      )
+                                  },
+                                  IfError(
+                                      With(
+                                          {
+                                              _res: Patch(
+                                                  'Hora-Hora',
+                                                  If(IsBlank(_base), Defaults('Hora-Hora'), _base),
+                                                  {
+                                                      Title: Text(_u.cData, "[$-pt-BR]dd/mm/yyyy") & " - " & _u.cTurno & " - " & _u.cCelula,
+                                                      Data: _u.cData,
+                                                      Turno: _u.cTurno,
+                                                      Célula: _u.cCelula,
+                                                      Hora: _u.cHora,
+                                                      Minutos: _u.cMinutos,
+                                                      Mangueira: _u.cMangueira,
+                                                      'Meta Hora': _u.cMeta,
+                                                      'Real. Hora': _u.cReal,
+                                                      'Meta Acum': _u.cMetaAc,
+                                                      'Real. Acum': _u.cRealAc,
+                                                      Diferença: _u.cMeta - _u.cReal,
+                                                      'Tempo Parado (min)': _u.cParado,
+                                                      Motivo: _u.cMotivo,
+                                                      'Motivo 2': _u.cMotivo2,
+                                                      'Comentário / Ação': _u.cComentario,
+                                                      Rendimento: fx_RendimentoHH(_u.cMeta, _u.cReal),
+                                                      Status: "Finalizado"
+                                                  }
+                                              )
+                                          },
+                                          UpdateIf(colLinhasHHT, Hora = _u.cHora, { IDsp: _res.ID })
+                                      ),
+                                      Collect(
+                                          colFalhasHHT,
+                                          {
+                                              fRotulo: _u.cRotulo,
+                                              fMsg: FirstError.Message
+                                          }
+                                      )
+                                  )
+                              )
+                          );
+
+                          Set(varProcessando, false);
+
+                          // ── C · Resultado. Só o que falhou continua pendente.
+                          If(
+                              IsEmpty(colFalhasHHT),
+                              UpdateContext({ctxAlteradoHHT: false});
+                              ForAll(
+                                  Filter(colGravarHHT, cND || cNT) As _gn,
+                                  UpdateIf(colLinhasHHT, Hora = _gn.cHora, { Motivo: _gn.cMotivo, TempoParado: _gn.cParado })
+                              );
+                              With(
+                                  {
+                                      _n: CountRows(Filter(colGravarHHT, cND)),
+                                      _t: CountRows(Filter(colGravarHHT, cNT))
+                                  },
+                                  Notify(
+                                      "Turno fechado nesta máquina." &
+                                      If(
+                                          _n > 0,
+                                          "  " & Text(_n) & " janela(s) abaixo da meta sem motivo foram gravadas como Motivo Não Declarado, com o tempo parado proporcional ao que faltou.",
+                                          ""
+                                      ) &
+                                      If(
+                                          _t > 0,
+                                          "  " & Text(_t) & " janela(s) com motivo e sem tempo parado receberam o tempo proporcional ao que faltou.",
+                                          ""
+                                      ) &
+                                      If(_n + _t > 0, "  Dá para trocar o motivo e o tempo depois, tocando em Abrir.", ""),
+                                      NotificationType.Success,
+                                      If(_n + _t > 0, 14000, 6000)
+                                  )
+                              ),
+                              Notify(
+                                  "⚠ Turno NÃO fechou por inteiro: " & Text(CountRows(colFalhasHHT)) &
+                                  " janela(s) ficaram de fora — " & Concat(colFalhasHHT, fRotulo, ", ") &
+                                  ".  Toque em Fechar turno de novo; o que já gravou NÃO duplica.  (" &
+                                  First(colFalhasHHT).fMsg & ")",
+                                  NotificationType.Error,
+                                  20000
+                              )
+                          )
+                      )
+                  )
+              )
+            PressedFill: =ColorFade(fx_CorOK, -30%)
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteDestaque
+            Text: ="Fechar turno"
+            Visible: |-
+              =!IsBlank(ctxCelulaCarregadaHHT) &&
+              CountRows(Filter(colLinhasHHT As _v0, _v0.Ativa)) > 0
+            Width: =240
+            X: =995
+            Y: =664
+      - btn_SalvarHHT:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(ctxAlteradoHHT, fx_CorAlerta, fx_CorBorda)
+            BorderThickness: =If(ctxAlteradoHHT, 3, 1)
+            Color: =fx_CorTexto
+            DisabledFill: =fx_CorBorda
+            DisplayMode: |-
+              =If(
+                  varProcessando || ctxCarregandoHHT || IsBlank(ctxCelulaCarregadaHHT),
+                  DisplayMode.Disabled,
+                  DisplayMode.Edit
+              )
+            Fill: =If(ctxAlteradoHHT, fx_CorAlertaSuave, fx_CorSuperficie)
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Normal
+            Height: =fx_AlturaAcao
+            HoverFill: =fx_CorFundo
+            OnSelect: |-
+              =With(
+                  { _agora: Now() },
+                  With(
+                      {
+                          _sem: Filter(
+                              colLinhasHHT As _f5,
+                              _f5.Real > 0 && IsBlank(Trim(_f5.Mangueira)) &&
+                              !fx_JanelaTravada(_f5.RData, ctxTurnoCarregadoHHT, _f5.Fim, _agora)
+                          ),
+                          _perd: Filter(
+                              colLinhasHHT As _f6,
+                              _f6.IDsp <= 0 &&
+                              (!IsBlank(_f6.Mangueira) || _f6.Real > 0 || _f6.TempoParado > 0) &&
+                              fx_JanelaTravada(_f6.RData, ctxTurnoCarregadoHHT, _f6.Fim, _agora)
+                          )
+                      },
+                      If(
+                          !IsEmpty(_sem),
+                          Notify(
+                              "Real sem mangueira em " & Concat(_sem, Rotulo, ", ") &
+                              ". Escolha a mangueira da janela antes de salvar.",
+                              NotificationType.Error,
+                              10000
+                          ),
+
+                          If(
+                              !IsEmpty(_perd),
+                              Notify(
+                                  "Janela(s) " & Concat(_perd, Rotulo, ", ") &
+                                  " travaram antes de ser gravadas e ficaram de fora. Só a lista SharePoint pode lançá-las.",
+                                  NotificationType.Warning,
+                                  12000
+                              )
+                          );
+
+                          Set(varProcessando, true);
+                          Clear(colFalhasHHT);
+
+                          // ── A · O que vai gravar. Congelado antes de tocar na rede.
+                          //        cParado é CAPADO na janela: dado impossível não chega ao BI.
+                          //        Janela TRAVADA só entra se já existe na lista E está abaixo da meta (Motivo Não Declarado,
+                          //        regra única fx_AcertoHH, a mesma do Fechar turno). Nunca dentro das 2 h.
+                          ClearCollect(
+                              colGravarHHT,
+                              ForAll(
+                                  Filter(
+                                      colLinhasHHT As _p,
+                                      (_p.IDsp > 0 || !IsBlank(_p.Mangueira) || _p.Real > 0 || _p.TempoParado > 0) &&
+                                      (
+                                          !fx_JanelaTravada(_p.RData, ctxTurnoCarregadoHHT, _p.Fim, _agora) ||
+                                          (
+                                              _p.IDsp > 0 &&
+                                              fx_AcertoHH(_p.Ativa, _p.Meta, _p.Real, _p.Motivo, _p.TempoParado) <> ""
+                                          )
+                                      )
+                                  ) As _q,
+                                  With(
+                                      {
+                                          _ac: fx_AcertoHH(
+                                              _q.Ativa && fx_JanelaTravada(_q.RData, ctxTurnoCarregadoHHT, _q.Fim, _agora),
+                                              _q.Meta, _q.Real, _q.Motivo, _q.TempoParado
+                                          )
+                                      },
+                                      {
+                                          cIDsp:       _q.IDsp,
+                                          cHora:       _q.Hora,
+                                          cRotulo:     _q.Rotulo,
+                                          cMinutos:    _q.Minutos,
+                                          cMangueira:  _q.Mangueira,
+                                          cMeta:       _q.Meta,
+                                          cReal:       _q.Real,
+                                          cMetaAc:     Sum(Filter(colLinhasHHT As _c1, _c1.Ord <= _q.Ord), Meta),
+                                          cRealAc:     Sum(Filter(colLinhasHHT As _c2, _c2.Ord <= _q.Ord), Real),
+                                          cParado:     fx_ParadaEfetivaHH(
+                                              _q.Minutos, _q.Meta, _q.Real, _q.TempoParado, _q.Motivo,
+                                              !IsBlank(Trim(_q.Mangueira)) && fx_FaixaVencida(_q.Fim - _q.Minutos, ctxTurnoCarregadoHHT, _agora),
+                                              fx_JanelaTravada(_q.RData, ctxTurnoCarregadoHHT, _q.Fim, _agora)
+                                          ),
+                                          cMotivo:     If(_ac = "ND", "Motivo Não Declarado", _q.Motivo),
+                                          cMotivo2:    _q.Motivo2,
+                                          cComentario: _q.Comentario,
+                                          cCelula:     _q.RCelula,
+                                          cTurno:      _q.RTurno,
+                                          cData:       _q.RData,
+                                          cND:         _ac = "ND",
+                                          cNT:         _ac = "NT"
+                                      }
+                                  )
+                              )
+                          );
+
+                          // ── B · Uma linha por vez. Base lida por ID AGORA, nunca de coleção velha.
+                          //        Se o item foi excluído da lista, a janela é RECRIADA em vez de dar erro.
+                          ForAll(
+                              colGravarHHT As _u,
+                              With(
+                                  {
+                                      _base: With(
+                                          { _b0: If(_u.cIDsp > 0, LookUp('Hora-Hora', ID = _u.cIDsp)) },
+                                          If(
+                                              !IsBlank(_b0) && _b0.Célula = _u.cCelula && _b0.Turno = _u.cTurno && _b0.Hora = _u.cHora,
+                                              _b0,
+                                              Defaults('Hora-Hora')
+                                          )
+                                      )
+                                  },
+                                  IfError(
+                                      With(
+                                          {
+                                              _res: Patch(
+                                                  'Hora-Hora',
+                                                  If(IsBlank(_base), Defaults('Hora-Hora'), _base),
+                                                  {
+                                                      Title: Text(_u.cData, "[$-pt-BR]dd/mm/yyyy") & " - " & _u.cTurno & " - " & _u.cCelula,
+                                                      Data: _u.cData,
+                                                      Turno: _u.cTurno,
+                                                      Célula: _u.cCelula,
+                                                      Hora: _u.cHora,
+                                                      Minutos: _u.cMinutos,
+                                                      Mangueira: _u.cMangueira,
+                                                      'Meta Hora': _u.cMeta,
+                                                      'Real. Hora': _u.cReal,
+                                                      'Meta Acum': _u.cMetaAc,
+                                                      'Real. Acum': _u.cRealAc,
+                                                      Diferença: _u.cMeta - _u.cReal,
+                                                      'Tempo Parado (min)': _u.cParado,
+                                                      Motivo: _u.cMotivo,
+                                                      'Motivo 2': _u.cMotivo2,
+                                                      'Comentário / Ação': _u.cComentario,
+                                                      Rendimento: fx_RendimentoHH(_u.cMeta, _u.cReal),
+                                                      Status: If(Text(_base.Status) = "Finalizado", "Finalizado", "Rascunho")
+                                                  }
+                                              )
+                                          },
+                                          UpdateIf(colLinhasHHT, Hora = _u.cHora, { IDsp: _res.ID })
+                                      ),
+                                      Collect(
+                                          colFalhasHHT,
+                                          {
+                                              fRotulo: _u.cRotulo,
+                                              fMsg: FirstError.Message
+                                          }
+                                      )
+                                  )
+                              )
+                          );
+
+
+                          Set(varProcessando, false);
+
+                          // ── C · Resultado. Só o que falhou continua pendente.
+                          If(
+                              IsEmpty(colFalhasHHT),
+                              UpdateContext({ctxAlteradoHHT: false});
+                              ForAll(
+                                  Filter(colGravarHHT, cND || cNT) As _gn,
+                                  UpdateIf(colLinhasHHT, Hora = _gn.cHora, { Motivo: _gn.cMotivo, TempoParado: _gn.cParado })
+                              );
+                              With(
+                                  {
+                                      _n: CountRows(Filter(colGravarHHT, cND)),
+                                      _t: CountRows(Filter(colGravarHHT, cNT))
+                                  },
+                                  Notify(
+                                      "Apontamento salvo. As linhas continuam na tela para conferência." &
+                                      If(
+                                          _n > 0,
+                                          "  " & Text(_n) & " janela(s) travada(s) abaixo da meta sem motivo foram gravadas como Motivo Não Declarado, com o tempo parado proporcional ao que faltou.",
+                                          ""
+                                      ) &
+                                      If(
+                                          _t > 0,
+                                          "  " & Text(_t) & " janela(s) travada(s) com motivo e sem tempo parado receberam o tempo proporcional ao que faltou.",
+                                          ""
+                                      ),
+                                      NotificationType.Success,
+                                      If(_n + _t > 0, 14000, 4000)
+                                  )
+                              ),
+                              Notify(
+                                  "⚠ " & Text(CountRows(colFalhasHHT)) & " janela(s) não gravaram: " &
+                                  Concat(colFalhasHHT, fRotulo, ", ") &
+                                  ".  O resto entrou. Toque em Salvar de novo — o que já gravou NÃO duplica.  (" &
+                                  First(colFalhasHHT).fMsg & ")",
+                                  NotificationType.Error,
+                                  20000
+                              )
+                          )
+                      )
+                  )
+              )
+            PressedFill: =fx_CorFundo
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteDestaque
+            Text: =If(ctxAlteradoHHT, "Salvar alterações", "Salvar")
+            Width: =240
+            X: =721
+            Y: =664
+      - cntr_ReplicaHHT:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =fx_CorOverlay
+            Height: =768
+            Visible: =ctxModalReplicaHHT
+            Width: =1366
+          Children:
+            - btn_BgReplicaHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Fill: =Color.Transparent
+                  Font: =fx_FonteFamilia
+                  Height: =768
+                  HoverFill: =Color.Transparent
+                  OnSelect: |-
+                    =UpdateContext({ctxModalReplicaHHT: false})
+                  PressedFill: =Color.Transparent
+                  Text: =""
+                  Width: =1366
+            - btn_CardReplicaHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =fx_CorBorda
+                  BorderThickness: =1
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorSuperficie
+                  Font: =fx_FonteFamilia
+                  Height: =430
+                  HoverFill: =fx_CorSuperficie
+                  PressedFill: =fx_CorSuperficie
+                  RadiusBottomLeft: =fx_RaioG
+                  RadiusBottomRight: =fx_RaioG
+                  RadiusTopLeft: =fx_RaioG
+                  RadiusTopRight: =fx_RaioG
+                  Text: =""
+                  Width: =620
+                  X: =373
+                  Y: =170
+            - lbl_TituloReplicaHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTexto
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =69
+                  Size: =fx_FonteTitulo
+                  Text: ="Repetir a mangueira nas próximas janelas"
+                  Width: =560
+                  X: =403
+                  Y: =170
+            - lbl_SubReplicaHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  Height: =44
+                  Size: =fx_FonteCorpo
+                  Text: |-
+                    =With(
+                        { _o: LookUp(colLinhasHHT As _s1, _s1.Ord = ctxOrdOrigemHHT) },
+                        "A partir da janela " & Coalesce(_o.Rotulo, "—") & ", com a mangueira " &
+                        Coalesce(_o.Mangueira, "—") & "."
+                    )
+                  Width: =560
+                  X: =403
+                  Y: =235
+            - lbl_RotAteReplicaHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorRotulo
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  Height: =18
+                  Size: =fx_FonteApoio
+                  Text: ="REPETIR ATÉ A JANELA"
+                  Width: =280
+                  X: =403
+                  Y: =282
+            - cmb_AteHHT:
+                Control: Classic/DropDown@2.3.1
+                Properties:
+                  AccessibleLabel: ="Última janela que recebe a mangueira"
+                  BorderColor: =fx_CorBorda
+                  ChevronBackground: =Color.Transparent
+                  ChevronFill: =fx_CorRotulo
+                  ChevronHoverBackground: =fx_CorFundo
+                  ChevronHoverFill: =fx_CorRotulo
+                  Default: =Last(colLinhasHHT).Rotulo
+                  Fill: =fx_CorSuperficie
+                  Font: =fx_FonteFamilia
+                  Height: =fx_AlturaCampo
+                  HoverFill: =fx_CorInfoSuave
+                  Items: =Sort(Filter(colLinhasHHT As _f3, _f3.Ord > ctxOrdOrigemHHT), Ord)
+                  Items.Value: =Rotulo
+                  PressedColor: =fx_CorSuperficie
+                  PressedFill: =fx_CorInfo
+                  SelectionColor: =fx_CorInfo
+                  SelectionFill: =fx_CorInfoSuave
+                  Size: =fx_FonteCorpo
+                  Width: =280
+                  X: =403
+                  Y: =302
+            - lbl_RotModoReplicaHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorRotulo
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  Height: =37
+                  Size: =fx_FonteApoio
+                  Text: ="E NAS JANELAS QUE JÁ TÊM MANGUEIRA?"
+                  Width: =280
+                  X: =703
+                  Y: =272
+            - btn_SoVaziasHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =If(!ctxSobrescreverHHT, fx_CorInfo, fx_CorBorda)
+                  BorderThickness: =If(!ctxSobrescreverHHT, 3, 1)
+                  Color: =If(!ctxSobrescreverHHT, fx_CorSuperficie, fx_CorInfo)
+                  Fill: =If(!ctxSobrescreverHHT, fx_CorInfo, fx_CorSuperficie)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =fx_AlturaCampo
+                  HoverFill: =If(!ctxSobrescreverHHT, ColorFade(fx_CorInfo, -20%), fx_CorInfoSuave)
+                  OnSelect: |-
+                    =UpdateContext({ctxSobrescreverHHT: false})
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteCorpo
+                  Text: ="Deixar como estão"
+                  Width: =136
+                  X: =703
+                  Y: =309
+            - btn_SobrescreverHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =If(ctxSobrescreverHHT, fx_CorAlerta, fx_CorBorda)
+                  BorderThickness: =If(ctxSobrescreverHHT, 3, 1)
+                  Color: =If(ctxSobrescreverHHT, fx_CorSuperficie, fx_CorAlerta)
+                  Fill: =If(ctxSobrescreverHHT, fx_CorAlerta, fx_CorSuperficie)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =fx_AlturaCampo
+                  HoverFill: =If(ctxSobrescreverHHT, ColorFade(fx_CorAlerta, -20%), fx_CorAlertaSuave)
+                  OnSelect: |-
+                    =UpdateContext({ctxSobrescreverHHT: true})
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteCorpo
+                  Text: ="Trocar todas"
+                  Width: =136
+                  X: =847
+                  Y: =309
+            - lbl_PreviaReplicaHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorInfo
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =60
+                  Size: =fx_FonteDestaque
+                  Text: |-
+                    =With(
+                        {
+                            _ate: Coalesce(
+                                LookUp(colLinhasHHT As _a1, _a1.Rotulo = cmb_AteHHT.Selected.Rotulo).Ord,
+                                0
+                            )
+                        },
+                        With(
+                            {
+                                _n: CountRows(
+                                    Filter(
+                                        colLinhasHHT As _c5,
+                                        _c5.Ord > ctxOrdOrigemHHT &&
+                                        _c5.Ord <= _ate &&
+                                        (ctxSobrescreverHHT || IsBlank(_c5.Mangueira)) &&
+                                        !fx_JanelaTravada(_c5.RData, ctxTurnoCarregadoHHT, _c5.Fim, ctxAgoraHHT)
+                                    )
+                                ),
+                                _p: CountRows(
+                                    Filter(
+                                        colLinhasHHT As _c6,
+                                        _c6.Ord > ctxOrdOrigemHHT &&
+                                        _c6.Ord <= _ate &&
+                                        (ctxSobrescreverHHT || IsBlank(_c6.Mangueira)) &&
+                                        fx_JanelaTravada(_c6.RData, ctxTurnoCarregadoHHT, _c6.Fim, ctxAgoraHHT)
+                                    )
+                                )
+                            },
+                            If(
+                                _n = 0,
+                                "Nenhuma janela será alterada — todas já têm mangueira, estão travadas ou não há janela depois desta.",
+                                Text(_n) & " janela(s) vão receber esta mangueira e ganhar meta." &
+                                If(_p > 0, "  (" & Text(_p) & " travada(s) puladas)", "")
+                            )
+                        )
+                    )
+                  Width: =580
+                  X: =403
+                  Y: =366
+            - lbl_AvisoReplicaHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  Size: =fx_FonteApoio
+                  Text: ="Trocou a mangueira no meio do turno? Escolha a nova na janela da troca e repita a partir dela — as janelas anteriores ficam como estão."
+                  Width: =580
+                  X: =403
+                  Y: =428
+            - btn_CancelarReplicaHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =fx_CorBorda
+                  BorderThickness: =1
+                  Color: =fx_CorTextoSuave
+                  Fill: =fx_CorSuperficie
+                  Font: =fx_FonteFamilia
+                  Height: =fx_AlturaAcaoS
+                  HoverFill: =fx_CorFundo
+                  OnSelect: |-
+                    =UpdateContext({ctxModalReplicaHHT: false})
+                  PressedFill: =fx_CorFundo
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteCorpo
+                  Text: ="Cancelar"
+                  Width: =180
+                  X: =533
+                  Y: =520
+            - btn_ConfirmarReplicaHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Color: =fx_CorSuperficie
+                  DisabledFill: =fx_CorBorda
+                  DisplayMode: |-
+                    =If(
+                        varProcessando ||
+                        IsBlank(cmb_AteHHT.Selected.Rotulo) ||
+                        IsBlank(LookUp(colLinhasHHT As _d1, _d1.Ord = ctxOrdOrigemHHT).Mangueira),
+                        DisplayMode.Disabled,
+                        DisplayMode.Edit
+                    )
+                  Fill: =fx_CorInfo
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =fx_AlturaAcaoS
+                  HoverFill: =ColorFade(fx_CorInfo, -20%)
+                  OnSelect: |-
+                    =With(
+                        {
+                            _o: LookUp(colLinhasHHT As _r1, _r1.Ord = ctxOrdOrigemHHT),
+                            _ate: Coalesce(
+                                LookUp(colLinhasHHT As _r2, _r2.Rotulo = cmb_AteHHT.Selected.Rotulo).Ord,
+                                0
+                            ),
+                            _agora: Now()
+                        },
+                        If(
+                            IsBlank(_o.Mangueira) || _ate <= ctxOrdOrigemHHT,
+                            Notify("Escolha a mangueira na janela de origem e uma janela final depois dela.", NotificationType.Warning, 6000),
+                            UpdateIf(
+                                colLinhasHHT,
+                                Ord > ctxOrdOrigemHHT &&
+                                Ord <= _ate &&
+                                (ctxSobrescreverHHT || IsBlank(Mangueira)) &&
+                                !fx_JanelaTravada(RData, ctxTurnoCarregadoHHT, Fim, _agora),
+                                {
+                                    Mangueira: _o.Mangueira,
+                                    MFG: _o.MFG,
+                                    DP: _o.DP,
+                                    Fora: _o.Fora,
+                                    Meta: fx_MetaFaixa(_o.MFG, Minutos),
+                                    Real: If(_o.DP, If(DP, Real, Real / 2), If(DP, Real * 2, Real))
+                                }
+                            );
+                            UpdateContext({ctxModalReplicaHHT: false, ctxAlteradoHHT: true});
+                            With(
+                                {
+                                    _pul: CountRows(
+                                        Filter(
+                                            colLinhasHHT As _r3,
+                                            _r3.Ord > ctxOrdOrigemHHT &&
+                                            _r3.Ord <= _ate &&
+                                            (ctxSobrescreverHHT || IsBlank(_r3.Mangueira)) &&
+                                            fx_JanelaTravada(_r3.RData, ctxTurnoCarregadoHHT, _r3.Fim, _agora)
+                                        )
+                                    )
+                                },
+                                Notify(
+                                    "Mangueira " & _o.Mangueira & " repetida até " & cmb_AteHHT.Selected.Rotulo & ". Toque em Salvar para gravar." &
+                                    If(_pul > 0, "  " & Text(_pul) & " janela(s) travada(s) não foram alteradas.", ""),
+                                    NotificationType.Success,
+                                    5000
+                                )
+                            )
+                        )
+                    )
+                  PressedFill: =ColorFade(fx_CorInfo, -30%)
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteCorpo
+                  Text: ="Repetir nas janelas"
+                  Width: =220
+                  X: =733
+                  Y: =520
+      - cntr_PendHHT:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =fx_CorOverlay
+            Height: =768
+            Visible: =ctxModalPendHHT
+            Width: =1366
+          Children:
+            - btn_BgPendHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Fill: =Color.Transparent
+                  Font: =fx_FonteFamilia
+                  Height: =768
+                  HoverFill: =Color.Transparent
+                  OnSelect: |-
+                    =UpdateContext({ctxModalPendHHT: false})
+                  PressedFill: =Color.Transparent
+                  Text: =""
+                  Width: =1366
+            - btn_CardPendHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =fx_CorBorda
+                  BorderThickness: =1
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorSuperficie
+                  Font: =fx_FonteFamilia
+                  Height: =560
+                  HoverFill: =fx_CorSuperficie
+                  PressedFill: =fx_CorSuperficie
+                  RadiusBottomLeft: =fx_RaioG
+                  RadiusBottomRight: =fx_RaioG
+                  RadiusTopLeft: =fx_RaioG
+                  RadiusTopRight: =fx_RaioG
+                  Text: =""
+                  Width: =700
+                  X: =333
+                  Y: =104
+            - lbl_TituloPendHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTexto
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =34
+                  Size: =fx_FonteTitulo
+                  Text: ="Pendências do turno — toda a célula"
+                  Width: =640
+                  X: =363
+                  Y: =128
+            - lbl_SubPendHHT:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  Size: =fx_FonteCorpo
+                  Text: |-
+                    ="Só conta janela que já fechou — hora aberta não é cobrada. " &
+                    Text(ctxDataCarregadaHHT, "[$-pt-BR]dd/mm/yyyy") & ", " & varTurnoHHT & ". Toque na máquina para abrir."
+                  Width: =640
+                  X: =363
+                  Y: =162
+            - gal_PendHHT:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  BorderColor: =fx_CorBorda
+                  Fill: =Color.Transparent
+                  Height: =380
+                  Items: |-
+                    =Sort(
+                        colResumoHHT,
+                        If(!Ativa, -1, SemApontar + SemMotivo),
+                        SortOrder.Descending
+                    )
+                  TemplateFill: =Color.Transparent
+                  TemplateSize: =46
+                  X: =363
+                  Y: =206
+                Children:
+                  - btn_CardCelPendHHT:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =fx_CorBorda
+                        BorderThickness: =1
+                        Color: =fx_CorTexto
+                        Fill: |-
+                          =If(
+                              !ThisItem.Ativa,                               fx_CorFundo,
+                              ThisItem.SemApontar + ThisItem.SemMotivo = 0,  fx_CorOKSuave,
+                              fx_CorErroSuave
+                          )
+                        Font: =fx_FonteFamilia
+                        Height: =42
+                        HoverFill: =fx_CorInfoSuave
+                        OnSelect: |-
+                          =If(
+                              ctxAlteradoHHT,
+                              Notify(
+                                  "Há alterações não salvas em " & ctxCelulaCarregadaHHT &
+                                  ". Feche este quadro e toque em Salvar antes de abrir outra máquina.",
+                                  NotificationType.Warning,
+                                  6000
+                              ),
+                              UpdateContext({ctxModalPendHHT: false});
+                              Set(varCelulaHHT, ThisItem.Celula);
+                              Reset(cmb_CelulaHHT);
+                              Select(btn_CarregarHHT)
+                          )
+                        PressedFill: =fx_CorInfoSuave
+                        RadiusBottomLeft: =fx_RaioS
+                        RadiusBottomRight: =fx_RaioS
+                        RadiusTopLeft: =fx_RaioS
+                        RadiusTopRight: =fx_RaioS
+                        Text: =""
+                        Width: =630
+                        Y: =2
+                  - lbl_CelPendHHT:
+                      Control: Label@2.5.1
+                      Properties:
+                        Color: =If(ThisItem.Ativa, fx_CorTexto, fx_CorRotulo)
+                        Font: =fx_FonteFamilia
+                        FontWeight: =FontWeight.Bold
+                        Height: =42
+                        PaddingLeft: =16
+                        Size: =fx_FonteDestaque
+                        Text: =ThisItem.Celula
+                        Width: =160
+                        Y: =2
+                  - lbl_DetPendHHT:
+                      Control: Label@2.5.1
+                      Properties:
+                        Color: |-
+                          =If(
+                              !ThisItem.Ativa,                               fx_CorTextoSuave,
+                              ThisItem.SemApontar + ThisItem.SemMotivo = 0,  fx_CorOK,
+                              fx_CorErro
+                          )
+                        Font: =fx_FonteFamilia
+                        FontWeight: =FontWeight.Semibold
+                        Height: =42
+                        Size: =fx_FonteCorpo
+                        Text: |-
+                          =If(
+                              !ThisItem.Ativa,
+                              "sem produção neste turno",
+                              ThisItem.SemApontar + ThisItem.SemMotivo = 0,
+                              "✓ em dia",
+                              Text(ThisItem.SemApontar) & " janela(s) sem apontar      " &
+                              Text(ThisItem.SemMotivo) & " sem motivo"
+                          )
+                        Width: =440
+                        X: =170
+                        Y: =2
+            - btn_FecharPendHHT:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =fx_CorBorda
+                  BorderThickness: =1
+                  Color: =fx_CorTextoSuave
+                  Fill: =fx_CorSuperficie
+                  Font: =fx_FonteFamilia
+                  Height: =fx_AlturaAcaoS
+                  HoverFill: =fx_CorFundo
+                  OnSelect: |-
+                    =UpdateContext({ctxModalPendHHT: false})
+                  PressedFill: =fx_CorFundo
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteCorpo
+                  Text: ="Fechar"
+                  Width: =180
+                  X: =823
+                  Y: =600
+      - rct_OverlayHHT:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =fx_CorOverlayForte
+            Height: =768
+            Visible: =varProcessando || ctxCarregandoHHT
+            Width: =1366
+      - lbl_ProcessandoHHT:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =74
+            Size: =fx_FonteTitulo
+            Text: =If(ctxCarregandoHHT && !varProcessando, "Carregando a máquina... aguarde.", "Gravando... não feche a tela.")
+            Visible: =varProcessando || ctxCarregandoHHT
+            Width: =409
+            X: =483
+            Y: =403
+      - spr_ProcessandoHHT:
+          Control: ModernSpinner@1.1.0
+          Properties:
+            FontWeight: =""
+            Height: =768
+            PaddingBottom: =362
+            PaddingLeft: =362
+            PaddingRight: =362
+            PaddingTop: =362
+            Visible: =varProcessando || ctxCarregandoHHT
+            Width: =1366
+      - tmr_RelogioHHT:
+          Control: Timer@2.1.0
+          Properties:
+            AutoStart: =true
+            BorderColor: =Color.Transparent
+            Color: =Color.Transparent
+            Duration: =30000
+            Fill: =Color.Transparent
+            Font: =fx_FonteFamilia
+            Height: =1
+            HoverFill: =Color.Transparent
+            OnTimerEnd: |-
+              =UpdateContext({ctxAgoraHHT: Now()});
+              If(
+                  ctxCarregandoHHT && DateDiff(ctxIniCargaHHT, Now(), TimeUnit.Seconds) > 60,
+                  UpdateContext({ctxCarregandoHHT: false});
+                  Notify("O carregamento demorou mais de 60 s e foi liberado. Toque em Abrir de novo para recarregar esta máquina.", NotificationType.Warning, 10000)
+              )
+            PressedFill: =Color.Transparent
+            Repeat: =true
+            Text: =""
+            Width: =1
+            X: =1360
+            Y: =760
+      - tmr_GuardaHHT:
+          Control: Timer@2.1.0
+          Properties:
+            BorderColor: =Color.Transparent
+            Color: =Color.Transparent
+            Duration: =90000
+            Fill: =Color.Transparent
+            Font: =fx_FonteFamilia
+            Height: =1
+            HoverFill: =Color.Transparent
+            OnTimerEnd: |-
+              =Set(varProcessando, false);
+              Notify(
+                  "A gravação passou de 90 s e pode ainda estar em andamento. NÃO digite por cima: toque em Abrir para recarregar esta máquina e confira o que entrou.",
+                  NotificationType.Warning,
+                  12000
+              )
+            PressedFill: =Color.Transparent
+            Start: =varProcessando
+            Text: =""
+            Width: =1
+            X: =1362
+            Y: =760
+      - btn_CarregarHHT:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Fill: =Color.Transparent
+            Font: =fx_FonteFamilia
+            Height: =0
+            HoverFill: =Color.Transparent
+            OnSelect: |-
+              =UpdateContext({ctxCarregandoHHT: true, ctxIniCargaHHT: Now()});
+              IfError(
+                  Concurrent(
+                      Refresh('Hora-Hora'),
+                      Refresh(ficha_producao),
+                      Refresh(DM_TRANÇAGEM),
+                      Refresh(DM_ENGRENAGENS)
+                  ),
+                  Notify("Não consegui atualizar os dados do servidor. O que aparece pode estar desatualizado — confira a rede e toque em Abrir de novo.", NotificationType.Warning, 10000)
+              );
+              With(
+                  {
+                      _agora: Now(),
+                      _tl: varTurnoHHT,
+                      _c: varCelulaHHT
+                  },
+                  With(
+                      {
+                          _t: fx_TurnoNum(_tl),
+                          _d: fx_DataRefHH(_agora, fx_TurnoNum(_tl))
+                      },
+                      UpdateContext(
+                          {
+                              ctxAgoraHHT: _agora,
+                              ctxTurnoCarregadoHHT: _t,
+                              ctxCelulaCarregadaHHT: _c,
+                              ctxDataCarregadaHHT: _d,
+                              ctxAlteradoHHT: false
+                          }
+                      );
+                      ClearCollect(
+                          colHHTurnoHHT,
+                          Filter(
+                              'Hora-Hora',
+                              Data = _d,
+                              Turno = _tl
+                          )
+                      );
+                      ClearCollect(
+                          colOpsTrancHHT,
+                          Filter(
+                              ficha_producao,
+                              processo = "Trançadeira",
+                              status_processo = "Em processo"
+                          )
+                      );
+                      ClearCollect(
+                          colSalvasHHT,
+                          Sort(
+                              Filter(
+                                  colHHTurnoHHT As _s,
+                                  _s.Célula = _c
+                              ),
+                              ID,
+                              SortOrder.Descending
+                          )
+                      );
+                      With(
+                          { _maq: fx_MaquinaEngrenagens(_c) },
+                          ClearCollect(
+                              colMangMaqHHT,
+                              Sort(
+                                  ShowColumns(
+                                      Filter(
+                                          AddColumns(
+                                              ShowColumns(
+                                                  Filter(
+                                                      DM_TRANÇAGEM,
+                                                      !IsBlank(PARTNUMBER) && !IsBlank(_2BRD_CODE)
+                                                  ),
+                                                  PARTNUMBER,
+                                                  _2BRD_CODE
+                                              ),
+                                              Mangueira,
+                                              PARTNUMBER,
+                                              Chave,
+                                              fx_MangCanon(PARTNUMBER),
+                                              MFG,
+                                              fx_VelocidadeComFallback(_maq, _2BRD_CODE, PARTNUMBER) /
+                                                  If(fx_DuasPassagens(_maq, _2BRD_CODE), 2, 1),
+                                              DP,
+                                              fx_DuasPassagens(_maq, _2BRD_CODE)
+                                          ),
+                                          MFG > 0
+                                      ),
+                                      Mangueira,
+                                      Chave,
+                                      MFG,
+                                      DP
+                                  ),
+                                  Mangueira
+                              )
+                          )
+                      );
+                      Collect(
+                          colMangMaqHHT,
+                          {
+                              Mangueira: fx_MotivoAmostra,
+                              Chave: fx_MangCanon(fx_MotivoAmostra),
+                              MFG: 0,
+                              DP: false
+                          }
+                      );
+                      With(
+                          {
+                              _ativa:
+                                  CountRows(
+                                      Filter(
+                                          colSalvasHHT As _a1,
+                                          Coalesce(_a1.'Real. Hora', 0) > 0 || !IsBlank(_a1.Mangueira)
+                                      )
+                                  ) > 0 ||
+                                  CountRows(
+                                      Filter(
+                                          colOpsTrancHHT As _a2,
+                                          (_a2.Trançadeira = _c && IsBlank(_a2.Cimento_Maquina)) || _a2.Cimento_Maquina = _c
+                                      )
+                                  ) > 0
+                          },
+                          ClearCollect(
+                              colLinhasHHT,
+                              ForAll(
+                                  Sort(
+                                      Filter(
+                                          fx_GradeHoraHora,
+                                          Turno = _t
+                                      ),
+                                      Ord
+                                  ) As _g,
+                                  With(
+                                      {
+                                          _r: LookUp(
+                                              colSalvasHHT As _x,
+                                              _x.Hora = _g.Hora
+                                          ),
+                                          _venc: fx_FaixaVencida(
+                                              _g.Fim,
+                                              _g.Turno,
+                                              _agora
+                                          )
+                                      },
+                                      With(
+                                          {
+                                              _mfg: Coalesce(
+                                                  LookUp(
+                                                      colMangMaqHHT As _v,
+                                                      _v.Chave = fx_MangCanon(Text(_r.Mangueira)),
+                                                      _v.MFG
+                                                  ),
+                                                  0
+                                              )
+                                          },
+                                          {
+                                              Ord: _g.Ord,
+                                              IDsp: Coalesce(
+                                                  _r.ID,
+                                                  0
+                                              ),
+                                              Hora: _g.Hora,
+                                              Rotulo: _g.Rotulo,
+                                              Minutos: _g.Minutos,
+                                              Fim: _g.Fim,
+                                              Vencida: _venc,
+                                              Ativa: _ativa,
+                                              Mangueira: Coalesce(
+                                                  Text(_r.Mangueira),
+                                                  ""
+                                              ),
+                                              MFG: _mfg,
+                                              DP: Coalesce(
+                                                  LookUp(
+                                                      colMangMaqHHT As _vd,
+                                                      _vd.Chave = fx_MangCanon(Text(_r.Mangueira)),
+                                                      _vd.DP
+                                                  ),
+                                                  false
+                                              ),
+                                              Fora: !IsBlank(Text(_r.Mangueira)) &&
+                                                  IsBlank(
+                                                      LookUp(
+                                                          colMangMaqHHT As _vf,
+                                                          _vf.Chave = fx_MangCanon(Text(_r.Mangueira))
+                                                      )
+                                                  ),
+                                              RCelula: _c,
+                                              RTurno: _tl,
+                                              RData: _d,
+                                              Meta: If(
+                                                  _mfg > 0,
+                                                  fx_MetaFaixa(
+                                                      _mfg,
+                                                      _g.Minutos
+                                                  ),
+                                                  Coalesce(
+                                                      _r.'Meta Hora',
+                                                      0
+                                                  )
+                                              ),
+                                              Real: Coalesce(
+                                                  _r.'Real. Hora',
+                                                  0
+                                              ),
+                                              TempoParado: Coalesce(
+                                                  _r.'Tempo Parado (min)',
+                                                  0
+                                              ),
+                                              Motivo: Coalesce(
+                                                  Text(_r.Motivo),
+                                                  ""
+                                              ),
+                                              Motivo2: Coalesce(
+                                                  Text(_r.'Motivo 2'),
+                                                  ""
+                                              ),
+                                              Comentario: Coalesce(
+                                                  Text(_r.'Comentário / Ação'),
+                                                  ""
+                                              )
+                                          }
+                                      )
+                                  )
+                              )
+                          )
+                      );
+                      ClearCollect(
+                          colResumoHHT,
+                          ForAll(
+                              fx_CelulasTrancagem As _cc,
+                              With(
+                                  {
+                                      _linhas: Filter(
+                                          colHHTurnoHHT As _h,
+                                          _h.Célula = _cc.Celula
+                                      )
+                                  },
+                                  With(
+                                      {
+                                          _ativaC:
+                                              CountRows(
+                                                  Filter(
+                                                      _linhas As _b1,
+                                                      Coalesce(_b1.'Real. Hora', 0) > 0 || !IsBlank(_b1.Mangueira)
+                                                  )
+                                              ) > 0 ||
+                                              CountRows(
+                                                  Filter(
+                                                      colOpsTrancHHT As _b2,
+                                                      (_b2.Trançadeira = _cc.Celula && IsBlank(_b2.Cimento_Maquina)) || _b2.Cimento_Maquina = _cc.Celula
+                                                  )
+                                              ) > 0
+                                      },
+                                      With(
+                                          {
+                                              _diag: ForAll(
+                                                  Filter(
+                                                      fx_GradeHoraHora,
+                                                      Turno = _t
+                                                  ) As _g2,
+                                                  With(
+                                                      {
+                                                          _r2: First(
+                                                              Sort(
+                                                                  Filter(
+                                                                      _linhas As _h2,
+                                                                      _h2.Hora = _g2.Hora
+                                                                  ),
+                                                                  ID,
+                                                                  SortOrder.Descending
+                                                              )
+                                                          )
+                                                      },
+                                                      {
+                                                          P: fx_PendenciaMaqHH(
+                                                              _ativaC,
+                                                              fx_FaixaVencida(
+                                                                  _g2.Fim,
+                                                                  _t,
+                                                                  _agora
+                                                              ),
+                                                              Coalesce(
+                                                                  Text(_r2.Mangueira),
+                                                                  ""
+                                                              ),
+                                                              Coalesce(
+                                                                  _r2.'Meta Hora',
+                                                                  0
+                                                              ),
+                                                              Coalesce(
+                                                                  _r2.'Real. Hora',
+                                                                  0
+                                                              ),
+                                                              Coalesce(
+                                                                  Text(_r2.Motivo),
+                                                                  ""
+                                                              )
+                                                          )
+                                                      }
+                                                  )
+                                              )
+                                          },
+                                          {
+                                              Celula: _cc.Celula,
+                                              Ativa: _ativaC,
+                                              SemApontar: CountRows(
+                                                  Filter(
+                                                      _diag As _d1,
+                                                      _d1.P = "SEM_APONTAMENTO"
+                                                  )
+                                              ),
+                                              SemMotivo: CountRows(
+                                                  Filter(
+                                                      _diag As _d2,
+                                                      _d2.P = "SEM_MOTIVO"
+                                                  )
+                                              )
+                                          }
+                                      )
+                                  )
+                              )
+                          )
+                      );
+                      Reset(cmb_MotivoSemProdHHT);
+                      ClearCollect(colFalhasHHT, { fRotulo: "", fMsg: "" });
+                      Clear(colFalhasHHT);
+                      If(
+                          CountRows(colSalvasHHT) > CountRows(Distinct(colSalvasHHT, Hora)),
+                          Notify(
+                              "ATENÇÃO: esta máquina tem " &
+                              Text(CountRows(colSalvasHHT) - CountRows(Distinct(colSalvasHHT, Hora))) &
+                              " registro(s) duplicado(s) neste turno. O placar vai mentir até a lista ser limpa — avise o desenvolvimento.",
+                              NotificationType.Error,
+                              20000
+                          )
+                      );
+                      UpdateContext({ctxCarregandoHHT: false})
+                  )
+              )
+            PressedFill: =Color.Transparent
+            Text: =""
+            Width: =0
+            X: =1366
+            Y: =768
+      - cmb_MotivoSemProdHHT:
+          Control: Classic/DropDown@2.3.1
+          Properties:
+            AccessibleLabel: ="Motivo de a máquina não ter produzido no turno"
+            AllowEmptySelection: =true
+            BorderColor: =fx_CorAlerta
+            ChevronBackground: =Color.Transparent
+            ChevronFill: =fx_CorRotulo
+            ChevronHoverBackground: =fx_CorFundo
+            ChevronHoverFill: =fx_CorRotulo
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =fx_AlturaCampo
+            HoverFill: =fx_CorInfoSuave
+            Items: =fx_MotivosParada
+            Items.Value: =Motivo
+            PressedColor: =fx_CorSuperficie
+            PressedFill: =fx_CorInfo
+            SelectionColor: =fx_CorInfo
+            SelectionFill: =fx_CorInfoSuave
+            Size: =fx_FonteCorpo
+            Visible: |-
+              =!IsBlank(ctxCelulaCarregadaHHT) &&
+              CountRows(Filter(colLinhasHHT As _v1, _v1.Ativa)) = 0
+            Width: =230
+            X: =995
+            Y: =644
+      - btn_SemProducaoHHT:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Color: =fx_CorSuperficie
+            DisabledFill: =fx_CorBorda
+            DisplayMode: |-
+              =If(
+                  varProcessando ||
+                  IsBlank(cmb_MotivoSemProdHHT.Selected.Motivo) ||
+                  IsEmpty(
+                      Filter(
+                          colLinhasHHT As _j1,
+                          _j1.Vencida && IsBlank(Trim(_j1.Motivo)) &&
+                          !fx_JanelaTravada(_j1.RData, ctxTurnoCarregadoHHT, _j1.Fim, ctxAgoraHHT)
+                      )
+                  ),
+                  DisplayMode.Disabled,
+                  DisplayMode.Edit
+              )
+            Fill: =fx_CorAlerta
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =fx_AlturaAcaoS
+            HoverFill: =ColorFade(fx_CorAlerta, -20%)
+            OnSelect: |-
+              =Set(varProcessando, true);
+              Clear(colFalhasHHT);
+
+              ClearCollect(
+                  colGravarSemProdHHT,
+                  ForAll(
+                      Filter(
+                          colLinhasHHT As _s1,
+                          _s1.Vencida &&
+                          !fx_JanelaTravada(_s1.RData, ctxTurnoCarregadoHHT, _s1.Fim, Now())
+                      ) As _s2,
+                      {
+                          cIDsp:    _s2.IDsp,
+                          cHora:    _s2.Hora,
+                          cRotulo:  _s2.Rotulo,
+                          cMinutos: _s2.Minutos,
+                          cCelula:  _s2.RCelula,
+                          cTurno:   _s2.RTurno,
+                          cData:    _s2.RData
+                      }
+                  )
+              );
+
+              ForAll(
+                  colGravarSemProdHHT As _s,
+                  With(
+                      {
+                          _base: With(
+                              { _b0: If(_s.cIDsp > 0, LookUp('Hora-Hora', ID = _s.cIDsp)) },
+                              If(
+                                  !IsBlank(_b0) && _b0.Célula = _s.cCelula && _b0.Turno = _s.cTurno && _b0.Hora = _s.cHora,
+                                  _b0,
+                                  Defaults('Hora-Hora')
+                              )
+                          )
+                      },
+                      IfError(
+                          With(
+                              {
+                                  _res: Patch(
+                                      'Hora-Hora',
+                                      If(IsBlank(_base), Defaults('Hora-Hora'), _base),
+                                      {
+                                          Title: Text(_s.cData, "[$-pt-BR]dd/mm/yyyy") & " - " & _s.cTurno & " - " & _s.cCelula,
+                                          Data: _s.cData,
+                                          Turno: _s.cTurno,
+                                          Célula: _s.cCelula,
+                                          Hora: _s.cHora,
+                                          Minutos: _s.cMinutos,
+                                          Mangueira: "",
+                                          'Meta Hora': 0,
+                                          'Real. Hora': 0,
+                                          'Meta Acum': 0,
+                                          'Real. Acum': 0,
+                                          Diferença: 0,
+                                          'Tempo Parado (min)': _s.cMinutos,
+                                          Motivo: cmb_MotivoSemProdHHT.Selected.Motivo,
+                                          'Motivo 2': "",
+                                          'Comentário / Ação': "Máquina sem produção no turno",
+                                          Rendimento: 0,
+                                          Status: "Finalizado"
+                                      }
+                                  )
+                              },
+                              UpdateIf(colLinhasHHT, Hora = _s.cHora, { IDsp: _res.ID })
+                          ),
+                          Collect(
+                              colFalhasHHT,
+                              {
+                                  fRotulo: _s.cRotulo,
+                                  fMsg: FirstError.Message
+                              }
+                          )
+                      )
+                  )
+              );
+
+              Set(varProcessando, false);
+
+              If(
+                  IsEmpty(colFalhasHHT),
+                  With(
+                      {
+                          _k: CountRows(
+                              Filter(
+                                  colLinhasHHT As _s3,
+                                  _s3.Vencida && IsBlank(Trim(_s3.Motivo)) &&
+                                  fx_JanelaTravada(_s3.RData, ctxTurnoCarregadoHHT, _s3.Fim, Now())
+                              )
+                          )
+                      },
+                      Notify(
+                          "Turno registrado sem produção nesta máquina. Motivo lançado nas janelas fechadas que ainda aceitam edição." &
+                          If(_k > 0, "  " & Text(_k) & " janela(s) travada(s) ficaram como estão. Só a lista SharePoint corrige.", ""),
+                          NotificationType.Success,
+                          If(_k > 0, 10000, 6000)
+                      )
+                  ),
+                  Notify(
+                      "⚠ " & Text(CountRows(colFalhasHHT)) & " janela(s) não receberam o motivo: " &
+                      Concat(colFalhasHHT, fRotulo, ", ") & ".  Toque de novo — não duplica.  (" &
+                      First(colFalhasHHT).fMsg & ")",
+                      NotificationType.Error,
+                      20000
+                  )
+              )
+            PressedFill: =ColorFade(fx_CorAlerta, -30%)
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteCorpo
+            Text: |-
+              =If(
+                  !IsEmpty(
+                      Filter(
+                          colLinhasHHT As _j2,
+                          _j2.Vencida && IsBlank(Trim(_j2.Motivo)) &&
+                          !fx_JanelaTravada(_j2.RData, ctxTurnoCarregadoHHT, _j2.Fim, ctxAgoraHHT)
+                      )
+                  ),
+                  "Registrar turno sem produção",
+                  !IsEmpty(
+                      Filter(
+                          colLinhasHHT As _j3,
+                          _j3.Vencida && IsBlank(Trim(_j3.Motivo)) &&
+                          fx_JanelaTravada(_j3.RData, ctxTurnoCarregadoHHT, _j3.Fim, ctxAgoraHHT)
+                      )
+                  ),
+                  "Janelas já travadas",
+                  "Sem produção já registrado"
+              )
+            Visible: |-
+              =!IsBlank(ctxCelulaCarregadaHHT) &&
+              CountRows(Filter(colLinhasHHT As _v3, _v3.Ativa)) = 0
+            Width: =230
+            X: =995
+            Y: =694

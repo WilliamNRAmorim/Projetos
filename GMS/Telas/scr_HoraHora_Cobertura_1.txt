@@ -4,63 +4,23 @@ Screens:
       Fill: =fx_CorFundo
       LoadingSpinnerColor: =fx_CorInfo
       OnVisible: |-
-        =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
-                ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-            )
-        );
-        If(
-            varCompostoPermitida,
-            UpdateContext({
-                ctxAgoraHHC: Now(),
-                ctxAlteradoHHC: false,
-                ctxModalReplicaHHC: false,
-                ctxSobrescreverHHC: false,
-                ctxOrdOrigemHHC: 0,
-                ctxCarregadoHHC: false,
-                ctxFecharHHC: false,
-                ctxTurnoCarregadoHHC: 0,
-                ctxDataCarregadaHHC: fx_DataRefEm(Now())
-            });
-            Set(varProcessando, false);
-            Set(varTurnoHHC, fx_TurnoLabelEm(Now()));
-            Reset(cmb_TurnoHHC);
-            If(
-                IsEmpty(colSpecCob),
-                IfError(
-                    ClearCollect(colSpecCob, DM_EXTRUSAO_COBERTURA),
-                    Notify("Não consegui carregar a velocidade das mangueiras. Sem ela a meta fica em branco — confira a rede e reabra a tela.", NotificationType.Error, 10000)
-                )
-            );
-            Select(btn_CarregarHHC)
-        )
+        =UpdateContext({
+            ctxAgoraHHC: Now(),
+            ctxAlteradoHHC: false,
+            ctxModalReplicaHHC: false,
+            ctxSobrescreverHHC: false,
+            ctxOrdOrigemHHC: 0,
+            ctxCarregadoHHC: false,
+            ctxFecharHHC: false,
+            ctxTurnoCarregadoHHC: 0,
+            ctxDataCarregadaHHC: Today()
+        });
+        Set(varProcessando, false);
+        Set(varTurnoHHC, fx_TurnoLabelEm(Now()));
+        Reset(cmb_TurnoHHC);
+        If(IsEmpty(colSpecCob), ClearCollect(colSpecCob, DM_EXTRUSAO_COBERTURA));
+        Select(btn_CarregarHHC)
     Children:
-      - tmr_Composto_scr_HoraHora_Cobertura_1:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - rct_HeaderHHC:
           Control: Rectangle@2.3.0
           Properties:
@@ -91,7 +51,7 @@ Screens:
           Control: Label@2.5.1
           Properties:
             Color: =fx_CorSuperficie
-            Font: =fx_FonteFamilia
+            Font: =Font.'Segoe UI'
             FontWeight: =FontWeight.Bold
             Height: =56
             Size: =fx_FonteTitulo
@@ -746,8 +706,7 @@ Screens:
                   AccessibleLabel: ="Metros produzidos nesta janela"
                   BorderColor: |-
                     =If(
-                        fx_PendenciaMaqHH(ThisItem.Ativa, ThisItem.Vencida, ThisItem.Mangueira, ThisItem.Meta, ThisItem.Real, ThisItem.Motivo) = "SEM_APONTAMENTO" ||
-                        (ThisItem.Meta > 0 && ThisItem.Real > ThisItem.Meta * (1 + fx_MargemMetragemPct / 100)),
+                        fx_PendenciaMaqHH(ThisItem.Ativa, ThisItem.Vencida, ThisItem.Mangueira, ThisItem.Meta, ThisItem.Real, ThisItem.Motivo) = "SEM_APONTAMENTO",
                         fx_CorAlerta,
                         fx_CorBorda
                     )
@@ -1054,10 +1013,6 @@ Screens:
                   ctxAlteradoHHC,
                   "⚠ Alterações ainda NÃO gravadas. Nada vai para o SharePoint até você tocar em Salvar ou Fechar turno.",
 
-                  CountRows(Filter(colLinhasHHC As _q0, _q0.Meta > 0 && _q0.Real > _q0.Meta * (1 + fx_MargemMetragemPct / 100))) > 0,
-                  "⚠ " & Text(CountRows(Filter(colLinhasHHC As _q9, _q9.Meta > 0 && _q9.Real > _q9.Meta * (1 + fx_MargemMetragemPct / 100)))) &
-                  " janela(s) com Real acima da meta em mais de " & Text(fx_MargemMetragemPct) & "% (borda laranja). Confira se não foi digitação; se estiver certo, pode salvar.",
-
                   CountRows(Filter(colLinhasHHC As _q1, _q1.Ativa)) = 0 && ctxCarregadoHHC,
                   "Sem sinal de produção na Cobertura neste turno — nada está sendo cobrado. Se a extrusora ficou parada, registre o motivo ao lado; se ela rodou, lance a primeira janela.",
 
@@ -1093,7 +1048,7 @@ Screens:
             Font: =fx_FonteFamilia
             Height: =24
             Size: =fx_FonteApoio
-            Text: ="Versão 0.2.0"
+            Text: ="Versão 0.1.0"
             Width: =140
             X: =1226
             Y: =728
@@ -1269,7 +1224,7 @@ Screens:
                                           'Motivo 2': _u.cMotivo2,
                                           'Comentário / Ação': _u.cComentario,
                                           Rendimento: fx_RendimentoHH(_u.cMeta, _u.cReal),
-                                          Status: If(ctxFecharHHC || Text(_base.Status) = "Finalizado", "Finalizado", "Rascunho")
+                                          Status: If(ctxFecharHHC, "Finalizado", "Rascunho")
                                       }
                                   )
                               },
@@ -1838,13 +1793,8 @@ Screens:
             Height: =0
             HoverFill: =Color.Transparent
             OnSelect: |-
-              =IfError(
-                  Concurrent(
-                      Refresh('Hora-Hora'),
-                      Refresh(ficha_producao)
-                  ),
-                  Notify("Não consegui atualizar os dados do servidor. O que aparece pode estar desatualizado — confira a rede e toque em Abrir de novo.", NotificationType.Warning, 10000)
-              );
+              =Refresh('Hora-Hora');
+              Refresh(ficha_producao);
               With(
                   {
                       _agora: Now(),

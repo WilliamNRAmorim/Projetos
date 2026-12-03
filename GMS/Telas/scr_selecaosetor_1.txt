@@ -4,43 +4,9 @@ Screens:
       Fill: =fx_CorFundo
       LoadingSpinnerColor: =fx_CorInfo
       OnVisible: |-
-        =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
-                ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-            )
-        );
-        If(
-            varCompostoPermitida,
-            UpdateContext({ctxAgora: Now()});
-            Select(btn_RecarregarMenu_1)
-        )
+        =UpdateContext({ctxAgora: Now()});
+        Select(btn_RecarregarMenu_1)
     Children:
-      - tmr_Composto_scr_selecaosetor_1:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - btn_RecarregarMenu_1:
           Control: Classic/Button@2.2.0
           Properties:
@@ -150,9 +116,6 @@ Screens:
                               OP:         Coalesce(_f.OP, 0),
                               Mangueira:  Coalesce(Text(_f.Mangueira), ""),
                               Produzindo: !IsBlank(_f.ID),
-                              Ativas: CountRows(
-                                  Filter(colAtivasMenu As _a2, _a2.processo = _e.Processo)
-                              ),
                               Fila: CountRows(
                                   Filter(colAguardMenu As _g, _g.processo = _e.Processo)
                               )
@@ -535,11 +498,7 @@ Screens:
                                     "—"
                                 )
                             ),
-                            If(
-                                _e.Ativas > 1, Text(_e.Ativas, "[$-en-US]0") & " OPs em processo",
-                                _e.Produzindo, "OP " & Text(_e.OP, "[$-en-US]0"),
-                                "—"
-                            )
+                            If(_e.Produzindo, "OP " & Text(_e.OP, "[$-en-US]0"), "—")
                         )
                     )
                   Visible: =!ThisItem.Multi
@@ -611,11 +570,7 @@ Screens:
                                 If(_x.Cheios = 1, " cheio · ", " cheios · ") &
                                 Text(_x.Metros, "[$-pt-BR]#.##0") & " m"
                             ),
-                            If(
-                                _e.Ativas > 1, "Toque para ver as OPs",
-                                _e.Produzindo, fx_Ou(_e.Mangueira),
-                                ""
-                            )
+                            If(_e.Produzindo, fx_Ou(_e.Mangueira), "")
                         )
                     )
                   Visible: =!ThisItem.Multi
@@ -1111,7 +1066,7 @@ Screens:
                   HoverFill: =fx_CorHoverSutil
                   OnSelect: |-
                     =Set(varTrancAtiva, ThisItem.Posto);
-                    Navigate(scr_Trancagem_3)
+                    Navigate(scr_Trancagem_4)
                   PressedFill: =fx_CorHoverForte
                   RadiusBottomLeft: =fx_RaioS
                   RadiusBottomRight: =fx_RaioS

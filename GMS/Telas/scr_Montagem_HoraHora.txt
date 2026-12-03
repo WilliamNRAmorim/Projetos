@@ -4,93 +4,55 @@ Screens:
       Fill: =fx_CorFundo
       LoadingSpinnerColor: =fx_CorInfo
       OnVisible: |-
-        =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
-                ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
+        =Set(varAgora, Now());
+        Set(varDataTela, fx_DataRefEm(varAgora));
+        Set(varTurnoTela, fx_TurnoLabelEm(varAgora));
+        Set(varCelulaMontagem,
+            Coalesce(varCelulaMontagem, LookUp(MapeamentoSetor, EmailComputador = User().Email).Celula)
+        );
+        Set(varProcM, false);
+        Set(varPNAtivo, Blank());
+        Set(varPopupFinalizar_M, false);
+        UpdateContext({ctxPopExcesso: false});
+        Concurrent(
+            Refresh(Producao_Montagem),
+            Refresh(Paradas_Montagem)
+        );
+        ClearCollect(colOPsAbertas, Table({Value: "— Sem OP —"}));
+        Collect(colOPsAbertas,
+            ForAll(
+                Filter(Producao_Montagem,
+                    Celula = varCelulaMontagem && Status = "EmAndamento"
+                ) As r,
+                {Value: r.PN & " (OT " & Text(r.OT, "[$-en-US]0") & ")"}
             )
         );
-        If(
-            varCompostoPermitida,
-            Set(varAgora, Now());
-            Set(varDataTela, fx_DataRefEm(varAgora));
-            Set(varTurnoTela, fx_TurnoLabelEm(varAgora));
-            Set(varCelulaMontagem,
-                Coalesce(varCelulaMontagem, LookUp(MapeamentoSetor, EmailComputador = User().Email).Celula)
-            );
-            Set(varProcM, false);
-            Set(varPNAtivo, Blank());
-            Set(varPopupFinalizar_M, false);
-            UpdateContext({ctxPopExcesso: false});
-            Set(varFalhaM, false);
-            IfError(
-                Concurrent(
-                    Refresh(Producao_Montagem),
-                    Refresh(Paradas_Montagem)
-                ),
-                Set(varFalhaM, true)
-            );
-            ClearCollect(colOPsAbertas, Table({Value: "— Sem OP —"}));
-            Collect(colOPsAbertas,
-                ForAll(
-                    Filter(Producao_Montagem,
-                        Celula = varCelulaMontagem && Status = "EmAndamento"
-                    ) As r,
-                    {Value: r.PN & " (OT " & Text(r.OT, "[$-en-US]0") & ")"}
-                )
-            );
-            ClearCollect(colParadasM,
-                Filter(Paradas_Montagem,
-                    Celula = varCelulaMontagem &&
-                    Data >= DateAdd(varDataTela, -2, TimeUnit.Days)
-                )
-            );
-            ClearCollect(colDescM,
-                ForAll(
-                    Distinct(
+        ClearCollect(colParadasM,
+            Filter(Paradas_Montagem,
+                Celula = varCelulaMontagem &&
+                Data >= DateAdd(varDataTela, -2, TimeUnit.Days)
+            )
+        );
+        ClearCollect(colDescM,
+            ForAll(
+                Distinct(
+                    Filter(colParadasM,
+                        Motivo <> "TE - Tempo Excedido" && !IsBlank(OPVinculada)
+                    ),
+                    OPVinculada
+                ) As d,
+                {
+                    Chave: d.Value,
+                    MinDesc: Sum(
                         Filter(colParadasM,
-                            Motivo <> fx_MotivoTempoExcedido && !IsBlank(OPVinculada)
+                            OPVinculada = d.Value && Motivo <> "TE - Tempo Excedido"
                         ),
-                        OPVinculada
-                    ) As d,
-                    {
-                        Chave: d.Value,
-                        MinDesc: Sum(
-                            Filter(colParadasM,
-                                OPVinculada = d.Value && Motivo <> fx_MotivoTempoExcedido
-                            ),
-                            TempoParadoMin
-                        )
-                    }
-                )
+                        TempoParadoMin
+                    )
+                }
             )
         )
     Children:
-      - tmr_Composto_scr_Montagem_HoraHora:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - tmr_RelogioMont:
           Control: Timer@2.1.0
           Properties:
@@ -99,12 +61,8 @@ Screens:
             Font: =fx_FonteFamilia
             OnTimerEnd: |-
               =Set(varAgora, Now());
-              Set(varFalhaM, false);
-              IfError(
-                  Refresh(Producao_Montagem);
-                  Refresh(Paradas_Montagem),
-                  Set(varFalhaM, true)
-              );
+              Refresh(Producao_Montagem);
+              Refresh(Paradas_Montagem);
               ClearCollect(colParadasM,
                   Filter(Paradas_Montagem,
                       Celula = varCelulaMontagem &&
@@ -115,7 +73,7 @@ Screens:
                   ForAll(
                       Distinct(
                           Filter(colParadasM,
-                              Motivo <> fx_MotivoTempoExcedido && !IsBlank(OPVinculada)
+                              Motivo <> "TE - Tempo Excedido" && !IsBlank(OPVinculada)
                           ),
                           OPVinculada
                       ) As d,
@@ -123,7 +81,7 @@ Screens:
                           Chave: d.Value,
                           MinDesc: Sum(
                               Filter(colParadasM,
-                                  OPVinculada = d.Value && Motivo <> fx_MotivoTempoExcedido
+                                  OPVinculada = d.Value && Motivo <> "TE - Tempo Excedido"
                               ),
                               TempoParadoMin
                           )
@@ -157,7 +115,7 @@ Screens:
           Properties:
             Align: =Align.Center
             Color: =fx_CorTexto
-            Font: =fx_FonteFamilia
+            Font: =Font.'Segoe UI'
             FontWeight: =FontWeight.Bold
             Height: =59
             Size: =fx_FonteTitulo
@@ -177,10 +135,34 @@ Screens:
             PaddingRight: =0
             PaddingTop: =0
             Size: =fx_FonteCorpo
-            Text: =If(varFalhaM, "⚠ sem conexão  •  ", "") & varTurnoTela & "  •  " & Text(varDataTela, "dd/mm/yyyy")
+            Text: =varTurnoTela & "  •  " & Text(varDataTela, "dd/mm/yyyy")
             Width: =260
             X: =1105
             Y: =4
+      - btn_PainelTVSelM_1:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =fx_CorBorda
+            BorderThickness: =1
+            Color: =fx_CorInfo
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =44
+            HoverFill: =fx_CorInfoSuave
+            OnSelect: |-
+              =Navigate(scr_PainelMontagem_1, ScreenTransition.None, {ctxVeioAUW: true})
+            PressedFill: =fx_CorInfoSuave
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteCorpo
+            Text: ="Painel de Montagem"
+            Visible: =Upper(Trim(varCelulaMontagem)) = "AUW"
+            Width: =150
+            X: =938
+            Y: =12
+
       - ico_refresh_m_1:
           Control: Classic/Icon@2.5.0
           Properties:
@@ -189,12 +171,8 @@ Screens:
             Icon: =Icon.Reload
             OnSelect: |-
               =Set(varAgora, Now());
-              Set(varFalhaM, false);
-              IfError(
-                  Refresh(Producao_Montagem);
-                  Refresh(Paradas_Montagem),
-                  Set(varFalhaM, true)
-              );
+              Refresh(Producao_Montagem);
+              Refresh(Paradas_Montagem);
               ClearCollect(colParadasM,
                   Filter(Paradas_Montagem,
                       Celula = varCelulaMontagem &&
@@ -205,7 +183,7 @@ Screens:
                   ForAll(
                       Distinct(
                           Filter(colParadasM,
-                              Motivo <> fx_MotivoTempoExcedido && !IsBlank(OPVinculada)
+                              Motivo <> "TE - Tempo Excedido" && !IsBlank(OPVinculada)
                           ),
                           OPVinculada
                       ) As d,
@@ -213,7 +191,7 @@ Screens:
                           Chave: d.Value,
                           MinDesc: Sum(
                               Filter(colParadasM,
-                                  OPVinculada = d.Value && Motivo <> fx_MotivoTempoExcedido
+                                  OPVinculada = d.Value && Motivo <> "TE - Tempo Excedido"
                               ),
                               TempoParadoMin
                           )
@@ -514,7 +492,7 @@ Screens:
               =If(
                   !IsBlank(txt_prod_pn_m_1.Text) &&
                   !IsBlank(txt_prod_ot_m_1.Text) &&
-                  fx_EhNum(txt_prod_qtd_m_1.Text) && fx_Num(txt_prod_qtd_m_1.Text) > 0 &&
+                  Coalesce(Value(txt_prod_qtd_m_1.Text), 0) > 0 &&
                   !IsBlank(txt_prod_cracha_m.Text) &&
                   !varProcM,
                   DisplayMode.Edit,
@@ -545,11 +523,11 @@ Screens:
                               PN: Upper(Trim(txt_prod_pn_m_1.Text)),
                               Cracha: Trim(txt_prod_cracha_m.Text),
                               OT: Value(txt_prod_ot_m_1.Text),
-                              QtdOT: fx_Num(txt_prod_qtd_m_1.Text),
+                              QtdOT: Value(txt_prod_qtd_m_1.Text),
                               InicioEm: _agora,
                               QtdProduzida: 0,
                               MetaHora: With(
-                                  {_t: fx_TempoMinPc(txt_prod_pn_m_1.Text, varCelulaMontagem)},
+                                  {_t: LookUp(Tempos, Material = Upper(Trim(txt_prod_pn_m_1.Text))).TempoMinPc},
                                   If(Coalesce(_t, 0) <= 0, 0, Round(60 / _t, 4))
                               ),
                               Status: "EmAndamento"
@@ -802,11 +780,25 @@ Screens:
                     =With(
                         {
                             _real: If(ThisItem.Status = "EmAndamento",
-                                fx_RealMontagemMin(ThisItem.InicioEm, Coalesce(Sum(Filter(colParadasM, OPVinculada = ThisItem.PN & " (OT " & Text(ThisItem.OT, "[$-en-US]0") & ")" && Motivo <> fx_MotivoTempoExcedido && RegistradoEm >= ThisItem.InicioEm), TempoParadoMin), 0), varAgora),
+                                Max(
+                                    DateDiff(ThisItem.InicioEm, varAgora, TimeUnit.Minutes) -
+                                    Coalesce(
+                                        Sum(
+                                            Filter(colParadasM,
+                                                OPVinculada = ThisItem.PN & " (OT " & Text(ThisItem.OT, "[$-en-US]0") & ")" &&
+                                                Motivo <> "TE - Tempo Excedido" &&
+                                                RegistradoEm >= ThisItem.InicioEm
+                                            ),
+                                            TempoParadoMin
+                                        ),
+                                        0
+                                    ),
+                                    0
+                                ),
                                 Coalesce(ThisItem.DuracaoRealMin, ThisItem.DuracaoMin)),
                             _meta: With(
-                                {_t: If(Coalesce(ThisItem.MetaHora, 0) > 0, 60 / ThisItem.MetaHora, fx_TempoMinPc(ThisItem.PN, varCelulaMontagem))},
-                                If(Coalesce(_t, 0) <= 0, -1, Round(ThisItem.QtdOT * _t, 6))
+                                {_t: LookUp(Tempos, Material = Upper(Trim(ThisItem.PN))).TempoMinPc},
+                                If(Coalesce(_t, 0) <= 0, -1, ThisItem.QtdOT * _t)
                             )
                         },
                         If(_meta > 0 && _real > _meta,
@@ -826,7 +818,7 @@ Screens:
                                     Sum(
                                         Filter(colParadasM,
                                             OPVinculada = ThisItem.PN & " (OT " & Text(ThisItem.OT, "[$-en-US]0") & ")" &&
-                                            Motivo <> fx_MotivoTempoExcedido &&
+                                            Motivo <> "TE - Tempo Excedido" &&
                                             RegistradoEm >= ThisItem.InicioEm
                                         ),
                                         TempoParadoMin
@@ -838,7 +830,7 @@ Screens:
                         With(
                             {
                                 _real: If(ThisItem.Status = "EmAndamento",
-                                    fx_RealMontagemMin(ThisItem.InicioEm, _desc, varAgora),
+                                    Max(DateDiff(ThisItem.InicioEm, varAgora, TimeUnit.Minutes) - _desc, 0),
                                     Coalesce(ThisItem.DuracaoRealMin, ThisItem.DuracaoMin))
                             },
                             Text(_real, "0") & " min" & If(_desc > 0, "*", "")
@@ -855,7 +847,7 @@ Screens:
                                     Sum(
                                         Filter(colParadasM,
                                             OPVinculada = ThisItem.PN & " (OT " & Text(ThisItem.OT, "[$-en-US]0") & ")" &&
-                                            Motivo <> fx_MotivoTempoExcedido &&
+                                            Motivo <> "TE - Tempo Excedido" &&
                                             RegistradoEm >= ThisItem.InicioEm
                                         ),
                                         TempoParadoMin
@@ -866,7 +858,7 @@ Screens:
                         },
                         If(_desc <= 0,
                             "Tempo real: " & Text(_bruto, "0") & " min",
-                            "Bruto " & Text(_bruto, "0") & " min − " & Text(_desc, "0") &
+                            "Bruto " & Text(_bruto, "0") & " min - " & Text(_desc, "0") &
                             " min de paradas vinculadas = " & Text(Max(_bruto - _desc, 0), "0") & " min"
                         )
                     )
@@ -880,11 +872,25 @@ Screens:
                     =With(
                         {
                             _real: If(ThisItem.Status = "EmAndamento",
-                                fx_RealMontagemMin(ThisItem.InicioEm, Coalesce(Sum(Filter(colParadasM, OPVinculada = ThisItem.PN & " (OT " & Text(ThisItem.OT, "[$-en-US]0") & ")" && Motivo <> fx_MotivoTempoExcedido && RegistradoEm >= ThisItem.InicioEm), TempoParadoMin), 0), varAgora),
+                                Max(
+                                    DateDiff(ThisItem.InicioEm, varAgora, TimeUnit.Minutes) -
+                                    Coalesce(
+                                        Sum(
+                                            Filter(colParadasM,
+                                                OPVinculada = ThisItem.PN & " (OT " & Text(ThisItem.OT, "[$-en-US]0") & ")" &&
+                                                Motivo <> "TE - Tempo Excedido" &&
+                                                RegistradoEm >= ThisItem.InicioEm
+                                            ),
+                                            TempoParadoMin
+                                        ),
+                                        0
+                                    ),
+                                    0
+                                ),
                                 Coalesce(ThisItem.DuracaoRealMin, ThisItem.DuracaoMin)),
                             _meta: With(
-                                {_t: If(Coalesce(ThisItem.MetaHora, 0) > 0, 60 / ThisItem.MetaHora, fx_TempoMinPc(ThisItem.PN, varCelulaMontagem))},
-                                If(Coalesce(_t, 0) <= 0, -1, Round(ThisItem.QtdOT * _t, 6))
+                                {_t: LookUp(Tempos, Material = Upper(Trim(ThisItem.PN))).TempoMinPc},
+                                If(Coalesce(_t, 0) <= 0, -1, ThisItem.QtdOT * _t)
                             )
                         },
                         If(_meta > 0 && _real > _meta,
@@ -897,11 +903,11 @@ Screens:
                   Size: =fx_FonteCorpo
                   Text: |-
                     =With(
-                        {_t: If(Coalesce(ThisItem.MetaHora, 0) > 0, 60 / ThisItem.MetaHora, fx_TempoMinPc(ThisItem.PN, varCelulaMontagem))},
+                        {_t: LookUp(Tempos, Material = Upper(Trim(ThisItem.PN))).TempoMinPc},
                         If(
                             Coalesce(_t, 0) <= 0,
                             "—",
-                            Text(RoundDown(Round(ThisItem.QtdOT * _t, 6), 0), "0") & " min"
+                            Text(RoundDown(ThisItem.QtdOT * _t, 0), "0") & " min"
                         )
                     )
                   Width: =64
@@ -927,34 +933,15 @@ Screens:
                             Data >= DateAdd(varDataTela, -2, TimeUnit.Days)
                         )
                     );
-                    ClearCollect(colDescM,
-                        ForAll(
-                            Distinct(
-                                Filter(colParadasM,
-                                    Motivo <> fx_MotivoTempoExcedido && !IsBlank(OPVinculada)
-                                ),
-                                OPVinculada
-                            ) As d,
-                            {
-                                Chave: d.Value,
-                                MinDesc: Sum(
-                                    Filter(colParadasM,
-                                        OPVinculada = d.Value && Motivo <> fx_MotivoTempoExcedido
-                                    ),
-                                    TempoParadoMin
-                                )
-                            }
-                        )
-                    );
                     With(
                         {
-                            _t: Coalesce(If(Coalesce(ThisItem.MetaHora, 0) > 0, 60 / ThisItem.MetaHora, fx_TempoMinPc(ThisItem.PN, varCelulaMontagem)), 0),
+                            _t: Coalesce(LookUp(Tempos, Material = Upper(Trim(ThisItem.PN))).TempoMinPc, 0),
                             _bruto: RoundDown(DateDiff(ThisItem.InicioEm, Now(), TimeUnit.Minutes), 0),
                             _desc: Coalesce(
                                 Sum(
                                     Filter(colParadasM,
                                         OPVinculada = ThisItem.PN & " (OT " & Text(ThisItem.OT, "[$-en-US]0") & ")" &&
-                                        Motivo <> fx_MotivoTempoExcedido &&
+                                        Motivo <> "TE - Tempo Excedido" &&
                                         RegistradoEm >= ThisItem.InicioEm
                                     ),
                                     TempoParadoMin
@@ -965,10 +952,10 @@ Screens:
                         Set(varBrutoPop, _bruto);
                         Set(varDescontoPop, _desc);
                         Set(varDuracaoPop, Max(_bruto - _desc, 0));
-                        Set(varMetaPop, If(_t <= 0, -1, RoundDown(Round(ThisItem.QtdOT * _t, 6), 0)));
+                        Set(varMetaPop, If(_t <= 0, -1, RoundDown(ThisItem.QtdOT * _t, 0)));
                         UpdateContext({
                             ctxPopExcesso: _t > 0 &&
-                                Max(_bruto - _desc, 0) > RoundDown(Round(ThisItem.QtdOT * _t, 6), 0)
+                                Max(_bruto - _desc, 0) > RoundDown(ThisItem.QtdOT * _t, 0)
                         })
                     );
                     Reset(txt_pop_qtd_m_1);
@@ -1055,7 +1042,7 @@ Screens:
                  "FI - Falta de Embalagem / Termoencolhível",
                  "TU - Troca de Turno",
                  "RF - Refeição",
-                 fx_MotivoTempoExcedido
+                 "TE - Tempo Excedido"
               ]
             Size: =0
             Width: =603
@@ -1105,7 +1092,7 @@ Screens:
                   cmb_par_op_m_1.Selected.Value = "— Sem OP —" ||
                   IsBlank(Trim(cmb_par_motivo_m_1.Selected.Value)),
                   "",
-                  cmb_par_motivo_m_1.Selected.Value = fx_MotivoTempoExcedido,
+                  cmb_par_motivo_m_1.Selected.Value = "TE - Tempo Excedido",
                   "Tempo excedido NÃO desconta do tempo real da OP.",
                   "Estes minutos serão descontados do tempo real da OP."
               )
@@ -1192,7 +1179,7 @@ Screens:
             DisplayMode: |-
               =If(
                   !IsBlank(Trim(cmb_par_motivo_m_1.Selected.Value)) &&
-                  fx_EhNum(txt_par_tempo_m_1.Text) && fx_Num(txt_par_tempo_m_1.Text) > 0 &&
+                  Coalesce(Value(txt_par_tempo_m_1.Text), 0) > 0 &&
                   !varProcM,
                   DisplayMode.Edit,
                   DisplayMode.Disabled
@@ -1214,7 +1201,7 @@ Screens:
                           Celula: varCelulaMontagem,
                           RegistradoEm: _agora,
                           Motivo: cmb_par_motivo_m_1.Selected.Value,
-                          TempoParadoMin: fx_Num(txt_par_tempo_m_1.Text),
+                          TempoParadoMin: Value(txt_par_tempo_m_1.Text),
                           Observacao: txt_par_obs_m_1.Text,
                           OPVinculada: If(
                               IsBlank(cmb_par_op_m_1.Selected.Value) || cmb_par_op_m_1.Selected.Value = "— Sem OP —",
@@ -1243,7 +1230,7 @@ Screens:
                       ForAll(
                           Distinct(
                               Filter(colParadasM,
-                                  Motivo <> fx_MotivoTempoExcedido && !IsBlank(OPVinculada)
+                                  Motivo <> "TE - Tempo Excedido" && !IsBlank(OPVinculada)
                               ),
                               OPVinculada
                           ) As d,
@@ -1251,7 +1238,7 @@ Screens:
                               Chave: d.Value,
                               MinDesc: Sum(
                                   Filter(colParadasM,
-                                      OPVinculada = d.Value && Motivo <> fx_MotivoTempoExcedido
+                                      OPVinculada = d.Value && Motivo <> "TE - Tempo Excedido"
                                   ),
                                   TempoParadoMin
                               )
@@ -1402,7 +1389,7 @@ Screens:
                 Properties:
                   Color: |-
                     =If(
-                        !IsBlank(ThisItem.OPVinculada) && ThisItem.Motivo <> fx_MotivoTempoExcedido,
+                        !IsBlank(ThisItem.OPVinculada) && ThisItem.Motivo <> "TE - Tempo Excedido",
                         ColorFade(fx_CorInfo, -35%),
                         fx_CorTexto
                     )
@@ -1412,13 +1399,13 @@ Screens:
                   Size: =fx_FonteCorpo
                   Text: |-
                     =If(
-                        !IsBlank(ThisItem.OPVinculada) && ThisItem.Motivo <> fx_MotivoTempoExcedido,
+                        !IsBlank(ThisItem.OPVinculada) && ThisItem.Motivo <> "TE - Tempo Excedido",
                         "− " & ThisItem.TempoParadoMin & " min",
                         ThisItem.TempoParadoMin & " min"
                     )
                   Tooltip: |-
                     =If(
-                        !IsBlank(ThisItem.OPVinculada) && ThisItem.Motivo <> fx_MotivoTempoExcedido,
+                        !IsBlank(ThisItem.OPVinculada) && ThisItem.Motivo <> "TE - Tempo Excedido",
                         "Descontado do tempo real da OP " & ThisItem.OPVinculada,
                         ""
                     )
@@ -1516,7 +1503,7 @@ Screens:
                   ForAll(
                       Distinct(
                           Filter(colParadasM,
-                              Motivo <> fx_MotivoTempoExcedido && !IsBlank(OPVinculada)
+                              Motivo <> "TE - Tempo Excedido" && !IsBlank(OPVinculada)
                           ),
                           OPVinculada
                       ) As d,
@@ -1524,7 +1511,7 @@ Screens:
                           Chave: d.Value,
                           MinDesc: Sum(
                               Filter(colParadasM,
-                                  OPVinculada = d.Value && Motivo <> fx_MotivoTempoExcedido
+                                  OPVinculada = d.Value && Motivo <> "TE - Tempo Excedido"
                               ),
                               TempoParadoMin
                           )
@@ -1738,7 +1725,7 @@ Screens:
             DisabledFill: =fx_CorBorda
             DisplayMode: |-
               =If(
-                  !(fx_EhNum(txt_pop_qtd_m_1.Text) && fx_Num(txt_pop_qtd_m_1.Text) > 0) ||
+                  Coalesce(Value(txt_pop_qtd_m_1.Text), 0) <= 0 ||
                   (ctxPopExcesso && IsBlank(Trim(txt_pop_obs_m_1.Text))) ||
                   varProcM,
                   DisplayMode.Disabled,
@@ -1751,15 +1738,6 @@ Screens:
             HoverFill: =ColorFade(Self.Fill, -20%)
             OnSelect: |-
               =Set(varProcM, true);
-              If(
-                  LookUp(Producao_Montagem, ID = varPNAtivo.ID).Status <> "EmAndamento",
-                  Notify("Esta OT já foi finalizada (outro tablet ou outra aba). Toque em atualizar.", NotificationType.Warning, 6000);
-                  Reset(txt_pop_qtd_m_1);
-                  Reset(txt_pop_obs_m_1);
-                  Set(varPopupFinalizar_M, false);
-                  Set(varPNAtivo, Blank());
-                  UpdateContext({ctxPopExcesso: false});
-                  Set(varProcM, false),
               Set(varFimM, Now());
               Set(varDuracaoFim, RoundDown(DateDiff(varPNAtivo.InicioEm, varFimM, TimeUnit.Minutes), 0));
               Set(varDescontoFim,
@@ -1767,7 +1745,7 @@ Screens:
                       Sum(
                           Filter(colParadasM,
                               OPVinculada = varPNAtivo.PN & " (OT " & Text(varPNAtivo.OT, "[$-en-US]0") & ")" &&
-                              Motivo <> fx_MotivoTempoExcedido &&
+                              Motivo <> "TE - Tempo Excedido" &&
                               RegistradoEm >= varPNAtivo.InicioEm &&
                               RegistradoEm <= varFimM
                           ),
@@ -1779,15 +1757,15 @@ Screens:
               Set(varLiquidoFim, Max(varDuracaoFim - varDescontoFim, 0));
               Set(varMetaFim,
                   With(
-                      {_t: If(Coalesce(varPNAtivo.MetaHora, 0) > 0, 60 / varPNAtivo.MetaHora, fx_TempoMinPc(varPNAtivo.PN, varCelulaMontagem))},
-                      If(Coalesce(_t, 0) <= 0, 0, RoundDown(Round(varPNAtivo.QtdOT * _t, 6), 0))
+                      {_t: LookUp(Tempos, Material = Upper(Trim(varPNAtivo.PN))).TempoMinPc},
+                      If(Coalesce(_t, 0) <= 0, 0, RoundDown(varPNAtivo.QtdOT * _t, 0))
                   )
               );
               Set(varObsFim, Trim(txt_pop_obs_m_1.Text));
               Patch(Producao_Montagem, varPNAtivo,
                   {
                       FimEm: varFimM,
-                      QtdProduzida: fx_Num(txt_pop_qtd_m_1.Text),
+                      QtdProduzida: Value(txt_pop_qtd_m_1.Text),
                       DuracaoMin: varDuracaoFim,
                       DuracaoSeg: DateDiff(varPNAtivo.InicioEm, varFimM, TimeUnit.Seconds),
                       DescontoMin: varDescontoFim,
@@ -1806,7 +1784,7 @@ Screens:
                               Turno: varTurnoTela,
                               Celula: varCelulaMontagem,
                               RegistradoEm: Now(),
-                              Motivo: fx_MotivoTempoExcedido,
+                              Motivo: "TE - Tempo Excedido",
                               TempoParadoMin: Max(varLiquidoFim - varMetaFim, 0),
                               Observacao: varObsFim,
                               OPVinculada: varPNAtivo.PN & " (OT " & Text(varPNAtivo.OT, "[$-en-US]0") & ")"
@@ -1845,7 +1823,7 @@ Screens:
                       ForAll(
                           Distinct(
                               Filter(colParadasM,
-                                  Motivo <> fx_MotivoTempoExcedido && !IsBlank(OPVinculada)
+                                  Motivo <> "TE - Tempo Excedido" && !IsBlank(OPVinculada)
                               ),
                               OPVinculada
                           ) As d,
@@ -1853,7 +1831,7 @@ Screens:
                               Chave: d.Value,
                               MinDesc: Sum(
                                   Filter(colParadasM,
-                                      OPVinculada = d.Value && Motivo <> fx_MotivoTempoExcedido
+                                      OPVinculada = d.Value && Motivo <> "TE - Tempo Excedido"
                                   ),
                                   TempoParadoMin
                               )
@@ -1862,7 +1840,6 @@ Screens:
                   );
                   Set(varProcM, false);
                   Notify("Produção finalizada!", NotificationType.Success, 2500)
-              )
               )
             PressedFill: =ColorFade(Self.Fill, -30%)
             RadiusBottomLeft: =fx_Raio
@@ -1883,32 +1860,13 @@ Screens:
             Visible: =varProcM
             Width: =1366
       - spr_proc_m_1:
-          Control: Spinner@1.4.6
+          Control: ModernSpinner@1.1.0
           Properties:
+            FontWeight: =""
             Height: =768
-            SpinnerSize: ='Spinner.SpinnerSize'.Huge
+            PaddingBottom: =362
+            PaddingLeft: =362
+            PaddingRight: =362
+            PaddingTop: =362
             Visible: =varProcM
             Width: =1366
-      - btn_PainelTVSelM_1:
-          Control: Classic/Button@2.2.0
-          Properties:
-            BorderColor: =fx_CorBorda
-            BorderThickness: =1
-            Color: =fx_CorInfo
-            Fill: =fx_CorSuperficie
-            Font: =fx_FonteFamilia
-            Height: =44
-            HoverFill: =fx_CorInfoSuave
-            OnSelect: |-
-              =Navigate(scr_PainelMontagem_1, ScreenTransition.None, {ctxVeioAUW: true})
-            PressedFill: =fx_CorInfoSuave
-            RadiusBottomLeft: =fx_RaioS
-            RadiusBottomRight: =fx_RaioS
-            RadiusTopLeft: =fx_RaioS
-            RadiusTopRight: =fx_RaioS
-            Size: =fx_FonteCorpo
-            Text: ="Painel de Montagem"
-            Visible: =Upper(Trim(varCelulaMontagem)) = "AUW"
-            Width: =150
-            X: =938
-            Y: =12

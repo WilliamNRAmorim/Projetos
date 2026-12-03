@@ -4,47 +4,13 @@ Screens:
       Fill: =RGBA(255, 255, 255, 1)
       OnVisible: |-
         =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
-                ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-            )
-        );
-        If(
-            varCompostoPermitida,
-            If(
-                varPackingManual,
-                Reset(inp_OPManualImp);
-                Reset(inp_PNManualImp);
-                Reset(cmb_OperadorManualImp);
-                Reset(cmb_MotivoManualImp)
-            )
+            varPackingManual,
+            Reset(inp_OPManualImp);
+            Reset(inp_PNManualImp);
+            Reset(cmb_OperadorManualImp);
+            Reset(cmb_MotivoManualImp)
         )
     Children:
-      - tmr_Composto_TelaImpressao:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - rct_fundo_impressao_1:
           Control: Rectangle@2.3.0
           Properties:
@@ -55,6 +21,22 @@ Screens:
             Width: =1350
             X: =8
             Y: =8
+      - lbl_tarja_manual_1:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            BorderColor: =RGBA(192, 57, 43, 1)
+            BorderThickness: =3
+            Color: =RGBA(192, 57, 43, 1)
+            Font: =Font.'Open Sans'
+            FontWeight: =FontWeight.Bold
+            Height: =76
+            Size: =fx_FonteTitulo
+            Text: =If(IsBlank(varManualFicha.ID), "PACKING MANUAL — SEM OP NO SISTEMA", "PACKING MANUAL")
+            Visible: =varPackingManual
+            Width: =560
+            X: =28
+            Y: =664
       - btn_voltar_impressao_1:
           Control: Classic/Button@2.2.0
           Properties:
@@ -188,7 +170,7 @@ Screens:
       - html_lances_1:
           Control: HtmlViewer@2.1.0
           Properties:
-            Height: =668
+            Height: =688
             HtmlText: |-
               =If(
                   varPackingManual,
@@ -228,7 +210,6 @@ Screens:
             Fill: =RGBA(208, 208, 208, 1)
             Font: =Font.'Open Sans'
             FontWeight: =FontWeight.Bold
-            Height: =40
             Size: =fx_FonteTitulo
             Text: ="TOTAL (m)"
             Width: =560
@@ -266,26 +247,9 @@ Screens:
             Width: =560
             X: =28
             Y: =512
-      - lbl_tarja_manual_1:
-          Control: Label@2.5.1
-          Properties:
-            Align: =Align.Center
-            BorderColor: =RGBA(192, 57, 43, 1)
-            BorderThickness: =3
-            Color: =RGBA(192, 57, 43, 1)
-            Font: =Font.'Open Sans'
-            FontWeight: =FontWeight.Bold
-            Height: =48
-            Size: =fx_FonteTitulo
-            Text: =If(IsBlank(varManualFicha.ID), "PACKING MANUAL — SEM OP NO SISTEMA", "PACKING MANUAL")
-            Visible: =varPackingManual
-            Width: =560
-            X: =28
-            Y: =664
       - ButtonCanvas2:
           Control: Button@0.0.45
           Properties:
-            Height: =46
             DisplayMode: |-
               =If(
                   varPackingManual
@@ -301,6 +265,7 @@ Screens:
                   DisplayMode.Disabled,
                   DisplayMode.Edit
               )
+            Height: =46
             OnSelect: |-
               =If(
                   varPackingManual,
@@ -368,6 +333,7 @@ Screens:
           Properties:
             AccessibleLabel: ="Número da OP com 8 dígitos"
             BorderColor: =If(IsBlank(Self.Text) || IsMatch(Self.Text, "^\d{8}$"), RGBA(0, 0, 0, 1), RGBA(192, 57, 43, 1))
+            Default: =
             DelayOutput: =true
             Font: =Font.'Open Sans'
             FontWeight: =FontWeight.Bold
@@ -390,6 +356,7 @@ Screens:
           Properties:
             AccessibleLabel: ="Part-number da mangueira"
             BorderColor: =If(IsBlank(Trim(Self.Text)), RGBA(192, 57, 43, 1), RGBA(0, 0, 0, 1))
+            Default: =
             DelayOutput: =true
             Font: =Font.'Open Sans'
             FontWeight: =FontWeight.Bold
@@ -472,7 +439,7 @@ Screens:
           Properties:
             BorderColor: =RGBA(0, 0, 0, 0)
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =559
+            Height: =660
             Items: =Filter(colLancesMan, Idx <= 13)
             ShowScrollbar: =false
             TemplateFill: =Color.Transparent
@@ -494,8 +461,6 @@ Screens:
                   Size: =fx_FonteDestaque
                   Text: =Text(ThisItem.Idx, "[$-en-US]0")
                   Width: =60
-                  X: =0
-                  Y: =0
             - inp_L1ManualImp:
                 Control: Classic/TextInput@2.3.2
                 Properties:
@@ -513,7 +478,6 @@ Screens:
                   Size: =fx_FonteDestaque
                   Width: =305
                   X: =60
-                  Y: =0
             - lbl_N2ManualImp:
                 Control: Label@2.5.1
                 Properties:
@@ -527,7 +491,6 @@ Screens:
                   Text: =Text(ThisItem.Idx + 13, "[$-en-US]0")
                   Width: =60
                   X: =365
-                  Y: =0
             - inp_L2ManualImp:
                 Control: Classic/TextInput@2.3.2
                 Properties:
@@ -544,8 +507,7 @@ Screens:
                   PaddingLeft: =10
                   Size: =fx_FonteDestaque
                   Width: =305
-                  X: =425
-                  Y: =0
+                  X: =415
       - lbl_rotOperadorManualImp:
           Control: Label@2.5.1
           Properties:
@@ -558,9 +520,9 @@ Screens:
             Size: =fx_FonteDestaque
             Text: ="OPERADOR"
             Visible: =varPackingManual && !Parent.Printing
-            Width: =120
-            X: =608
-            Y: =688
+            Width: =134
+            X: =594
+            Y: =724
       - lbl_rotMotivoManualImp:
           Control: Label@2.5.1
           Properties:
@@ -573,9 +535,9 @@ Screens:
             Size: =fx_FonteDestaque
             Text: ="MOTIVO"
             Visible: =varPackingManual && !Parent.Printing
-            Width: =90
-            X: =998
-            Y: =688
+            Width: =100
+            X: =988
+            Y: =724
       - cmb_OperadorManualImp:
           Control: Classic/ComboBox@2.4.0
           Properties:
@@ -592,7 +554,7 @@ Screens:
             Visible: =varPackingManual && !Parent.Printing
             Width: =260
             X: =728
-            Y: =688
+            Y: =724
       - cmb_MotivoManualImp:
           Control: Classic/DropDown@2.3.1
           Properties:
@@ -606,7 +568,7 @@ Screens:
             Visible: =varPackingManual && !Parent.Printing
             Width: =250
             X: =1088
-            Y: =688
+            Y: =724
       - lbl_avisoOPExisteImp:
           Control: Label@2.5.1
           Properties:

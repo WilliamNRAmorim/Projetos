@@ -4,59 +4,25 @@ Screens:
       Fill: =fx_CorFundo
       LoadingSpinnerColor: =fx_CorInfo
       OnVisible: |-
-        =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
-                ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-            )
-        );
-        If(
-            varCompostoPermitida,
-            UpdateContext({
-                ctxAgoraHHT: Now(),
-                ctxAlteradoHHT: false,
-                ctxModalPendHHT: false,
-                ctxModalReplicaHHT: false,
-                ctxSobrescreverHHT: false,
-                ctxOrdOrigemHHT: 0,
-                ctxCelulaCarregadaHHT: "",
-                ctxCarregandoHHT: false,
-                ctxIniCargaHHT: Now(),
-                ctxTurnoCarregadoHHT: 0,
-                ctxDataCarregadaHHT: fx_DataRefEm(Now())
-            });
-            Set(varProcessando, false);
-            Set(varTurnoHHT, fx_TurnoLabelEm(Now()));
-            Reset(cmb_TurnoHHT);
-            Reset(cmb_CelulaHHT);
-            Select(btn_CarregarHHT)
-        )
+        =UpdateContext({
+            ctxAgoraHHT: Now(),
+            ctxAlteradoHHT: false,
+            ctxModalPendHHT: false,
+            ctxModalReplicaHHT: false,
+            ctxSobrescreverHHT: false,
+            ctxOrdOrigemHHT: 0,
+            ctxCelulaCarregadaHHT: "",
+            ctxCarregandoHHT: false,
+            ctxIniCargaHHT: Now(),
+            ctxTurnoCarregadoHHT: 0,
+            ctxDataCarregadaHHT: fx_DataRefEm(Now())
+        });
+        Set(varProcessando, false);
+        Set(varTurnoHHT, fx_TurnoLabelEm(Now()));
+        Reset(cmb_TurnoHHT);
+        Reset(cmb_CelulaHHT);
+        Select(btn_CarregarHHT)
     Children:
-      - tmr_Composto_scr_HoraHora_Trancagem_2:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - rct_HeaderHHT:
           Control: Rectangle@2.3.0
           Properties:
@@ -78,7 +44,7 @@ Screens:
                       NotificationType.Warning,
                       6000
                   ),
-                  Navigate(scr_Trancagem_3)
+                  Navigate(scr_Trancagem_4)
               )
             Width: =44
             X: =16
@@ -378,7 +344,7 @@ Screens:
             Font: =fx_FonteFamilia
             FontWeight: =FontWeight.Bold
             PaddingLeft: =10
-            Size: =fx_FonteCorpo
+            Size: =10
             Text: |-
               =With(
                   {
@@ -416,7 +382,7 @@ Screens:
                       )
                   },
                   If(_f > 0, "⚠ " & Text(_f) & " janela(s) já fechada(s) sem apontamento. Dá para lançar até " & Text(fx_TravaHHMin / 60) & " h depois do fim.   ", "") &
-                  If(_t > 0, "🔒 " & Text(_t) & " janela(s) passaram de " & Text(fx_TravaHHMin / 60) & " h sem apontamento e travaram vazias. Só a lista SharePoint corrige.   ", "") &
+                  If(_t > 0, "🔒 " & Text(_t) & " janela(s) passaram de " & Text(fx_TravaHHMin / 60) & " h sem apontamento e travaram vazias.", "") &
                   If(_m > 0, "⛔ " & Text(_m) & " janela(s) abaixo da meta sem motivo de parada — se fechar assim, vão como Motivo Não Declarado, com o tempo parado proporcional.", "")
               )
             Visible: =rct_FaixaAlertaHHT.Visible
@@ -671,16 +637,19 @@ Screens:
                   Color: =If(ThisItem.Vencida, fx_CorTexto, fx_CorTextoSuave)
                   Font: =fx_FonteFamilia
                   FontWeight: =FontWeight.Semibold
+                  Height: =42
                   PaddingLeft: =10
                   Size: =fx_FonteCorpo
-                  Text: =ThisItem.Rotulo & If(ThisItem.Travada, "  🔒", "")
+                  Text: |-
+                    =ThisItem.Rotulo & If(ThisItem.Travada, "  🔒", "")
                   Tooltip: |-
                     =If(
                         ThisItem.Travada,
                         "Janela fechada para edição. Passou de " & Text(fx_TravaHHMin / 60) & " h do fim. Correção só pela lista SharePoint.",
                         ""
                     )
-                  X: =8
+                  Width: =152
+                  X: =6
                   Y: =2
             - btn_ReplicarLinhaHHT:
                 Control: Classic/Button@2.2.0
@@ -779,7 +748,7 @@ Screens:
                   Color: =If(IsBlank(ThisItem.Mangueira), fx_CorRotulo, fx_CorTexto)
                   Default: =If(ThisItem.Real = 0 && IsBlank(ThisItem.Mangueira), "", Text(If(ThisItem.DP, ThisItem.Real * 2, ThisItem.Real)))
                   DelayOutput: =true
-                  DisplayMode: =If(varProcessando, DisplayMode.Disabled, ThisItem.Travada || IsBlank(ThisItem.Mangueira), DisplayMode.View, DisplayMode.Edit)
+                  DisplayMode: =If(varProcessando, DisplayMode.View, ThisItem.Travada || IsBlank(ThisItem.Mangueira), DisplayMode.View, DisplayMode.Edit)
                   Fill: =If(ThisItem.Travada || IsBlank(ThisItem.Mangueira), fx_CorFundo, fx_CorSuperficie)
                   Font: =fx_FonteFamilia
                   FontWeight: =FontWeight.Semibold
@@ -911,6 +880,7 @@ Screens:
                   Height: =38
                   HoverFill: =fx_CorInfoSuave
                   InputTextPlaceholder: =If(ThisItem.Travada, "—", "Mangueira...")
+                  IsSearchable: =false
                   Items: =colMangMaqHHT
                   OnChange: |-
                     =With(
@@ -958,11 +928,12 @@ Screens:
                     )
                   PressedColor: =fx_CorSuperficie
                   PressedFill: =fx_CorInfo
-                  SearchFields: =["Mangueira","Chave"]
+                  SearchFields: =["Chave"]
                   SelectMultiple: =false
                   SelectionColor: =fx_CorInfo
                   SelectionFill: =fx_CorInfoSuave
                   Size: =fx_FonteApoio
+                  Visible: '=true '
                   Width: =160
                   X: =158
                   Y: =6
@@ -983,7 +954,7 @@ Screens:
                   ChevronHoverBackground: =fx_CorFundo
                   ChevronHoverFill: =fx_CorRotulo
                   Default: =ThisItem.Motivo
-                  DisplayMode: =If(varProcessando, DisplayMode.Disabled, ThisItem.Travada, DisplayMode.View, DisplayMode.Edit)
+                  DisplayMode: =If(varProcessando, DisplayMode.View, ThisItem.Travada, DisplayMode.View, DisplayMode.Edit)
                   Fill: =If(ThisItem.Travada, fx_CorFundo, fx_CorSuperficie)
                   Font: =fx_FonteFamilia
                   Height: =38
@@ -1027,7 +998,7 @@ Screens:
                   ChevronHoverBackground: =fx_CorFundo
                   ChevronHoverFill: =fx_CorRotulo
                   Default: =ThisItem.Motivo2
-                  DisplayMode: =If(varProcessando, DisplayMode.Disabled, ThisItem.Travada, DisplayMode.View, DisplayMode.Edit)
+                  DisplayMode: =If(varProcessando, DisplayMode.View, ThisItem.Travada, DisplayMode.View, DisplayMode.Edit)
                   Fill: =If(ThisItem.Travada, fx_CorFundo, fx_CorSuperficie)
                   Font: =fx_FonteFamilia
                   Height: =38
@@ -1062,7 +1033,7 @@ Screens:
                   BorderColor: =fx_CorBorda
                   Default: =ThisItem.Comentario
                   DelayOutput: =true
-                  DisplayMode: =If(varProcessando, DisplayMode.Disabled, ThisItem.Travada, DisplayMode.View, DisplayMode.Edit)
+                  DisplayMode: =If(varProcessando, DisplayMode.View, ThisItem.Travada, DisplayMode.View, DisplayMode.Edit)
                   Fill: =If(ThisItem.Travada, fx_CorFundo, fx_CorSuperficie)
                   Font: =fx_FonteFamilia
                   Height: =38
@@ -1105,7 +1076,7 @@ Screens:
                     )
                   PressedFill: =Color.Transparent
                   Text: =""
-                  Visible: =ThisItem.Travada
+                  Visible: =false
                   Width: =164
                   X: =158
                   Y: =3
@@ -1300,7 +1271,7 @@ Screens:
             Font: =fx_FonteFamilia
             Height: =24
             Size: =fx_FonteApoio
-            Text: ="Versão 0.7.3"
+            Text: ="Versão 0.7.2"
             Width: =140
             X: =1226
             Y: =728
@@ -2479,7 +2450,7 @@ Screens:
                                   CountRows(
                                       Filter(
                                           colOpsTrancHHT As _a2,
-                                          (_a2.Trançadeira = _c && IsBlank(_a2.Cimento_Maquina)) || _a2.Cimento_Maquina = _c
+                                          _a2.Trançadeira = _c
                                       )
                                   ) > 0
                           },
@@ -2611,7 +2582,7 @@ Screens:
                                               CountRows(
                                                   Filter(
                                                       colOpsTrancHHT As _b2,
-                                                      (_b2.Trançadeira = _cc.Celula && IsBlank(_b2.Cimento_Maquina)) || _b2.Cimento_Maquina = _cc.Celula
+                                                      _b2.Trançadeira = _cc.Celula
                                                   )
                                               ) > 0
                                       },

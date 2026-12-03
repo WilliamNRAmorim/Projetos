@@ -4,49 +4,15 @@ Screens:
       Fill: =fx_CorFundo
       LoadingSpinnerColor: =fx_CorInfo
       OnVisible: |-
-        =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
-                ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-            )
-        );
-        If(
-            varCompostoPermitida,
-            UpdateContext({
-                ctxAgora: Now(),
-                ctxModalSetupVulca: false,
-                ctxModalLoteVulca: false,
-                ctxEditarPlanoVulca: false
-            });
-            Clear(colLoteVulca);
-            Clear(colProntasVulca)
-        )
+        =UpdateContext({
+            ctxAgora: Now(),
+            ctxModalSetupVulca: false,
+            ctxModalLoteVulca: false,
+            ctxEditarPlanoVulca: false
+        });
+        Clear(colLoteVulca);
+        Clear(colProntasVulca)
     Children:
-      - tmr_Composto_scr_Vulcanizacao_1:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - tmr_RelogioVulca:
           Control: Timer@2.1.0
           Properties:
@@ -56,33 +22,6 @@ Screens:
             Font: =fx_FonteFamilia
             OnTimerEnd: |-
               =UpdateContext({ctxAgora: Now()})
-            Repeat: =true
-            Visible: =false
-            X: =1206
-      - tmr_GuardaVulca:
-          Control: Timer@2.1.0
-          Properties:
-            Duration: =If(CountRows(colLoteVulca) > 0, 90000, 45000)
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =Set(varProcessando, false);
-              Notify("Tempo limite excedido. O servidor não respondeu — confira a fila antes de repetir.", NotificationType.Error, 10000)
-            Start: =varProcessando
-            Visible: =false
-            X: =1206
-      - tmr_AutoRefreshVulca:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =120000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =If(
-                  !varProcessando && !ctxModalSetupVulca && !ctxModalLoteVulca && !ctxEditarPlanoVulca,
-                  Select(ico_RefreshVulca)
-              )
             Repeat: =true
             Visible: =false
             X: =1206
@@ -96,7 +35,7 @@ Screens:
           Control: ModernText@1.0.0
           Properties:
             Color: =fx_CorSuperficie
-            Font: =fx_FonteFamilia
+            Font: =Font.Arial
             FontWeight: =FontWeight.Bold
             Height: =65
             PaddingBottom: =0
@@ -120,11 +59,11 @@ Screens:
             PaddingLeft: =0
             PaddingRight: =0
             PaddingTop: =0
-            RadiusBottomLeft: =fx_RaioS
-            RadiusBottomRight: =fx_RaioS
-            RadiusTopLeft: =fx_RaioS
-            RadiusTopRight: =fx_RaioS
-            Size: =fx_FonteCorpo
+            RadiusBottomLeft: =5
+            RadiusBottomRight: =5
+            RadiusTopLeft: =5
+            RadiusTopRight: =5
+            Size: =14
             Text: |-
               ="Total: " & CountRows(gal_FilaVulca.AllItems)
             Width: =83
@@ -205,7 +144,7 @@ Screens:
                   Height: =22
                   OnSelect: =Select(Parent)
                   Size: =fx_FonteApoio
-                  Text: ="Carretel " & ThisItem.'Carretel Entrada' & "  •  " & fx_MetrosUn(ThisItem.quantidade_bandagem)
+                  Text: ="Carretel " & ThisItem.'Carretel Entrada' & "  •  " & Coalesce(ThisItem.quantidade_bandagem, 0) & " m"
                   Width: =200
                   X: =20
                   Y: =64
@@ -302,7 +241,7 @@ Screens:
           Properties:
             Align: =Align.Center
             Color: =fx_CorTexto
-            Font: =fx_FonteFamilia
+            Font: =Font.'Segoe UI'
             FontWeight: =FontWeight.Bold
             Height: =59
             Size: =fx_FonteTitulo
@@ -473,7 +412,7 @@ Screens:
             FontWeight: =FontWeight.Bold
             Height: =28
             Size: =fx_FonteDestaque
-            Text: =fx_MetrosUn(gal_FilaVulca.Selected.quantidade_bandagem)
+            Text: =Coalesce(gal_FilaVulca.Selected.quantidade_bandagem, 0) & " m"
             Width: =180
             X: =918
             Y: =151
@@ -777,7 +716,7 @@ Screens:
             FontWeight: =FontWeight.Bold
             Height: =22
             Size: =fx_FonteDestaque
-            Text: =fx_MetrosUn(gal_FilaVulca.Selected.Qtd_Turno1_Vulcanizacao)
+            Text: =Coalesce(gal_FilaVulca.Selected.Qtd_Turno1_Vulcanizacao, 0) & " m"
             Width: =95
             X: =1000
             Y: =285
@@ -802,7 +741,7 @@ Screens:
             FontWeight: =FontWeight.Bold
             Height: =22
             Size: =fx_FonteDestaque
-            Text: =fx_MetrosUn(gal_FilaVulca.Selected.Qtd_Turno2_Vulcanizacao)
+            Text: =Coalesce(gal_FilaVulca.Selected.Qtd_Turno2_Vulcanizacao, 0) & " m"
             Width: =95
             X: =1000
             Y: =325
@@ -827,7 +766,7 @@ Screens:
             FontWeight: =FontWeight.Bold
             Height: =22
             Size: =fx_FonteDestaque
-            Text: =fx_MetrosUn(gal_FilaVulca.Selected.Qtd_Turno3_Vulcanizacao)
+            Text: =Coalesce(gal_FilaVulca.Selected.Qtd_Turno3_Vulcanizacao, 0) & " m"
             Width: =95
             X: =1000
             Y: =365
@@ -901,7 +840,7 @@ Screens:
             BorderThickness: =0
             Color: =fx_CorSuperficie
             DisabledFill: =fx_CorBorda
-            DisplayMode: =If(IsBlank(gal_FilaVulca.Selected.ID) || varProcessando, DisplayMode.Disabled, DisplayMode.Edit)
+            DisplayMode: =If(IsBlank(gal_FilaVulca.Selected.ID), DisplayMode.Disabled, DisplayMode.Edit)
             Fill: |-
               =Switch(
                   fx_EstadoVulca(gal_FilaVulca.Selected.status_processo, gal_FilaVulca.Selected.InicioResfriamento_Vulcanizacao, ctxAgora),
@@ -1014,12 +953,7 @@ Screens:
             Height: =62
             HoverFill: =fx_CorInfoSuave
             OnSelect: |-
-              =ClearCollect(colMangEditVulca, colMangueiras, {NomeMangueira: fx_MangueiraOutra});
-              Reset(cmb_MangueiraEditarVulca);
-              Reset(inp_OutraMangVulca);
-              Reset(inp_CarretelEntradaEditarVulca);
-              Reset(inp_CarretelSaidaEditarVulca);
-              UpdateContext({ctxEditarPlanoVulca: true})
+              =UpdateContext({ctxEditarPlanoVulca: true})
             PressedFill: =fx_CorInfoSuave
             RadiusBottomLeft: =fx_Raio
             RadiusBottomRight: =fx_Raio
@@ -1052,7 +986,7 @@ Screens:
             PaddingRight: =0
             PaddingTop: =0
             Size: =fx_FonteSecao
-            Text: ="Versão 0.3.5"
+            Text: ="Versão 0.3.0"
             Width: =183
             X: =1168
             Y: =710
@@ -1089,7 +1023,7 @@ Screens:
                 Control: Label@2.5.1
                 Properties:
                   Color: =fx_CorTexto
-                  Font: =fx_FonteFamilia
+                  Font: =Font.'Segoe UI'
                   FontWeight: =FontWeight.Bold
                   Height: =32
                   Size: =fx_FonteTitulo
@@ -1241,7 +1175,7 @@ Screens:
                   DisabledFill: =fx_CorBorda
                   DisplayMode: |-
                     =If(
-                        fx_EstadoVulca(gal_FilaVulca.Selected.status_processo, gal_FilaVulca.Selected.InicioResfriamento_Vulcanizacao, ctxAgora) = "AGUARDANDO" && !varProcessando,
+                        gal_FilaVulca.Selected.status_processo = "Aguardando",
                         DisplayMode.Edit,
                         DisplayMode.Disabled
                     )
@@ -1256,22 +1190,20 @@ Screens:
                       With(
                           {
                               _r: LookUp(ficha_producao, ID = gal_FilaVulca.Selected.ID),
+                              _min: Hour(Now()) * 60 + Minute(Now()),
                               _agora: Now()
                           },
                           If(
                               _r.Modified <> gal_FilaVulca.Selected.Modified,
                               Notify("Registro desatualizado. A fila foi recarregada, tente de novo.", NotificationType.Error, 8000);
                               Set(varProcessando, false),
-                              !fx_MetragemOk(_r.quantidade_bandagem),
-                              Notify("OP sem metragem recebida da Bandagem. Chame a Supervisão para corrigir na Bandagem antes de vulcanizar.", NotificationType.Warning, 8000);
-                              Set(varProcessando, false),
                               CountRows(
                                   Filter(
                                       Filter(ficha_producao, processo = "Vulcanização" && status_processo = "Em processo"),
                                       IsBlank(InicioResfriamento_Vulcanizacao)
                                   )
-                              ) >= fx_AutoclaveMax,
-                              Notify("Autoclave cheia: já há " & fx_AutoclaveMax & " carretéis vulcanizando. Inicie o resfriamento de um deles antes.", NotificationType.Warning, 6000);
+                              ) >= 5,
+                              Notify("Autoclave cheia: já há 5 carretéis vulcanizando. Inicie o resfriamento de um deles antes.", NotificationType.Warning, 6000);
                               Set(varProcessando, false),
 
                               Patch(
@@ -1281,7 +1213,7 @@ Screens:
                                       status_processo: "Em processo",
                                       data_hora_inicio_vulcanizacao: _agora,
                                       InicioEmProcesso_Vulcanização: _agora,
-                                      Turno_Vulcanização: Text(fx_TurnoEm(_agora))
+                                      Turno_Vulcanização: Text(fx_Turno(_min))
                                   }
                               );
                               If(
@@ -1316,8 +1248,8 @@ Screens:
                                           etapa: {Value: "Vulcanização"},
                                           tipo: {Value: "Início"},
                                           data_hora: _agora,
-                                          data_ref: fx_DataRefEm(_agora),
-                                          turno: fx_TurnoEm(_agora),
+                                          data_ref: DateAdd(DateValue(_agora), If(_min < 320, -1, 0), TimeUnit.Days),
+                                          turno: fx_Turno(_min),
                                           bitola: _r.Bitola,
                                           metros: Coalesce(_r.quantidade_bandagem, 0),
                                           recurso: _r.Trançadeira
@@ -1378,7 +1310,7 @@ Screens:
                 Control: Label@2.5.1
                 Properties:
                   Color: =fx_CorTexto
-                  Font: =fx_FonteFamilia
+                  Font: =Font.'Segoe UI'
                   FontWeight: =FontWeight.Bold
                   Height: =32
                   Size: =fx_FonteSecao
@@ -1393,7 +1325,7 @@ Screens:
                   Font: =fx_FonteFamilia
                   Height: =22
                   Size: =fx_FonteCorpo
-                  Text: ="Só aparecem OPs com resfriamento acionado — " & CountRows(colLoteVulca) & "/" & fx_AutoclaveMax & " selecionadas"
+                  Text: ="Só aparecem OPs com resfriamento acionado — " & CountRows(colLoteVulca) & "/5 selecionadas"
                   Width: =560
                   X: =403
                   Y: =162
@@ -1432,7 +1364,7 @@ Screens:
                         Color: =fx_CorTexto
                         DisplayMode: |-
                           =If(
-                              !IsBlank(LookUp(colLoteVulca, ID = ThisItem.ID)) || CountRows(colLoteVulca) < fx_AutoclaveMax,
+                              !IsBlank(LookUp(colLoteVulca, ID = ThisItem.ID)) || CountRows(colLoteVulca) < 5,
                               DisplayMode.Edit,
                               DisplayMode.Disabled
                           )
@@ -1445,11 +1377,9 @@ Screens:
                               !IsBlank(LookUp(colLoteVulca, ID = ThisItem.ID)),
                               Remove(colLoteVulca, LookUp(colLoteVulca, ID = ThisItem.ID)),
                               If(
-                                  !fx_MetragemOk(ThisItem.quantidade_bandagem),
-                                  Notify("OP sem metragem recebida da Bandagem. Chame a Supervisão.", NotificationType.Warning, 5000),
-                                  CountRows(colLoteVulca) < fx_AutoclaveMax,
+                                  CountRows(colLoteVulca) < 5,
                                   Collect(colLoteVulca, ThisItem),
-                                  Notify("Máximo de " & fx_AutoclaveMax & " carretéis por batelada.", NotificationType.Warning, 3000)
+                                  Notify("Máximo de 5 carretéis por batelada.", NotificationType.Warning, 3000)
                               )
                           )
                         PressedFill: =Self.Fill
@@ -1481,7 +1411,7 @@ Screens:
                         OnSelect: =Select(btn_LinhaLoteVulca)
                         Size: =fx_FonteApoio
                         Text: |-
-                          ="Carretel " & ThisItem.'Carretel Entrada' & "  •  " & fx_MetrosUn(ThisItem.quantidade_bandagem) & "  •  resfriando há " &
+                          ="Carretel " & ThisItem.'Carretel Entrada' & "  •  " & Coalesce(ThisItem.quantidade_bandagem, 0) & " m  •  resfriando há " &
                           fx_Crono(ThisItem.InicioResfriamento_Vulcanizacao, ctxAgora)
                         Width: =440
                         X: =16
@@ -1575,11 +1505,12 @@ Screens:
                   HoverFill: =ColorFade(fx_CorOK, -20%)
                   OnSelect: |-
                     =Set(varProcessando, true);
+                    Set(varQtdLote, CountRows(colLoteVulca));
                     With(
                         {
+                            min: Hour(Now()) * 60 + Minute(Now()),
                             agora: Now(),
-                            OperadorLote: cmb_OperadorLoteVulca.Selected.Nome,
-                            QtdLote: CountRows(colLoteVulca)
+                            OperadorLote: cmb_OperadorLoteVulca.Selected.Nome
                         },
                         ForAll(
                             colLoteVulca As _op,
@@ -1614,19 +1545,19 @@ Screens:
                                         InicioAguardando_Debandagem: agora,
                                         operador_vulcanizacao: OperadorLote,
                                         quantidade_vulcanizacao: _qtd,
-                                        Turno_Vulcanização: Text(fx_TurnoEm(agora)),
+                                        Turno_Vulcanização: Text(fx_Turno(min)),
                                         Qtd_Turno1_Vulcanizacao: If(
-                                            fx_TurnoEm(agora) = 1,
+                                            fx_Turno(min) = 1,
                                             Coalesce(_op.Qtd_Turno1_Vulcanizacao, 0) + _qtd,
                                             _op.Qtd_Turno1_Vulcanizacao
                                         ),
                                         Qtd_Turno2_Vulcanizacao: If(
-                                            fx_TurnoEm(agora) = 2,
+                                            fx_Turno(min) = 2,
                                             Coalesce(_op.Qtd_Turno2_Vulcanizacao, 0) + _qtd,
                                             _op.Qtd_Turno2_Vulcanizacao
                                         ),
                                         Qtd_Turno3_Vulcanizacao: If(
-                                            fx_TurnoEm(agora) = 3,
+                                            fx_Turno(min) = 3,
                                             Coalesce(_op.Qtd_Turno3_Vulcanizacao, 0) + _qtd,
                                             _op.Qtd_Turno3_Vulcanizacao
                                         )
@@ -1643,8 +1574,8 @@ Screens:
                                         etapa: {Value: "Vulcanização"},
                                         tipo: {Value: "Fim"},
                                         data_hora: agora,
-                                        data_ref: fx_DataRefEm(agora),
-                                        turno: fx_TurnoEm(agora),
+                                        data_ref: DateAdd(DateValue(agora), If(min < 320, -1, 0), TimeUnit.Days),
+                                        turno: fx_Turno(min),
                                         bitola: _op.Bitola,
                                         metros: _qtd,
                                         recurso: _op.Trançadeira,
@@ -1654,25 +1585,16 @@ Screens:
                             )
                         );
                         If(
-                            !IsEmpty(Errors(ficha_producao)) || !IsEmpty(Errors(Eventos_Producao)) || !IsEmpty(Errors(Historico_Carretel)),
-                            Refresh(ficha_producao);
-                            Clear(colLoteVulca);
-                            ClearCollect(
-                                colProntasVulca,
-                                Filter(
-                                    Filter(ficha_producao, processo = "Vulcanização" && status_processo = "Em processo"),
-                                    !IsBlank(InicioResfriamento_Vulcanizacao)
-                                )
-                            );
-                            Set(varProcessando, false);
-                            Notify("Falha ao lançar uma ou mais OPs. As que já foram lançadas saíram da lista; selecione de novo só as que faltam e confira a conexão.", NotificationType.Error, 12000),
+                            !IsEmpty(Errors(ficha_producao)) || !IsEmpty(Errors(Eventos_Producao)),
+                            Notify("Falha ao lançar uma ou mais OPs. Verifique a conexão.", NotificationType.Error, 10000);
+                            Set(varProcessando, false),
 
                             Refresh(ficha_producao);
                             Clear(colLoteVulca);
                             Clear(colProntasVulca);
                             UpdateContext({ctxModalLoteVulca: false});
                             Set(varProcessando, false);
-                            Notify(QtdLote & " OP(s) lançada(s) para a Debandagem!", NotificationType.Success, 6000)
+                            Notify(varQtdLote & " OP(s) lançada(s) para a Debandagem!", NotificationType.Success, 6000)
                         )
                     )
                   PressedFill: =ColorFade(fx_CorOK, -30%)
@@ -1718,7 +1640,7 @@ Screens:
                 Control: Label@2.5.1
                 Properties:
                   Color: =fx_CorTexto
-                  Font: =fx_FonteFamilia
+                  Font: =Font.'Segoe UI'
                   FontWeight: =FontWeight.Bold
                   Height: =32
                   Size: =fx_FonteSecao
@@ -1738,36 +1660,20 @@ Screens:
                   Width: =456
                   X: =455
                   Y: =245
-            - cmb_MangueiraEditarVulca:
-                Control: Classic/ComboBox@2.4.0
+            - inp_MangueiraEditarVulca:
+                Control: Classic/TextInput@2.3.2
                 Properties:
-                  AccessibleLabel: ="Mangueira da OP"
                   BorderColor: =fx_CorBorda
-                  ChevronBackground: =Color.Transparent
-                  ChevronFill: =fx_CorRotulo
-                  ChevronHoverBackground: =fx_CorFundo
-                  ChevronHoverFill: =fx_CorRotulo
-                  DefaultSelectedItems: |-
-                    =Filter(
-                        colMangEditVulca,
-                        NomeMangueira = If(
-                            IsBlank(LookUp(colMangEditVulca, NomeMangueira = gal_FilaVulca.Selected.Mangueira)),
-                            fx_MangueiraOutra,
-                            gal_FilaVulca.Selected.Mangueira
-                        )
-                    )
-                  DisplayFields: =["NomeMangueira"]
+                  Default: =gal_FilaVulca.Selected.Mangueira
+                  DelayOutput: =true
                   Font: =fx_FonteFamilia
                   Height: =42
                   HoverFill: =fx_CorInfoSuave
-                  InputTextPlaceholder: ="Buscar mangueira..."
-                  Items: =colMangEditVulca
-                  PressedColor: =fx_CorSuperficie
-                  PressedFill: =fx_CorInfo
-                  SearchFields: =["NomeMangueira"]
-                  SelectMultiple: =false
-                  SelectionColor: =fx_CorInfo
-                  SelectionFill: =fx_CorInfoSuave
+                  PaddingLeft: =10
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
                   Size: =fx_FonteCorpo
                   Width: =456
                   X: =455
@@ -1842,45 +1748,6 @@ Screens:
                   Width: =456
                   X: =455
                   Y: =401
-            - lbl_RotOutraMangVulca:
-                Control: Label@2.5.1
-                Properties:
-                  Color: =fx_CorRotulo
-                  Font: =fx_FonteFamilia
-                  FontWeight: =FontWeight.Semibold
-                  Height: =20
-                  Size: =fx_FonteApoio
-                  Text: ="CÓDIGO DA MANGUEIRA *"
-                  Visible: =cmb_MangueiraEditarVulca.Selected.NomeMangueira = fx_MangueiraOutra
-                  Width: =456
-                  X: =455
-                  Y: =433
-            - inp_OutraMangVulca:
-                Control: Classic/TextInput@2.3.2
-                Properties:
-                  AccessibleLabel: ="Código da amostra ou mangueira nova"
-                  BorderColor: =fx_CorBorda
-                  Default: |-
-                    =If(
-                        IsBlank(LookUp(colMangEditVulca, NomeMangueira = gal_FilaVulca.Selected.Mangueira)),
-                        gal_FilaVulca.Selected.Mangueira,
-                        ""
-                    )
-                  DelayOutput: =true
-                  Font: =fx_FonteFamilia
-                  Height: =42
-                  HintText: ="Código da amostra ou da mangueira nova"
-                  HoverFill: =fx_CorInfoSuave
-                  PaddingLeft: =10
-                  RadiusBottomLeft: =fx_RaioS
-                  RadiusBottomRight: =fx_RaioS
-                  RadiusTopLeft: =fx_RaioS
-                  RadiusTopRight: =fx_RaioS
-                  Size: =fx_FonteCorpo
-                  Visible: =cmb_MangueiraEditarVulca.Selected.NomeMangueira = fx_MangueiraOutra
-                  Width: =456
-                  X: =455
-                  Y: =455
             - btn_CancelarEditarVulca:
                 Control: Classic/Button@2.2.0
                 Properties:
@@ -1910,14 +1777,7 @@ Screens:
                   BorderThickness: =0
                   Color: =fx_CorSuperficie
                   DisabledFill: =fx_CorBorda
-                  DisplayMode: |-
-                    =If(
-                        IsBlank(gal_FilaVulca.Selected.ID) || varProcessando ||
-                        IsBlank(cmb_MangueiraEditarVulca.Selected.NomeMangueira) ||
-                        (cmb_MangueiraEditarVulca.Selected.NomeMangueira = fx_MangueiraOutra && IsBlank(Trim(inp_OutraMangVulca.Text))),
-                        DisplayMode.Disabled,
-                        DisplayMode.Edit
-                    )
+                  DisplayMode: =If(IsBlank(gal_FilaVulca.Selected.ID), DisplayMode.Disabled, DisplayMode.Edit)
                   Fill: =fx_CorInfo
                   Font: =fx_FonteFamilia
                   FontWeight: =FontWeight.Bold
@@ -1936,13 +1796,9 @@ Screens:
                                 ficha_producao,
                                 _r,
                                 {
-                                    Mangueira: If(
-                                        cmb_MangueiraEditarVulca.Selected.NomeMangueira = fx_MangueiraOutra,
-                                        Upper(Trim(inp_OutraMangVulca.Text)),
-                                        cmb_MangueiraEditarVulca.Selected.NomeMangueira
-                                    ),
-                                    'Carretel Entrada': Trim(inp_CarretelEntradaEditarVulca.Text),
-                                    'Carretel Saida': Trim(inp_CarretelSaidaEditarVulca.Text)
+                                    Mangueira: inp_MangueiraEditarVulca.Text,
+                                    'Carretel Entrada': inp_CarretelEntradaEditarVulca.Text,
+                                    'Carretel Saida': inp_CarretelSaidaEditarVulca.Text
                                 }
                             );
                             If(

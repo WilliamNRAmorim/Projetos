@@ -4,43 +4,9 @@ Screens:
       Fill: =fx_CorFundo
       LoadingSpinnerColor: =fx_CorInfo
       OnVisible: |-
-        =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
-                ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-            )
-        );
-        If(
-            varCompostoPermitida,
-            UpdateContext({ctxAgoraConf: Now(), ctxFiltroConf: "Todas"});
-            Select(btn_CarregarConf)
-        )
+        =UpdateContext({ctxAgoraConf: Now(), ctxFiltroConf: "Todas"});
+        Select(btn_CarregarConf)
     Children:
-      - tmr_Composto_scr_ConferenciaSAP:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - btn_CarregarConf:
           Control: Classic/Button@2.2.0
           Properties:
@@ -52,20 +18,19 @@ Screens:
             HoverFill: =Color.Transparent
             OnSelect: |-
               =ClearCollect(
-                  // v0.1.2 · só mostra pendência detectada a partir de 09/10/2026 (William 08/10: "de amanhã pra frente, de hoje pra trás não"). Para mudar o corte, troque Date(2026, 10, 9) nas 2 consultas abaixo.
-                  // v0.1.1 · MEL-196 · C29. Filhos da galeria com Select(Parent) (v0.1.0 não selecionava); Justificada trava tratativa até Reabrir. A conta é do fluxo GMS_Conferencia_Diaria; a tela só lê a lista
+                  // v0.1.1 · MEL-196 · C29. Filhos da galeria com Select(Parent) (v0.1.0 não selecionava). A conta é do fluxo GMS_Conferencia_Diaria; a tela só lê a lista
                   // Conferencia_SAP (Status é texto: filtro delegável) e grava a tratativa.
                   // DifAbs entra na carga para os dois lados (galeria e ctxConfSel) terem o MESMO schema.
                   colConfSAP,
                   AddColumns(
-                      Filter(Conferencia_SAP, (Status = "Aberto" || Status = "Justificado") && DataDeteccao >= Date(2026, 10, 9)),
+                      Filter(Conferencia_SAP, Status = "Aberto" || Status = "Justificado"),
                       DifAbs, Abs(Dif_m)
                   )
               );
               ClearCollect(
                   colConfResolvSAP,
                   AddColumns(
-                      FirstN(Sort(Filter(Conferencia_SAP, Status = "Resolvido" && DataDeteccao >= Date(2026, 10, 9)), ID, SortOrder.Descending), 60),
+                      FirstN(Sort(Filter(Conferencia_SAP, Status = "Resolvido"), ID, SortOrder.Descending), 60),
                       DifAbs, Abs(Dif_m)
                   )
               );
@@ -150,7 +115,31 @@ Screens:
             Color: =fx_CorInfo
             Height: =40
             Icon: =Icon.Reload
-            OnSelect: =Select(btn_CarregarConf)
+            OnSelect: |-
+              =Refresh(Conferencia_SAP);
+              ClearCollect(
+                  // v0.1.2 · só mostra pendência detectada a partir de 09/10/2026 (William 08/10: "de amanhã pra frente, de hoje pra trás não"). Para mudar o corte, troque Date(2026, 10, 9) nas 2 consultas abaixo.
+                  // v0.1.1 · MEL-196 · C29. Filhos da galeria com Select(Parent) (v0.1.0 não selecionava); Justificada trava tratativa até Reabrir. A conta é do fluxo GMS_Conferencia_Diaria; a tela só lê a lista
+                  // Conferencia_SAP (Status é texto: filtro delegável) e grava a tratativa.
+                  // DifAbs entra na carga para os dois lados (galeria e ctxConfSel) terem o MESMO schema.
+                  colConfSAP,
+                  AddColumns(
+                      Filter(Conferencia_SAP, (Status = "Aberto" || Status = "Justificado") && DataDeteccao >= Date(2026, 10, 9)),
+                      DifAbs, Abs(Dif_m)
+                  )
+              );
+              ClearCollect(
+                  colConfResolvSAP,
+                  AddColumns(
+                      FirstN(Sort(Filter(Conferencia_SAP, Status = "Resolvido" && DataDeteccao >= Date(2026, 10, 9)), ID, SortOrder.Descending), 60),
+                      DifAbs, Abs(Dif_m)
+                  )
+              );
+              UpdateContext({ctxConfSel: LookUp(colConfSAP, ID = ctxConfSel.ID)});
+              If(
+                  IsBlank(ctxConfSel.ID),
+                  UpdateContext({ctxConfSel: First(SortByColumns(colConfSAP, "Prioridade", SortOrder.Ascending, "DifAbs", SortOrder.Descending))})
+              )
             Tooltip: ="Recarregar"
             Width: =40
             X: =1110
@@ -168,7 +157,7 @@ Screens:
             PaddingRight: =0
             PaddingTop: =0
             Size: =fx_FonteApoio
-            Text: ="Versão 0.1.2"
+            Text: ="Versão 0.1.1"
             Width: =180
             X: =1166
             Y: =21
@@ -550,7 +539,7 @@ Screens:
                   Color: =fx_CorConf(ThisItem.Prioridade)
                   Font: =fx_FonteFamilia
                   FontWeight: =FontWeight.Bold
-                  Height: =26
+                  Height: =48
                   OnSelect: =Select(Parent)
                   Size: =fx_FonteDestaque
                   Text: |-
@@ -739,7 +728,7 @@ Screens:
             Font: =fx_FonteFamilia
             Height: =18
             Size: =fx_FonteApoio
-            Text: ="GMS aprovado"
+            Text: ="GMS"
             Visible: =!IsBlank(ctxConfSel.ID)
             Width: =104
             X: =722
@@ -829,7 +818,7 @@ Screens:
             Font: =fx_FonteFamilia
             Height: =18
             Size: =fx_FonteApoio
-            Text: ="SAP (101−102)"
+            Text: ="SAP "
             Visible: =!IsBlank(ctxConfSel.ID)
             Width: =104
             X: =970
@@ -971,7 +960,7 @@ Screens:
           Properties:
             Color: =fx_CorTexto
             Font: =fx_FonteFamilia
-            Height: =118
+            Height: =133
             Size: =fx_FonteApoio
             Text: =Substitute(ctxConfSel.Detalhe, " | ", Char(10))
             VerticalAlign: =VerticalAlign.Top
@@ -985,21 +974,19 @@ Screens:
             Color: =fx_CorTexto
             Font: =fx_FonteFamilia
             FontWeight: =FontWeight.Semibold
-            Height: =45
+            Height: =52
             Size: =fx_FonteApoio
             Text: |-
               =If(
                   ctxConfSel.Status = "Resolvido",
                   "Fechada sozinha: a conferência viu GMS, SAP e Packing batendo.",
-                  ctxConfSel.Status = "Justificado",
-                  "Justificada e travada. Para editar, clique em Reabrir. Se a divergência bater, a conferência fecha sozinha.",
                   "O que fazer: " & ctxConfSel.Acao & If(IsBlank(ctxConfSel.QuemResolve), "", "  ·  Quem resolve: " & ctxConfSel.QuemResolve)
               )
             VerticalAlign: =VerticalAlign.Top
             Visible: =!IsBlank(ctxConfSel.ID)
             Width: =610
             X: =716
-            Y: =561
+            Y: =593
       - inp_TratativaConf:
           Control: Classic/TextInput@2.3.2
           Properties:
@@ -1007,9 +994,9 @@ Screens:
             BorderColor: =fx_CorBorda
             Default: =ctxConfSel.Tratativa
             DelayOutput: =true
-            DisplayMode: =If(ctxConfSel.Status = "Aberto", DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(ctxConfSel.Status = "Resolvido", DisplayMode.View, DisplayMode.Edit)
             Font: =fx_FonteFamilia
-            Height: =76
+            Height: =56
             HintText: |-
               ="O que foi feito ou por que não é erro (ex.: estornado no SAP doc 3026..., OP corrigida no GMS)"
             HoverFill: =fx_CorInfoSuave
@@ -1023,7 +1010,7 @@ Screens:
             Visible: =!IsBlank(ctxConfSel.ID)
             Width: =610
             X: =716
-            Y: =606
+            Y: =634
       - inp_ResponsavelConf:
           Control: Classic/TextInput@2.3.2
           Properties:
@@ -1031,7 +1018,7 @@ Screens:
             BorderColor: =fx_CorBorda
             Default: =If(IsBlank(ctxConfSel.Responsavel), User().FullName, ctxConfSel.Responsavel)
             DelayOutput: =true
-            DisplayMode: =If(ctxConfSel.Status = "Aberto", DisplayMode.Edit, DisplayMode.View)
+            DisplayMode: =If(ctxConfSel.Status = "Resolvido", DisplayMode.View, DisplayMode.Edit)
             Font: =fx_FonteFamilia
             Height: =48
             HintText: ="Responsável"
@@ -1045,14 +1032,14 @@ Screens:
             Visible: =!IsBlank(ctxConfSel.ID)
             Width: =230
             X: =716
-            Y: =690
+            Y: =697
       - btn_SalvarConf:
           Control: Classic/Button@2.2.0
           Properties:
             BorderColor: =Color.Transparent
             BorderThickness: =0
             Color: =fx_CorSuperficie
-            DisplayMode: =If(!IsBlank(ctxConfSel.ID) && ctxConfSel.Status = "Aberto", DisplayMode.Edit, DisplayMode.Disabled)
+            DisplayMode: =If(IsBlank(ctxConfSel.ID) || ctxConfSel.Status = "Resolvido", DisplayMode.Disabled, DisplayMode.Edit)
             Fill: =fx_CorInfo
             Font: =fx_FonteFamilia
             FontWeight: =FontWeight.Bold
@@ -1061,12 +1048,8 @@ Screens:
             OnSelect: |-
               =If(
                   // Barreira dupla (B 3.10.1): o DisplayMode trava, e a condição abaixo trava de novo.
-                  // Só pendência Aberta recebe tratativa; Justificada está travada até Reabrir.
-                  IsBlank(ctxConfSel.ID) || ctxConfSel.Status <> "Aberto",
-                  Notify(
-                      If(ctxConfSel.Status = "Justificado", "Pendência justificada: clique em Reabrir para editar.", "Pendência já fechada pela conferência."),
-                      NotificationType.Warning
-                  ),
+                  IsBlank(ctxConfSel.ID) || ctxConfSel.Status = "Resolvido",
+                  Notify("Pendência já fechada pela conferência.", NotificationType.Warning),
                   IsBlank(Trim(inp_TratativaConf.Text)),
                   Notify("Escreva a tratativa antes de salvar.", NotificationType.Warning),
                   IfError(
@@ -1094,7 +1077,7 @@ Screens:
             Visible: =!IsBlank(ctxConfSel.ID)
             Width: =178
             X: =958
-            Y: =690
+            Y: =697
       - btn_JustificarConf:
           Control: Classic/Button@2.2.0
           Properties:
@@ -1104,7 +1087,6 @@ Screens:
             DisplayMode: =If(IsBlank(ctxConfSel.ID) || ctxConfSel.Status = "Resolvido", DisplayMode.Disabled, DisplayMode.Edit)
             Fill: =fx_CorSuperficie
             Font: =fx_FonteFamilia
-            FontWeight: =FontWeight.Semibold
             Height: =48
             HoverFill: =fx_CorFundo
             OnSelect: |-
@@ -1116,20 +1098,15 @@ Screens:
                   ctxConfSel.Status <> "Justificado" && IsBlank(Trim(inp_TratativaConf.Text)),
                   Notify("Para justificar, escreva o motivo na tratativa.", NotificationType.Warning),
                   IfError(
-                      // Reabrir só destrava (Status volta a Aberto); a tratativa gravada fica como está.
-                      If(
-                          ctxConfSel.Status = "Justificado",
-                          Patch(Conferencia_SAP, LookUp(Conferencia_SAP, ID = ctxConfSel.ID), {Status: "Aberto"}),
-                          Patch(
-                              Conferencia_SAP,
-                              LookUp(Conferencia_SAP, ID = ctxConfSel.ID),
-                              {
-                                  Status: "Justificado",
-                                  Tratativa: Trim(inp_TratativaConf.Text),
-                                  Responsavel: Trim(inp_ResponsavelConf.Text),
-                                  DataTratativa: Now()
-                              }
-                          )
+                      Patch(
+                          Conferencia_SAP,
+                          LookUp(Conferencia_SAP, ID = ctxConfSel.ID),
+                          {
+                              Status: If(ctxConfSel.Status = "Justificado", "Aberto", "Justificado"),
+                              Tratativa: Trim(inp_TratativaConf.Text),
+                              Responsavel: Trim(inp_ResponsavelConf.Text),
+                              DataTratativa: Now()
+                          }
                       );
                       Select(btn_CarregarConf);
                       Notify("Pendência atualizada.", NotificationType.Success),
@@ -1146,4 +1123,4 @@ Screens:
             Visible: =!IsBlank(ctxConfSel.ID)
             Width: =178
             X: =1148
-            Y: =690
+            Y: =697

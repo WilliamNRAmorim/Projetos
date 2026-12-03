@@ -4,69 +4,37 @@ Screens:
       Fill: =fx_CorFundo
       LoadingSpinnerColor: =fx_CorInfo
       OnVisible: |-
-        =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
-                ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
+        =UpdateContext({
+            ctxAgora: Now(),
+            ctxModalSetupMand: false,
+            ctxModalCarretelMand: false,
+            ctxDesmoldanteMand: "",
+            ctxModalTurnoMand: false,
+            ctxModalCorrigirMand: false,
+            ctxMotivoCorrMand: ""
+        });
+        Set(varProcessando, false);
+        ClearCollect(ColTabelaBitolas, fx_PNMandril);
+        If(
+            IsEmpty(colMaquinasMandril),
+            ClearCollect(colMaquinasMandril,
+                { Posto: "TERMOFUSAO",  Rotulo: "Solda Quente" },
+                { Posto: "VIBRACIONAL", Rotulo: "Solda Vibracional" }
             )
         );
         If(
-            varCompostoPermitida,
-            UpdateContext({
-                ctxAgora: Now(),
-                ctxModalSetupMand: false,
-                ctxModalCarretelMand: false,
-                ctxDesmoldanteMand: "",
-                ctxModalTurnoMand: false,
-                ctxModalCorrigirMand: false,
-                ctxMotivoCorrMand: ""
-            });
-            Set(varProcessando, false);
-            ClearCollect(ColTabelaBitolas, fx_PNMandril);
-            If(
-                IsEmpty(colMaquinasMandril),
-                ClearCollect(colMaquinasMandril,
-                    { Posto: "TERMOFUSAO",  Rotulo: "Solda Quente" },
-                    { Posto: "VIBRACIONAL", Rotulo: "Solda Vibracional" }
-                )
-            );
-            If(
-                IsEmpty(colDM_MANDREL),
-                IfError(
-                    ClearCollect(colDM_MANDREL, DM_MANDREL),
-                    Notify("Não consegui ler o set-up (DM_MANDREL). Toque em atualizar.", NotificationType.Error, 8000)
-                )
-            );
-            Set(varPostoAtivo, If(IsBlank(varPostoAtivo), First(colMaquinasMandril).Posto, varPostoAtivo));
-            Set(varModoMandril, "Velho");
-            Select(btn_CarregarPostoMand_2)
+            IsEmpty(colDM_MANDREL),
+           IfError(
+            ClearCollect(colDM_MANDREL, DM_MANDREL);
+            true,
+            Notify("Não consegui ler o set-up (DM_MANDREL). Toque em atualizar.", NotificationType.Error, 8000);
+            false
         )
+        );
+        Set(varPostoAtivo, If(IsBlank(varPostoAtivo), First(colMaquinasMandril).Posto, varPostoAtivo));
+        Set(varModoMandril, "Velho");
+        Select(btn_CarregarPostoMand_2)
     Children:
-      - tmr_Composto_scr_mandril_1:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - tmr_RelogioMand_2:
           Control: Timer@2.1.0
           Properties:
@@ -812,8 +780,7 @@ Screens:
                   fx_CorErro,
                   fx_CorBorda
               )
-            Default: |-
-              =If(varFichaAtiva.quantidade_mandril > 0, Text(varFichaAtiva.quantidade_mandril), "")
+            Default: =If(varFichaAtiva.quantidade_mandril > 0, Text(varFichaAtiva.quantidade_mandril), "")
             DelayOutput: =true
             DisplayMode: =If(varProduzindo && !varProcessando, DisplayMode.Edit, DisplayMode.Disabled)
             Font: =fx_FonteFamilia
@@ -3885,27 +3852,6 @@ Screens:
                                         !IsEmpty(Errors(Eventos_Producao)),
                                         Notify(
                                             "OP descartada, mas o evento de cancelamento NÃO gravou — o histórico vai ficar sem o motivo: " &
-                                            First(Errors(Eventos_Producao)).Message,
-                                            NotificationType.Error,
-                                            15000
-                                        )
-                                    );
-                                    // MEL-260: OP descartada nao conta como producao. Parcial ja gravado fica com 0 m.
-                                    ClearCollect(
-                                        colParcCancMand,
-                                        Filter(
-                                            Filter(Eventos_Producao, origem_ID = _r.ID) As _e0,
-                                            _e0.tipo.Value = "Parcial" && _e0.etapa.Value = "Mandril"
-                                        )
-                                    );
-                                    ForAll(
-                                        colParcCancMand As _ep,
-                                        Patch(Eventos_Producao, LookUp(Eventos_Producao, ID = _ep.ID), {metros: 0})
-                                    );
-                                    If(
-                                        !IsEmpty(Errors(Eventos_Producao)),
-                                        Notify(
-                                            "OP descartada, mas os parciais NÃO foram zerados e seguem no painel: " &
                                             First(Errors(Eventos_Producao)).Message,
                                             NotificationType.Error,
                                             15000

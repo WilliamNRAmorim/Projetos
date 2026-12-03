@@ -4,59 +4,25 @@ Screens:
       Fill: =fx_CorFundo
       LoadingSpinnerColor: =fx_CorInfo
       OnVisible: |-
-        =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
+        =UpdateContext({ctxAgora: Now()});
+        UpdateContext({
+            ctxIniBob: fx_JanelaInicioEm(ctxAgora),
+            ctxFimBob: fx_JanelaFimEm(ctxAgora)
+        });
+        Set(varProcessando, false);
+        ClearCollect(
+            colRefugoBob,
+            Sort(
+                Filter(
+                    Refugo_Bobinadeira,
+                    DataHoraRefugo >= ctxIniBob,
+                    DataHoraRefugo < ctxFimBob
                 ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-            )
-        );
-        If(
-            varCompostoPermitida,
-            UpdateContext({ctxAgora: Now()});
-            UpdateContext({
-                ctxIniBob: fx_JanelaInicioEm(ctxAgora),
-                ctxFimBob: fx_JanelaFimEm(ctxAgora)
-            });
-            Set(varProcessando, false);
-            ClearCollect(
-                colRefugoBob,
-                Sort(
-                    Filter(
-                        Refugo_Bobinadeira,
-                        DataHoraRefugo >= ctxIniBob,
-                        DataHoraRefugo < ctxFimBob
-                    ),
-                    DataHoraRefugo,
-                    SortOrder.Descending
-                )
+                DataHoraRefugo,
+                SortOrder.Descending
             )
         )
     Children:
-      - tmr_Composto_scr_RefugoBobinadeira_1:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - tmr_RelogioBob:
           Control: Timer@2.1.0
           Properties:
@@ -218,7 +184,7 @@ Screens:
             Height: =fx_AlturaCampo
             HoverFill: =fx_CorInfoSuave
             InputTextPlaceholder: ="Selecione na lista"
-            Items: =Colaboradores
+            Items: =Colaboradores.Nome
             PressedColor: =fx_CorSuperficie
             PressedFill: =fx_CorInfo
             SearchFields: =["field_1"]
@@ -388,10 +354,9 @@ Screens:
             DisplayMode: =If(varProcessando, DisplayMode.Disabled, DisplayMode.Edit)
             Font: =fx_FonteFamilia
             FontWeight: =FontWeight.Semibold
-            Format: =TextFormat.Text
             Height: =fx_AlturaCampo
             HintText: |-
-              ="Em kg · ex: 0,8 (800 g)"
+              ="ex: 0,8"
             HoverFill: =fx_CorInfoSuave
             PaddingLeft: =10
             RadiusBottomLeft: =fx_RaioS
@@ -722,8 +687,8 @@ Screens:
                   Height: =44
                   Size: =fx_FonteCorpo
                   Text: =Text(ThisItem.QuantidadeRefugo, "[$-pt-BR]#.##0,0##", "pt-BR")
-                  Width: =50
-                  X: =745
+                  Width: =80
+                  X: =731
             - lbl_RowTurnoBob:
                 Control: ModernText@1.0.0
                 Properties:
@@ -964,9 +929,13 @@ Screens:
             X: =483
             Y: =403
       - spr_ProcessandoBob:
-          Control: Spinner@1.4.6
+          Control: ModernSpinner@1.1.0
           Properties:
+            FontWeight: =""
             Height: =768
-            SpinnerSize: ='Spinner.SpinnerSize'.Huge
+            PaddingBottom: =362
+            PaddingLeft: =362
+            PaddingRight: =362
+            PaddingTop: =362
             Visible: =varProcessando
             Width: =1366

@@ -4,72 +4,38 @@ Screens:
       Fill: =fx_CorFundo
       LoadingSpinnerColor: =fx_CorInfo
       OnVisible: |-
-        =If(
-            IsBlank(varCompostoPermitida),
-            IfError(
-                With(
-                    {resComposto: Flow_Composto.Run()},
-                    Set(varCompostoPermitida, resComposto.permitido);
-                    Set(varCompostoMensagem, resComposto.mensagem)
-                ),
-                Set(varCompostoPermitida, false);
-                Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-            )
-        );
-        If(
-            varCompostoPermitida,
-            UpdateContext({
-                        ctxAgora: Now(),
-                        ctxSincExt: Now(),
-                        ctxIniDiaExt: fx_JanelaInicioEm(Now()),
-                        ctxFimDiaExt: fx_JanelaFimEm(Now()),
-                        ctxModalFinalizarExt: false,
-                        ctxModalEditarExt: false,
-                        ctxModalExcluirExt: false,
-                        ctxModalDelinExt: false,
-                        ctxTipoExcluirExt: "",
-                        ctxEditandoLanceExt: Blank(),
-                        ctxLanceExcluirExt: Blank(),
-                        ctxRefugoExcluirExt: Blank(),
-                        ctxCabineExt: LookUp(fx_CabinesTeste, Posto = varPostoAtivo)
-                    });
-                    Set(varProcessando, false);
-                    Concurrent(
-                        ClearCollect(colColabExt, Colaboradores),
-                        ClearCollect(colDefeitosExt, Choices(RegistrosInspeção.CodigoDefeito)),
-                        If(IsEmpty(colSpecExt), ClearCollect(colSpecExt, DM_TESTE_INSP)),
-                        IfError(ClearCollect(colLancesExt, Filter(RegistrosInspeção, OP_ID = gal_FilaExt.Selected.OP)); true, Notify("Não consegui ler os lances desta OP. Toque em atualizar antes de continuar.", NotificationType.Error, 8000)),
-                        IfError(ClearCollect(colRefugoExt, Filter(TiposErros, OP_ID = gal_FilaExt.Selected.OP)); true, Notify("Não consegui ler os reprovados desta OP. Toque em atualizar antes de continuar.", NotificationType.Error, 8000)),
-                        IfError(ClearCollect(
-                            colInspDiaExt,
-                            Filter(
-                                RegistrosInspeção,
-                                Created >= ctxIniDiaExt,
-                                Created < ctxFimDiaExt
-                            )
-                        ); true, Notify("Não consegui ler o total do dia. Toque em atualizar.", NotificationType.Error, 8000))
-                    )
-        )
+        =UpdateContext({
+                    ctxAgora: Now(),
+                    ctxSincExt: Now(),
+                    ctxIniDiaExt: fx_JanelaInicioEm(Now()),
+                    ctxFimDiaExt: fx_JanelaFimEm(Now()),
+                    ctxModalFinalizarExt: false,
+                    ctxModalEditarExt: false,
+                    ctxModalExcluirExt: false,
+                    ctxModalDelinExt: false,
+                    ctxTipoExcluirExt: "",
+                    ctxEditandoLanceExt: Blank(),
+                    ctxLanceExcluirExt: Blank(),
+                    ctxRefugoExcluirExt: Blank(),
+                    ctxCabineExt: LookUp(fx_CabinesTeste, Posto = varPostoAtivo)
+                });
+                Set(varProcessando, false);
+                Concurrent(
+                    ClearCollect(colColabExt, Colaboradores),
+                    ClearCollect(colDefeitosExt, Choices(RegistrosInspeção.CodigoDefeito)),
+                    If(IsEmpty(colSpecExt), ClearCollect(colSpecExt, DM_TESTE_INSP)),
+                    IfError(ClearCollect(colLancesExt, Filter(RegistrosInspeção, OP_ID = gal_FilaExt.Selected.OP)); true, Notify("Não consegui ler os lances desta OP. Toque em atualizar antes de continuar.", NotificationType.Error, 8000)),
+                    IfError(ClearCollect(colRefugoExt, Filter(TiposErros, OP_ID = gal_FilaExt.Selected.OP)); true, Notify("Não consegui ler os reprovados desta OP. Toque em atualizar antes de continuar.", NotificationType.Error, 8000)),
+                    IfError(ClearCollect(
+                        colInspDiaExt,
+                        Filter(
+                            RegistrosInspeção,
+                            Created >= ctxIniDiaExt,
+                            Created < ctxFimDiaExt
+                        )
+                    ); true, Notify("Não consegui ler o total do dia. Toque em atualizar.", NotificationType.Error, 8000))
+                )
     Children:
-      - tmr_Composto_scr_Finalizacao_1:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =true
-            Duration: =1800000
-            Fill: =fx_CorInfo
-            Font: =fx_FonteFamilia
-            OnTimerEnd: |-
-              =IfError(
-                  With(
-                      {resComposto: Flow_Composto.Run()},
-                      Set(varCompostoPermitida, resComposto.permitido);
-                      Set(varCompostoMensagem, resComposto.mensagem)
-                  ),
-                  Set(varCompostoPermitida, false);
-                  Set(varCompostoMensagem, "Falha ao validar acesso. Tente novamente.")
-              )
-            Repeat: =true
-            Visible: =false
       - tmr_RelogioExt:
           Control: Timer@2.1.0
           Properties:
@@ -1102,18 +1068,7 @@ Screens:
                   Icon: ="Delete"
                   IconColor: =fx_CorErro
                   OnSelect: |-
-                    =IfError(
-                        ClearCollect(
-                            colPalletExcExt,
-                            Filter(
-                                Filter(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID),
-                                !IsBlank(Find(";" & Text(ThisItem.ID, "[$-en-US]0") & ";", ";" & LanceIDs & ";"))
-                            )
-                        ); true,
-                        Clear(colPalletExcExt);
-                        Notify("Não consegui conferir os pallets desta OP. Confira com a supervisão se o lance já foi impresso antes de excluir.", NotificationType.Warning, 8000)
-                    );
-                    UpdateContext({
+                    =UpdateContext({
                         ctxLanceExcluirExt: ThisItem,
                         ctxTipoExcluirExt: "LANCE",
                         ctxModalExcluirExt: true
@@ -1250,8 +1205,7 @@ Screens:
                   Icon: ="Delete"
                   IconColor: =fx_CorErro
                   OnSelect: |-
-                    =Clear(colPalletExcExt);
-                    UpdateContext({
+                    =UpdateContext({
                         ctxRefugoExcluirExt: ThisItem,
                         ctxTipoExcluirExt: "REFUGO",
                         ctxModalExcluirExt: true
@@ -1370,7 +1324,7 @@ Screens:
             Text: ="Finalizar Ordem"
             Visible: =fx_EstadoContinuo(gal_FilaExt.Selected.status_processo) = "PRODUZINDO"
             Width: =360
-            X: =680
+            X: =580
             Y: =700
       - rct_DivisorLateralExt:
           Control: Rectangle@2.3.0
@@ -1503,94 +1457,82 @@ Screens:
             Height: =62
             HoverFill: =fx_CorInfoSuave
             OnSelect: |-
-              =IfError(
-                  ClearCollect(colPalletImpExt, Filter(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID)); true,
-                  Clear(colPalletImpExt);
-                  Notify("Não consegui ler os pallets já impressos desta OP. Confira os lances antes de imprimir.", NotificationType.Warning, 6000)
+              =If(
+                  CountRows(colLancesExt) > 26,
+                  Notify("Esta OP tem mais de 26 lances. A ficha impressa mostra os 26 primeiros; o total impresso continua sendo o total real.", NotificationType.Warning, 10000)
               );
+              Set(varFichaIDImp, gal_FilaExt.Selected.ID);
+              Set(varFalhaRegManual, false);
+              Set(varPackingManual, false);
+              Set(varPalletTxt, "");
               If(
-                  !IsEmpty(colPalletImpExt)
-                  && !IsEmpty(
-                      Filter(
-                          colLancesExt As _l,
-                          IsEmpty(Filter(colPalletImpExt, !IsBlank(Find(";" & Text(_l.ID, "[$-en-US]0") & ";", ";" & LanceIDs & ";"))))
-                      )
+                  CountRows(colLancesExt) > 0
+                  && CountRows(colLancesExt) <= 26
+                  && (
+                      IsBlank(LookUp(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID).ID)
+                      || LookUp(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID).QtdLances <> CountRows(colLancesExt)
+                      || LookUp(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID).TotalM <> Sum(colLancesExt, Quantidade)
                   ),
-                  Notify("Esta OP já tem pallet impresso. Os lances novos vão num pallet separado: confira os lances marcados e imprima.", NotificationType.Warning, 8000);
-                  Select(btn_DividirPalletExt),
-                  If(
-                      CountRows(colLancesExt) > 26,
-                      Notify("Esta OP tem mais de 26 lances. A ficha impressa mostra os 26 primeiros; o total impresso continua sendo o total real.", NotificationType.Warning, 10000)
-                  );
-                  Set(varFichaIDImp, gal_FilaExt.Selected.ID);
-                  Set(varFalhaRegManual, false);
-                  Set(varPackingManual, false);
-                  Set(varPalletTxt, "");
-                  If(
-                      CountRows(colLancesExt) > 0
-                      && CountRows(colLancesExt) <= 26
-                      && IsEmpty(colPalletImpExt),
-                      Set(varProcessando, true);
-                      IfError(
-                          Patch(
-                              Packing_Pallets,
-                              Defaults(Packing_Pallets),
-                              {
-                                  Title: Text(gal_FilaExt.Selected.OP, "[$-en-US]0"),
-                                  FichaID: gal_FilaExt.Selected.ID,
-                                  Pallet: 1,
-                                  LanceIDs: Concat(colLancesExt, Text(ID, "[$-en-US]0"), ";"),
-                                  QtdLances: CountRows(colLancesExt),
-                                  TotalM: Sum(colLancesExt, Quantidade),
-                                  Turno: fx_TurnoEm(Now()),
-                                  DataHoraImp: Now()
-                              }
-                          );
-                          true,
-                          Notify("A impressão segue. O registro do pallet será feito ao finalizar. (" & FirstError.Message & ")", NotificationType.Warning, 8000);
-                          true
+                  Set(varProcessando, true);
+                  IfError(
+                      Patch(
+                          Packing_Pallets,
+                          Coalesce(LookUp(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID), Defaults(Packing_Pallets)),
+                          {
+                              Title: Text(gal_FilaExt.Selected.OP, "[$-en-US]0"),
+                              FichaID: gal_FilaExt.Selected.ID,
+                              Pallet: 1,
+                              LanceIDs: Concat(colLancesExt, Text(ID, "[$-en-US]0"), ";"),
+                              QtdLances: CountRows(colLancesExt),
+                              TotalM: Sum(colLancesExt, Quantidade),
+                              Turno: fx_TurnoEm(Now()),
+                              DataHoraImp: Now()
+                          }
                       );
-                      Set(varProcessando, false)
+                      true,
+                      Notify("A impressão segue. O registro do pallet será feito ao finalizar. (" & FirstError.Message & ")", NotificationType.Warning, 8000);
+                      true
                   );
-                  Set(varImpQtd, CountRows(colLancesExt));
-                  Set(varImpTotal, Sum(colLancesExt, Quantidade));
-                  Set(VarMangueiraOP, gal_FilaExt.Selected.OP);
-                  Set(varMangueiraImp, gal_FilaExt.Selected.Mangueira);
-                  Set(varTotalImp, fx_QtdBR(Coalesce(Sum(colLancesExt, Quantidade), 0)));
-                  Set(
-                      varHTMLLances,
-                      "<table style='border-collapse:collapse;width:100%'>"
-                      & "<tr style='background:#d0d0d0'><th style='border:1px solid #000;padding:10px 12px;font-size:20px;width:8%'>N°</th><th style='border:1px solid #000;padding:10px 12px;font-size:20px;width:27%'>QTY (m)</th><th style='border:1px solid #000;padding:10px 12px;font-size:20px;width:8%'>N°</th><th style='border:1px solid #000;padding:10px 12px;font-size:20px'>QTY (m)</th></tr>"
-                      & Concat(
-                          ForAll(
-                              Sequence(13) As _i,
-                              {
-                                  linha:
-                                      "<tr><td style='border:1px solid #000;padding:10px 12px;font-size:20px'>"
-                                      & Text(_i.Value, "[$-en-US]0")
-                                      & "</td><td style='border:1px solid #000;padding:10px 12px;font-size:20px'>"
-                                      & If(
-                                          CountRows(colLancesExt) >= _i.Value,
-                                          fx_QtdBR(Index(colLancesExt, _i.Value).Quantidade),
-                                          "0,00"
-                                      )
-                                      & "</td><td style='border:1px solid #000;padding:10px 12px;font-size:20px'>"
-                                      & Text(_i.Value + 13, "[$-en-US]0")
-                                      & "</td><td style='border:1px solid #000;padding:10px 12px;font-size:20px'>"
-                                      & If(
-                                          CountRows(colLancesExt) >= _i.Value + 13,
-                                          fx_QtdBR(Index(colLancesExt, _i.Value + 13).Quantidade),
-                                          "0,00"
-                                      )
-                                      & "</td></tr>"
-                              }
-                          ),
-                          linha
-                      )
-                      & "</table>"
-                  );
-                  Navigate(TelaImpressao, ScreenTransition.None)
-              )
+                  Set(varProcessando, false)
+              );
+              Set(varImpQtd, CountRows(colLancesExt));
+              Set(varImpTotal, Sum(colLancesExt, Quantidade));
+              Set(VarMangueiraOP, gal_FilaExt.Selected.OP);
+              Set(varMangueiraImp, gal_FilaExt.Selected.Mangueira);
+              Set(varTotalImp, fx_QtdBR(Coalesce(Sum(colLancesExt, Quantidade), 0)));
+              Set(
+                  varHTMLLances,
+                  "<table style='border-collapse:collapse;width:100%'>"
+                  & "<tr style='background:#d0d0d0'><th style='border:1px solid #000;padding:10px 12px;font-size:20px;width:8%'>N°</th><th style='border:1px solid #000;padding:10px 12px;font-size:20px;width:27%'>QTY (m)</th><th style='border:1px solid #000;padding:10px 12px;font-size:20px;width:8%'>N°</th><th style='border:1px solid #000;padding:10px 12px;font-size:20px'>QTY (m)</th></tr>"
+                  & Concat(
+                      ForAll(
+                          Sequence(13) As _i,
+                          {
+                              linha:
+                                  "<tr><td style='border:1px solid #000;padding:10px 12px;font-size:20px'>"
+                                  & Text(_i.Value, "[$-en-US]0")
+                                  & "</td><td style='border:1px solid #000;padding:10px 12px;font-size:20px'>"
+                                  & If(
+                                      CountRows(colLancesExt) >= _i.Value,
+                                      fx_QtdBR(Index(colLancesExt, _i.Value).Quantidade),
+                                      "0,00"
+                                  )
+                                  & "</td><td style='border:1px solid #000;padding:10px 12px;font-size:20px'>"
+                                  & Text(_i.Value + 13, "[$-en-US]0")
+                                  & "</td><td style='border:1px solid #000;padding:10px 12px;font-size:20px'>"
+                                  & If(
+                                      CountRows(colLancesExt) >= _i.Value + 13,
+                                      fx_QtdBR(Index(colLancesExt, _i.Value + 13).Quantidade),
+                                      "0,00"
+                                  )
+                                  & "</td></tr>"
+                          }
+                      ),
+                      linha
+                  )
+                  & "</table>"
+              );
+              Navigate(TelaImpressao, ScreenTransition.None)
             PressedFill: =fx_CorInfoSuave
             RadiusBottomLeft: =fx_Raio
             RadiusBottomRight: =fx_Raio
@@ -1836,7 +1778,7 @@ Screens:
             PaddingRight: =0
             PaddingTop: =0
             Size: =fx_FonteSecao
-            Text: ="Versão 0.4.4"
+            Text: ="Versão 0.4.3"
             Width: =183
             X: =1168
             Y: =710
@@ -2119,7 +2061,7 @@ Screens:
             Text: ="Iniciar Inspeção"
             Visible: =fx_EstadoContinuo(gal_FilaExt.Selected.status_processo) = "AGUARDANDO"
             Width: =360
-            X: =680
+            X: =589
             Y: =700
       - btn_AdicionarLanceExt:
           Control: Classic/Button@2.2.0
@@ -2304,6 +2246,115 @@ Screens:
             Width: =106
             X: =503
             Y: =638
+      - btn_PackingManualExt:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =fx_CorBorda
+            BorderThickness: =1
+            Color: =fx_CorTexto
+            DisplayMode: =If(varProcessando, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =44
+            HoverFill: =fx_CorInfoSuave
+            OnSelect: |-
+              =Set(varPackingManual, true);
+              Set(varFalhaRegManual, false);
+              Set(varFichaIDImp, Blank());
+              Set(varPalletTxt, "");
+              // Blank() sozinho não dá tipo à variável (Studio: "No type found for variable"). LookUp que nunca acha devolve vazio COM o tipo do registro.
+              Set(varManualFicha, LookUp(ficha_producao, ID = -1));
+              Set(varManualReg, LookUp(Packing_Manual, ID = -1));
+              Set(VarMangueiraOP, Blank());
+              Set(varMangueiraImp, "");
+              Set(varTotalImp, "");
+              Set(varHTMLLances, "");
+              ClearCollect(colLancesMan, ForAll(Sequence(26), {Idx: Value, Txt: ""}));
+              Navigate(TelaImpressao, ScreenTransition.None)
+            PressedFill: =fx_CorInfoSuave
+            RadiusBottomLeft: =fx_Raio
+            RadiusBottomRight: =fx_Raio
+            RadiusTopLeft: =fx_Raio
+            RadiusTopRight: =fx_Raio
+            Size: =fx_FonteCorpo
+            Text: ="ㅤㅤPacking manual"
+            Width: =183
+            X: =1168
+            Y: =690
+      - btn_DividirPalletExt:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =If(Self.DisplayMode = DisplayMode.Edit, fx_CorInfo, fx_CorBorda)
+            BorderThickness: =1
+            Color: =If(Self.DisplayMode = DisplayMode.Edit, fx_CorInfo, fx_CorRotulo)
+            DisplayMode: |-
+              =If(
+                  IsBlank(gal_FilaExt.Selected.ID) || IsEmpty(colLancesExt) || varProcessando,
+                  DisplayMode.Disabled,
+                  DisplayMode.Edit
+              )
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =fx_AlturaAcao
+            HoverFill: =fx_CorInfoSuave
+            OnSelect: |-
+              =IfError(
+                  ClearCollect(colPalletJa, Filter(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID)); true,
+                  Clear(colPalletJa);
+                  Notify("Não consegui ler os pallets já impressos desta OP. Confira os lances antes de imprimir.", NotificationType.Warning, 6000)
+              );
+              ClearCollect(
+                  colPalletSel,
+                  ForAll(
+                      Sequence(CountRows(colLancesExt)) As _i,
+                      With(
+                          {
+                              _id: Index(colLancesExt, _i.Value).ID,
+                              _pal: LookUp(colPalletJa, !IsBlank(Find(";" & Text(Index(colLancesExt, _i.Value).ID, "[$-en-US]0") & ";", ";" & LanceIDs & ";"))).Pallet
+                          },
+                          {
+                              N: _i.Value,
+                              ID: _id,
+                              Qtd: Index(colLancesExt, _i.Value).Quantidade,
+                              Pal: _pal,
+                              Sel: IsBlank(_pal)
+                          }
+                      )
+                  )
+              );
+              Reset(inp_PalletNumExt);
+              Set(varModalPalletExt, true)
+            PressedFill: =fx_CorInfoSuave
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteCorpo
+            Text: ="ㅤㅤDividir pallet"
+            Width: =165
+            X: =961
+            Y: =700
+      - ico_PackingManualExt:
+          Control: ModernIcon@1.1.1
+          Properties:
+            DisplayMode: =btn_PackingManualExt.DisplayMode
+            Height: =24
+            IconColor: =fx_CorInfo
+            OnSelect: =Select(btn_PackingManualExt)
+            Width: =24
+            X: =1186
+            Y: =700
+      - ico_DividirPalletExt:
+          Control: ModernIcon@1.1.1
+          Properties:
+            DisplayMode: =btn_DividirPalletExt.DisplayMode
+            Height: =24
+            Icon: ="Cut"
+            IconColor: =If(btn_DividirPalletExt.DisplayMode = DisplayMode.Edit, fx_CorInfo, fx_CorRotulo)
+            OnSelect: =Select(btn_DividirPalletExt)
+            Width: =24
+            X: =977
+            Y: =716
       - cntr_FinalizarExt:
           Control: GroupContainer@1.5.0
           Variant: ManualLayout
@@ -2530,11 +2581,14 @@ Screens:
                             With(
                                 { _carretel: _r.'Carretel Entrada' },
                                 If(
-                                    IsEmpty(Filter(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID)),
+                                    With(
+                                        { _pk: Filter(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID) },
+                                        IsEmpty(_pk) || Sum(_pk, QtdLances) <> CountRows(colLancesExt) || Abs(Sum(_pk, TotalM) - _total) > 0.005
+                                    ),
                                     IfError(
                                         Patch(
                                             Packing_Pallets,
-                                            Defaults(Packing_Pallets),
+                                            Coalesce(LookUp(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID), Defaults(Packing_Pallets)),
                                             {
                                                 Title: Text(gal_FilaExt.Selected.OP, "[$-en-US]0"),
                                                 FichaID: gal_FilaExt.Selected.ID,
@@ -2709,11 +2763,7 @@ Screens:
                   Text: |-
                     =If(
                         ctxTipoExcluirExt = "LANCE",
-                        If(
-                            IsEmpty(colPalletExcExt),
-                            "Lance de " & ctxLanceExcluirExt.Quantidade & " m sai do total aprovado da OP. A exclusão é definitiva.",
-                            "Lance no pallet " & Text(First(colPalletExcExt).Pallet, "[$-en-US]0") & " (já impresso, talvez já no SAP). Reimprima o pallet e peça estorno de " & ctxLanceExcluirExt.Quantidade & " m no SAP."
-                        ),
+                        "Lance de " & ctxLanceExcluirExt.Quantidade & " m sai do total aprovado da OP. A exclusão é definitiva.",
                         "Reprovado de " & ctxRefugoExcluirExt.Quantidade & " m (" & ctxRefugoExcluirExt.CodigoErro & ") sai do refugo da OP. A exclusão é definitiva."
                     )
                   Width: =456
@@ -2730,8 +2780,7 @@ Screens:
                   Height: =fx_AlturaAcaoS
                   HoverFill: =fx_CorFundo
                   OnSelect: |-
-                    =Clear(colPalletExcExt);
-                    UpdateContext({
+                    =UpdateContext({
                         ctxModalExcluirExt: false,
                         ctxTipoExcluirExt: "",
                         ctxLanceExcluirExt: Blank(),
@@ -2768,44 +2817,6 @@ Screens:
                         If(
                             !IsEmpty(Errors(RegistrosInspeção)),
                             Notify("Falha ao excluir o lance: " & First(Errors(RegistrosInspeção)).Message, NotificationType.Error, 10000),
-                            IfError(
-                                Patch(
-                                    Lances_Excluidos,
-                                    Defaults(Lances_Excluidos),
-                                    {
-                                        Title: Text(gal_FilaExt.Selected.OP, "[$-en-US]0"),
-                                        LanceID: ctxLanceExcluirExt.ID,
-                                        Metros: ctxLanceExcluirExt.Quantidade,
-                                        Pallet: Coalesce(First(colPalletExcExt).Pallet, 0),
-                                        PalletID: First(colPalletExcExt).ID,
-                                        Cabine: ctxCabineExt.Posto,
-                                        Operador: cmb_OperadorExt.Selected.Nome,
-                                        DataHoraLance: ctxLanceExcluirExt.DataHoraInspecao
-                                    }
-                                ); true,
-                                Notify("Lance excluído, mas o registro da exclusão não foi gravado: " & FirstError.Message, NotificationType.Warning, 8000); true
-                            );
-                            If(
-                                !IsEmpty(colPalletExcExt),
-                                With(
-                                    {
-                                        _pal: First(colPalletExcExt),
-                                        _idTxt: Text(ctxLanceExcluirExt.ID, "[$-en-US]0")
-                                    },
-                                    IfError(
-                                        Patch(
-                                            Packing_Pallets,
-                                            LookUp(Packing_Pallets, ID = _pal.ID),
-                                            {
-                                                LanceIDs: Concat(Filter(Split(_pal.LanceIDs, ";"), Value <> _idTxt), Value, ";"),
-                                                QtdLances: _pal.QtdLances - 1,
-                                                TotalM: Round(_pal.TotalM - ctxLanceExcluirExt.Quantidade, 2)
-                                            }
-                                        ); true,
-                                        Notify("O lance foi excluído, mas o pallet " & Text(_pal.Pallet, "[$-en-US]0") & " não foi atualizado: " & FirstError.Message & ". Avise a supervisão.", NotificationType.Warning, 12000); true
-                                    )
-                                )
-                            );
                             Concurrent(
                                 IfError(ClearCollect(colLancesExt, Filter(RegistrosInspeção, OP_ID = gal_FilaExt.Selected.OP)); true, Notify("Não consegui ler os lances desta OP. Toque em atualizar antes de continuar.", NotificationType.Error, 8000)),
                                 IfError(ClearCollect(
@@ -2817,11 +2828,7 @@ Screens:
                                     )
                                 ); true, Notify("Não consegui ler o total do dia. Toque em atualizar.", NotificationType.Error, 8000))
                             );
-                            If(
-                                IsEmpty(colPalletExcExt),
-                                Notify("Lance excluído.", NotificationType.Success, 3000),
-                                Notify("Lance excluído. Reimprima o pallet " & Text(First(colPalletExcExt).Pallet, "[$-en-US]0") & " e peça o estorno de " & ctxLanceExcluirExt.Quantidade & " m no SAP.", NotificationType.Warning, 15000)
-                            )
+                            Notify("Lance excluído.", NotificationType.Success, 3000)
                         ),
                         Remove(TiposErros, ctxRefugoExcluirExt);
                         If(
@@ -3259,117 +3266,6 @@ Screens:
                   Width: =190
                   X: =773
                   Y: =620
-      - btn_PackingManualExt:
-          Control: Classic/Button@2.2.0
-          Properties:
-            BorderColor: =fx_CorBorda
-            BorderThickness: =1
-            Color: =fx_CorTexto
-            DisplayMode: =If(varProcessando, DisplayMode.Disabled, DisplayMode.Edit)
-            Fill: =fx_CorSuperficie
-            Font: =fx_FonteFamilia
-            Height: =44
-            HoverFill: =fx_CorInfoSuave
-            OnSelect: |-
-              =Set(varPackingManual, true);
-              Set(varFalhaRegManual, false);
-              Set(varFichaIDImp, Blank());
-              Set(varPalletTxt, "");
-              // Blank() sozinho não dá tipo à variável (Studio: "No type found for variable"). LookUp que nunca acha devolve vazio COM o tipo do registro.
-              Set(varManualFicha, LookUp(ficha_producao, ID = -1));
-              Set(varManualReg, LookUp(Packing_Manual, ID = -1));
-              Set(VarMangueiraOP, Blank());
-              Set(varMangueiraImp, "");
-              Set(varTotalImp, "");
-              Set(varHTMLLances, "");
-              ClearCollect(colLancesMan, ForAll(Sequence(26), {Idx: Value, Txt: ""}));
-              Navigate(TelaImpressao, ScreenTransition.None)
-            PressedFill: =fx_CorInfoSuave
-            RadiusBottomLeft: =fx_Raio
-            RadiusBottomRight: =fx_Raio
-            RadiusTopLeft: =fx_Raio
-            RadiusTopRight: =fx_Raio
-            Size: =fx_FonteCorpo
-            Text: ="ㅤㅤPacking manual"
-            Width: =183
-            X: =1168
-            Y: =690
-      - ico_PackingManualExt:
-          Control: ModernIcon@1.1.1
-          Properties:
-            DisplayMode: =btn_PackingManualExt.DisplayMode
-            Height: =24
-            Icon: ="Add"
-            IconColor: =fx_CorInfo
-            OnSelect: =Select(btn_PackingManualExt)
-            Width: =24
-            X: =1186
-            Y: =700
-      - btn_DividirPalletExt:
-          Control: Classic/Button@2.2.0
-          Properties:
-            BorderColor: =If(Self.DisplayMode = DisplayMode.Edit, fx_CorInfo, fx_CorBorda)
-            BorderThickness: =1
-            Color: =If(Self.DisplayMode = DisplayMode.Edit, fx_CorInfo, fx_CorRotulo)
-            DisplayMode: |-
-              =If(
-                  IsBlank(gal_FilaExt.Selected.ID) || IsEmpty(colLancesExt) || varProcessando,
-                  DisplayMode.Disabled,
-                  DisplayMode.Edit
-              )
-            Fill: =fx_CorSuperficie
-            Font: =fx_FonteFamilia
-            FontWeight: =FontWeight.Semibold
-            Height: =fx_AlturaAcao
-            HoverFill: =fx_CorInfoSuave
-            OnSelect: |-
-              =IfError(
-                  ClearCollect(colPalletJa, Filter(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID)); true,
-                  Clear(colPalletJa);
-                  Notify("Não consegui ler os pallets já impressos desta OP. Confira os lances antes de imprimir.", NotificationType.Warning, 6000)
-              );
-              ClearCollect(
-                  colPalletSel,
-                  ForAll(
-                      Sequence(CountRows(colLancesExt)) As _i,
-                      With(
-                          {
-                              _id: Index(colLancesExt, _i.Value).ID,
-                              _pal: LookUp(colPalletJa, !IsBlank(Find(";" & Text(Index(colLancesExt, _i.Value).ID, "[$-en-US]0") & ";", ";" & LanceIDs & ";"))).Pallet
-                          },
-                          {
-                              N: _i.Value,
-                              ID: _id,
-                              Qtd: Index(colLancesExt, _i.Value).Quantidade,
-                              Pal: _pal,
-                              Sel: IsBlank(_pal)
-                          }
-                      )
-                  )
-              );
-              Reset(inp_PalletNumExt);
-              Set(varModalPalletExt, true)
-            PressedFill: =fx_CorInfoSuave
-            RadiusBottomLeft: =fx_RaioS
-            RadiusBottomRight: =fx_RaioS
-            RadiusTopLeft: =fx_RaioS
-            RadiusTopRight: =fx_RaioS
-            Size: =fx_FonteCorpo
-            Text: ="ㅤㅤDividir pallet"
-            Width: =165
-            X: =961
-            Y: =700
-      - ico_DividirPalletExt:
-          Control: ModernIcon@1.1.1
-          Properties:
-            DisplayMode: =btn_DividirPalletExt.DisplayMode
-            Height: =24
-            Icon: ="Cut"
-            IconColor: =If(btn_DividirPalletExt.DisplayMode = DisplayMode.Edit, fx_CorInfo, fx_CorRotulo)
-            OnSelect: =Select(btn_DividirPalletExt)
-            Width: =24
-            X: =977
-            Y: =716
       - cntr_PalletExt:
           Control: GroupContainer@1.5.0
           Variant: ManualLayout
@@ -3479,7 +3375,6 @@ Screens:
                   Color: =fx_CorAlerta
                   Font: =fx_FonteFamilia
                   FontWeight: =FontWeight.Bold
-                  Height: =40
                   Size: =fx_FonteApoio
                   Text: |-
                     ="⚠ " & CountRows(Filter(colPalletSel, Sel && !IsBlank(Pal) && Pal <> Value(inp_PalletNumExt.Text)))
@@ -3542,7 +3437,6 @@ Screens:
                   RadiusTopRight: =fx_RaioS
                   Size: =fx_FonteCorpo
                   Text: ="Inverter seleção"
-                  Width: =160
                   X: =575
                   Y: =530
             - btn_CancelarPalletExt:
