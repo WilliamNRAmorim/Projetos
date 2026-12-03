@@ -43,7 +43,7 @@ Por quê: a fonte `Tempos` do app (Material, TempoMinPc; 3.995 linhas) estava **
 ## v1.1.0 (02/12/2026): tempos por tipo
 Por quê: o app usava a mesma fonte de montagem para todas as células, inclusive CORTE-* e BUNDLE. O `PN prod time.xlsx` tem 3 tabelas (`Tempos_montagem`, `Tempos_corte` com "min / pc" e `Tempos_bundle` com "Labour (min/bundl)" = minutos por bundle). Agora a lista guarda o tipo e o app lê o tempo certo por célula.
 - Lista `Tempos_Montagem` ganha a coluna `Tipo`: texto de uma linha, indexada, sem valor padrão. Valores: `MONTAGEM`, `CORTE`, `BUNDLE`.
-- Script `GMS_LerTemposMontagem.ts` v1.1.0: lê as 3 tabelas (por nome, com fallback pela aba; tabela de corte ou bundle ausente dá erro). Chave = Tipo + Material. Saída com `porTipo` e `k` em `novos` e `alterados`. Gravar no OneDrive (`Documents\Office Scripts`) como `GMS_LerTemposMontagem_v110`.
+- Script `GMS_LerTemposMontagem.ts` v1.1.0: lê as 3 tabelas (por nome, com fallback pela aba; tabela de corte ou bundle ausente dá erro). Chave = Tipo + Material. Saída com `porTipo` e `k` em `novos` e `alterados`. Gravado no OneDrive em 03/12 como `GMS_LerTemposMontagem_v110.osts` (driveItem 015E3M6Z6FTGCMGPF63NGYVP3PYK5ZREYS).
 - No fluxo `GMS_Tempos_Sync`:
   1. **Get items**: selecionar também `Tipo` (`ID,Title,TempoMinPc,Tipo`) e **subir o limite de paginação para 20.000** (a lista passa de 5.000; com o limite antigo o script veria só 5.000 itens e recriaria os outros a cada execução, revisor 02/12).
   1b. **Trava**: logo depois do Get items, condição `length(body('Get_items')?['value'])` < ItemCount da lista (Send an HTTP request to SharePoint `_api/web/lists/getbytitle('Tempos_Montagem')?$select=ItemCount`) → Terminate com falha. Evita duplicar se a paginação voltar a cortar.
