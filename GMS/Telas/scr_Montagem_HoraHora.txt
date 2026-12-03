@@ -527,7 +527,7 @@ Screens:
                               InicioEm: _agora,
                               QtdProduzida: 0,
                               MetaHora: With(
-                                  {_t: LookUp(Tempos, Material = Upper(Trim(txt_prod_pn_m_1.Text))).TempoMinPc},
+                                  {_t: fx_TempoMinPc(txt_prod_pn_m_1.Text, varCelulaMontagem)},
                                   If(Coalesce(_t, 0) <= 0, 0, Round(60 / _t, 4))
                               ),
                               Status: "EmAndamento"
@@ -797,8 +797,8 @@ Screens:
                                 ),
                                 Coalesce(ThisItem.DuracaoRealMin, ThisItem.DuracaoMin)),
                             _meta: With(
-                                {_t: LookUp(Tempos, Material = Upper(Trim(ThisItem.PN))).TempoMinPc},
-                                If(Coalesce(_t, 0) <= 0, -1, ThisItem.QtdOT * _t)
+                                {_t: If(Coalesce(ThisItem.MetaHora, 0) > 0, 60 / ThisItem.MetaHora, fx_TempoMinPc(ThisItem.PN, varCelulaMontagem))},
+                                If(Coalesce(_t, 0) <= 0, -1, Round(ThisItem.QtdOT * _t, 6))
                             )
                         },
                         If(_meta > 0 && _real > _meta,
@@ -889,8 +889,8 @@ Screens:
                                 ),
                                 Coalesce(ThisItem.DuracaoRealMin, ThisItem.DuracaoMin)),
                             _meta: With(
-                                {_t: LookUp(Tempos, Material = Upper(Trim(ThisItem.PN))).TempoMinPc},
-                                If(Coalesce(_t, 0) <= 0, -1, ThisItem.QtdOT * _t)
+                                {_t: If(Coalesce(ThisItem.MetaHora, 0) > 0, 60 / ThisItem.MetaHora, fx_TempoMinPc(ThisItem.PN, varCelulaMontagem))},
+                                If(Coalesce(_t, 0) <= 0, -1, Round(ThisItem.QtdOT * _t, 6))
                             )
                         },
                         If(_meta > 0 && _real > _meta,
@@ -903,11 +903,11 @@ Screens:
                   Size: =fx_FonteCorpo
                   Text: |-
                     =With(
-                        {_t: LookUp(Tempos, Material = Upper(Trim(ThisItem.PN))).TempoMinPc},
+                        {_t: If(Coalesce(ThisItem.MetaHora, 0) > 0, 60 / ThisItem.MetaHora, fx_TempoMinPc(ThisItem.PN, varCelulaMontagem))},
                         If(
                             Coalesce(_t, 0) <= 0,
                             "—",
-                            Text(RoundDown(ThisItem.QtdOT * _t, 0), "0") & " min"
+                            Text(RoundDown(Round(ThisItem.QtdOT * _t, 6), 0), "0") & " min"
                         )
                     )
                   Width: =64
@@ -935,7 +935,7 @@ Screens:
                     );
                     With(
                         {
-                            _t: Coalesce(LookUp(Tempos, Material = Upper(Trim(ThisItem.PN))).TempoMinPc, 0),
+                            _t: Coalesce(If(Coalesce(ThisItem.MetaHora, 0) > 0, 60 / ThisItem.MetaHora, fx_TempoMinPc(ThisItem.PN, varCelulaMontagem)), 0),
                             _bruto: RoundDown(DateDiff(ThisItem.InicioEm, Now(), TimeUnit.Minutes), 0),
                             _desc: Coalesce(
                                 Sum(
@@ -952,10 +952,10 @@ Screens:
                         Set(varBrutoPop, _bruto);
                         Set(varDescontoPop, _desc);
                         Set(varDuracaoPop, Max(_bruto - _desc, 0));
-                        Set(varMetaPop, If(_t <= 0, -1, RoundDown(ThisItem.QtdOT * _t, 0)));
+                        Set(varMetaPop, If(_t <= 0, -1, RoundDown(Round(ThisItem.QtdOT * _t, 6), 0)));
                         UpdateContext({
                             ctxPopExcesso: _t > 0 &&
-                                Max(_bruto - _desc, 0) > RoundDown(ThisItem.QtdOT * _t, 0)
+                                Max(_bruto - _desc, 0) > RoundDown(Round(ThisItem.QtdOT * _t, 6), 0)
                         })
                     );
                     Reset(txt_pop_qtd_m_1);
@@ -1757,8 +1757,8 @@ Screens:
               Set(varLiquidoFim, Max(varDuracaoFim - varDescontoFim, 0));
               Set(varMetaFim,
                   With(
-                      {_t: LookUp(Tempos, Material = Upper(Trim(varPNAtivo.PN))).TempoMinPc},
-                      If(Coalesce(_t, 0) <= 0, 0, RoundDown(varPNAtivo.QtdOT * _t, 0))
+                      {_t: If(Coalesce(varPNAtivo.MetaHora, 0) > 0, 60 / varPNAtivo.MetaHora, fx_TempoMinPc(varPNAtivo.PN, varCelulaMontagem))},
+                      If(Coalesce(_t, 0) <= 0, 0, RoundDown(Round(varPNAtivo.QtdOT * _t, 6), 0))
                   )
               );
               Set(varObsFim, Trim(txt_pop_obs_m_1.Text));

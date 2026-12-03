@@ -1,5 +1,7 @@
 // =============================================================================
-//  GMS · App.Formulas · v3.0.19 · 2026-11-13
+//  GMS · App.Formulas · v3.0.22 · 2026-12-03
+//  [v3.0.22] = v3.0.19 publicada + fx_TipoTempo e fx_TempoMinPc (MEL-132, tempos por tipo da célula).
+//  A v3.0.20 (MEL-280) e a v3.0.21 entregues não estão aqui: ver Telas/_aguarda_publicar/.
 //  Arquivo ÚNICO. Base: export do Studio de 30/09/2026 (o cabeçalho dele ainda dizia
 //  v2.8, mas o conteúdo já era v2.8 + a §14 do Painel colada por cima).
 //  [05/10] Parte do texto original deste cabeçalho estava truncada e foi reescrita só com
@@ -1626,6 +1628,16 @@ fx_CelulasMontagem =
         {Ord: 11, Celula: "CORTE-AUW",       Sigla: "CA",   Cor: ColorValue("#6366F1")},
         {Ord: 12, Celula: "CORTE-AGCO",      Sigla: "CAGC", Cor: ColorValue("#A855F7")}
     );
+
+// Tempo padrão por PN e célula (min/peça; na célula BUNDLE, min/bundle). Fonte: lista Tempos_Montagem,
+// mantida pelo fluxo GMS_Tempos_Sync a partir das abas Tempos Montagem, Tempos Corte e Tempos bundle do
+// PN prod time.xlsx. CORTE-* lê o tempo de corte, BUNDLE o de bundle, o resto o de montagem. Sem tempo: Blank().
+// [v3.0.22] Lê fonte (exceção ao item 4 do cabeçalho, como fx_VelocidadeTeorica); fora de propriedade de pintura (lição 4.4).
+fx_TipoTempo(celula: Text): Text =
+    If(StartsWith(Upper(celula), "CORTE"), "CORTE", Upper(celula) = "BUNDLE", "BUNDLE", "MONTAGEM");
+fx_TempoMinPc(pn: Text, celula: Text): Number =
+    With({_m: Upper(Trim(pn)), _k: fx_TipoTempo(celula)},
+        LookUp(Tempos_Montagem, Material = _m && Tipo = _k).TempoMinPc);
 
 // Motivo que NÃO é parada: a célula produziu, só gastou mais que a meta (reunião 31/08).
 // Não desconta do real da OT e não soma em "parada" no menu. Um lugar só para o texto —

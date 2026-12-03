@@ -13,9 +13,8 @@ Os arquivos desta pasta são as versões que estavam em `Telas/` antes da troca.
 
 | Arquivo | Versão guardada | O que tem de não publicado | Patch em `Telas/` |
 |---|---|---|---|
-| `Formulas.txt` | v3.0.21 | v3.0.20 (autonomia de fio, MEL-280) e v3.0.21 (Tempos por tipo, MEL-132) | `_patch_Tempos_por_Tipo.md` |
-| `scr_Montagem_HoraHora.txt` | v0.5.2 | Tempos por tipo (MEL-132), `fx_Num`, `fx_MotivoTempoExcedido`, aviso "sem conexão" | `_patch_Tempos_por_Tipo.md`, `_colar_Montagem_DescontoParada.md` |
-| `scr_selecaosetor_Montagem.txt` | — | troca de 1 linha do Tempos por tipo (MEL-132) | `_patch_Tempos_por_Tipo.md` |
+| `Formulas.txt` | v3.0.21 | v3.0.20 (autonomia de fio, MEL-280). O Tempos por tipo (MEL-132) já entrou na v3.0.22 vigente | — |
+| `scr_Montagem_HoraHora.txt` | v0.5.2 | `fx_Num`, `fx_MotivoTempoExcedido`, aviso "sem conexão". O Tempos por tipo (MEL-132) já está no vigente | `_colar_Montagem_DescontoParada.md` |
 | `scr_PainelCelula_1.txt` | 0.14.3 no rótulo | 3 propriedades que o histórico do git mostra como entregues depois (o índice cita a v0.15.1, de 05/11) | `_patch_PainelCelula_*` |
 | `scr_mandril_1.txt` | 0.5.5 | 1 propriedade entregue e não publicada | `_patch_Mandril_Cancelada_2026-11-05.md` |
 | `scr_Finalização_1.txt` | 0.4.4 | pallet nunca sobrescrito, exclusão de lance registrada | `_patch_Finalizacao_RegistrarPallet1.md` |
@@ -32,4 +31,4 @@ Os arquivos desta pasta são as versões que estavam em `Telas/` antes da troca.
 | `scr_tubo_1.txt`, `scr_selecaosetor_1.txt`, `Menu_1.txt` | — | pequenas diferenças mais o gate | — |
 | `OnError.txt` | — | o "silenciador" de erros do kill switch (MEL-274), descartado | não aplicar |
 
-A primeira da fila é o Tempos por tipo (MEL-132): entra depois que a carga do `GMS_Tempos_Sync` v1.1.0 for conferida.
+O Tempos por tipo (MEL-132) saiu da fila em 03/12: está no vigente e no pacote `GMS_2026-12-03_publicado27-11_mais_Montagem_Catenaria_Tempos.msapp`. O `scr_selecaosetor_Montagem.txt` guardado aqui não tem mais nada a aplicar.

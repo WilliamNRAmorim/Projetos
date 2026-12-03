@@ -57,10 +57,11 @@ Em 03/12/2026 todos os `.txt` de `Telas/` foram regravados a partir de `GMS/GMS_
 
 Com isso:
 - `Formulas.txt` voltou para a **v3.0.19**, a publicada.
+- Ainda em 03/12, o Tempos por tipo (MEL-132) entrou no pacote `GMS_2026-12-03_publicado27-11_mais_Montagem_Catenaria_Tempos.msapp`, que substitui o anterior. Com isso `Formulas.txt` ficou **v3.0.22** (a v3.0.19 mais `fx_TipoTempo` e `fx_TempoMinPc`), e `scr_Montagem_HoraHora.txt` e `scr_selecaosetor_Montagem.txt` passaram a ler o tempo pelo tipo da célula. A fonte `Tempos_Montagem` o William adiciona no Studio.
 - `OnError.txt` ficou vazio, como no publicado.
 - As sobras do kill switch (`tmr_Composto_*` e o gate no `OnVisible`) saíram das 24 telas.
 
-As versões entregues e não publicadas (Formulas v3.0.21, Montagem v0.5.2 com o Tempos por tipo, Finalização v0.4.4, Cobertura v0.3.3, Vulcanização v0.3.5 etc.) estão em `Telas/_aguarda_publicar/`, com um LEIA-ME. Elas entram como patch sobre o `.txt` vigente, nunca coladas inteiras.
+As versões entregues e não publicadas (Formulas v3.0.20 com a MEL-280, Montagem v0.5.2 com `fx_Num` e o aviso "sem conexão", Finalização v0.4.4, Cobertura v0.3.3, Vulcanização v0.3.5 etc.) estão em `Telas/_aguarda_publicar/`, com um LEIA-ME. Elas entram como patch sobre o `.txt` vigente, nunca coladas inteiras.
 
 Em caso de conflito, **esta nota vale mais que a tabela abaixo**: ela é de antes da sincronização e mostra versões que não estão publicadas. A versão vigente de cada tela é o rótulo `lbl_Versao*` dentro do `.txt`.
 

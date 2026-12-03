@@ -39,7 +39,8 @@ Screens:
                                       PN:       _r.PN,
                                       OT:       _r.OT,
                                       QtdOT:    _r.QtdOT,
-                                      InicioEm: _r.InicioEm
+                                      InicioEm: _r.InicioEm,
+                                      MetaHora: _r.MetaHora
                                   }
                               )
                           ),
@@ -99,7 +100,7 @@ Screens:
                                               _t: If(
                                                   IsBlank(_f.ID),
                                                   0,
-                                                  Coalesce(LookUp(Tempos, Material = Upper(Trim(_f.PN))).TempoMinPc, 0)
+                                                  Coalesce(If(Coalesce(_f.MetaHora, 0) > 0, 60 / _f.MetaHora, fx_TempoMinPc(_f.PN, _c.Celula)), 0)
                                               ),
                                               _chave: _f.PN & " (OT " & Text(_f.OT, "[$-en-US]0") & ")"
                                           },
@@ -110,7 +111,7 @@ Screens:
                                               PN:         _f.PN,
                                               QtdOT:      _f.QtdOT,
                                               Inicio:     _f.InicioEm,
-                                              MetaMin:    If(_t <= 0, -1, RoundDown(_f.QtdOT * _t, 0)),
+                                              MetaMin:    If(_t <= 0, -1, RoundDown(Round(_f.QtdOT * _t, 6), 0)),
                                               DescMin:    If(
                                                               IsBlank(_f.ID),
                                                               0,
