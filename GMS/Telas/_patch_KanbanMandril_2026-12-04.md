@@ -9,7 +9,7 @@ O que muda:
 
 ## Ordem de colagem
 
-1. SharePoint: coluna nova na `CarreteisMandril` (passo 1 abaixo). **Antes de colar qualquer fórmula**, senão a Extrusora e a Solda acusam `carretel_processo` inexistente.
+1. SharePoint: coluna nova na `CarreteisMandril` (já criada em 04/12; passo 1 abaixo). **Antes de colar qualquer fórmula**, atualize a fonte no Studio, senão a Extrusora e a Solda acusam `carretel_processo` inexistente.
 2. App.Formulas (seção 2).
 3. Tela nova `scr_KanbanMandril_1` (seção 3).
 4. Extrusora (seção 4), Solda (seção 5), Seleção de Gestão (seção 6).
@@ -17,11 +17,9 @@ O que muda:
 
 ## 1. Coluna nova na `CarreteisMandril`
 
-No site Operations Guaratingueta: lista **CarreteisMandril** > Configurações da lista > Criar coluna:
-- Nome: `carretel_processo` (exatamente assim, minúsculo, com sublinhado: é o nome interno que as fórmulas usam)
-- Tipo: Linha única de texto, não obrigatória.
+**Já feito em 04/12** (com o sim do William, por REST): coluna `carretel_processo`, Linha única de texto (255), não obrigatória, nome interno `carretel_processo`. Conferida por REST depois de criada; os 20 itens existentes ficam com ela vazia.
 
-Depois, no Studio: Dados > `CarreteisMandril` > Atualizar.
+Falta só, no Studio: Dados > `CarreteisMandril` > Atualizar.
 
 Nada mais muda no SharePoint. A `lista_carreteis` já tem `op`, `etapa_processo`, `metros_restantes` e `Status` (conferido por REST em 04/12: 110 carretéis, 49 livres sem sobra, Status vazio em todos).
 
