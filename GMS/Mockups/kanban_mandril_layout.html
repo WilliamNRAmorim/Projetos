@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>GMS · Kanban de Mandril (prévia)</title>
+<style>
+  :root{
+    --fundo:#F5F7FA; --sup:#FFFFFF; --header:#1E293B; --borda:#E2E8F0;
+    --texto:#0F172A; --suave:#64748B; --rotulo:#94A3B8;
+    --ok:#16A34A; --alerta:#E67E22; --erro:#C0392B; --info:#2C6FBF;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#CBD5E1;font-family:"Open Sans","Segoe UI",Arial,sans-serif;color:var(--texto)}
+  .tela{width:1366px;height:768px;margin:16px auto;background:var(--fundo);position:relative;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+  .hdr{height:64px;background:var(--header);display:flex;align-items:center;padding:0 16px;gap:14px;color:#fff}
+  .voltar{width:40px;height:40px;border-radius:8px;border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:22px}
+  .tit{font-size:22px;font-weight:700;line-height:1.1}
+  .sub{font-size:11px;color:#CBD5E1}
+  .chips{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .chip{font-size:12px;font-weight:600;padding:6px 10px;border-radius:8px;background:rgba(122,138,143,.36);white-space:nowrap}
+  .chip.erro{background:var(--erro)}
+  .chip.hora{background:transparent;color:#CBD5E1;font-weight:400}
+  .rack{position:absolute;left:16px;top:78px;width:1334px;height:452px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;
+        background:#E8EDF3;border:2px solid #94A3B8;border-radius:12px;padding:6px}
+  .col{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .slot{flex:1;background:var(--sup);border:1px solid var(--borda);border-radius:8px;position:relative;overflow:hidden;
+        display:flex;flex-direction:column;padding:16px 10px 10px 10px}
+  .slot .band{position:absolute;left:0;top:0;right:0;height:9px}
+  .ferro{background:repeating-linear-gradient(135deg,#5B6B7A 0 6px,#8695A3 6px 12px)}
+  .fmrow{display:flex;align-items:baseline;justify-content:space-between}
+  .fm{font-size:20px;font-weight:800;letter-spacing:.2px}
+  .dash{font-size:12px;font-weight:700;color:var(--suave);background:#EEF2F6;border-radius:6px;padding:1px 6px}
+  .reel{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .ring{width:30px;height:30px;border-radius:50%;border:7px solid;flex:none;background:#fff}
+  .ring.vazio{border-style:dashed;border-width:3px;opacity:.7}
+  .cm{font-size:14px;font-weight:700;white-space:nowrap}
+  .data{font-size:10px;color:var(--rotulo);white-space:nowrap}
+  .m{font-size:18px;font-weight:800;margin-top:auto;white-space:nowrap}
+  .linha b{white-space:nowrap}
+  .de{font-size:11px;color:var(--suave)}
+  .bar{height:8px;border-radius:4px;background:#EEF2F6;margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:4px}
+  .st{margin-top:7px;font-size:11px;font-weight:700;color:#fff;border-radius:6px;padding:3px 0;text-align:center;letter-spacing:.4px}
+  .slot.vz{background:#FBFCFD;border:2px dashed #CBD5E1}
+  .vztxt{margin-top:auto;font-size:17px;font-weight:800;color:var(--erro)}
+  .full .reel{margin-top:18px}
+  .full .ring{width:36px;height:36px;border-width:9px}
+  .full .m{font-size:20px}
+  .cores{position:absolute;left:22px;top:534px;width:1322px;display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+  .cor{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:600;color:var(--suave);text-transform:uppercase}
+  .sw{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.15)}
+  .base{position:absolute;left:16px;top:562px;width:1334px;height:194px;display:grid;grid-template-columns:1fr 1fr 1.35fr 1fr;gap:10px}
+  .card{background:var(--sup);border:1px solid var(--borda);border-radius:12px;padding:12px 14px;overflow:hidden}
+  .card h4{margin:0 0 8px 0;font-size:11px;letter-spacing:.6px;color:var(--rotulo);font-weight:700}
+  .linha{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid #F1F5F9}
+  .linha:last-child{border-bottom:none}
+  .linha b{font-weight:700}
+  .linha .obs{margin-left:auto;font-size:11px;color:var(--suave);text-align:right}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .leg{display:flex;flex-direction:column;gap:7px;font-size:12px}
+  .leg span.k{display:inline-block;width:70px;text-align:center;color:#fff;font-weight:700;font-size:11px;border-radius:6px;padding:2px 0;margin-right:8px}
+  .nota{font-size:12px;color:#334155;max-width:1366px;margin:0 auto 24px auto;padding:0 8px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="tela" id="tela">
+  <div class="hdr">
+    <div class="voltar">‹</div>
+    <div>
+      <div class="tit">Kanban de Mandril</div>
+      <div class="sub">estoque entre a extrusora e a solda · mais antigo em cima (consumir primeiro)</div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="rack" id="rack"></div>
+  <div class="cores" id="cores"></div>
+  <div class="base">
+    <div class="card"><h4>NA EXTRUSORA AGORA</h4><div id="ext"></div></div>
+    <div class="card"><h4>NA SOLDA AGORA</h4><div id="sol"></div></div>
+    <div class="card"><h4>CHEIO FORA DO KANBAN</h4><div id="fora"></div></div>
+    <div class="card"><h4>LEGENDA</h4>
+      <div class="leg">
+        <div><span class="k" style="background:var(--ok)">CHEIO</span>metros ≥ capacidade</div>
+        <div><span class="k" style="background:var(--alerta)">PARCIAL</span>tem mandril, cabe mais</div>
+        <div><span class="k" style="background:var(--erro)">PRODUZIR</span>posição vazia</div>
+        <div style="color:var(--suave);font-size:11px">Faixa no topo = cor do carretel</div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="nota"><b>Prévia, não é o app.</b> Dados reais da lista CarreteisMandril em 04/12/2026 (20 carretéis, CM-001 a CM-020). Capacidades e cores do desenho do William.
+Posição = uma vaga da prateleira; o carretel “Cheio” de cada FM ocupa as vagas do FM em ordem de enchimento (mais antigo primeiro).
+CHEIO só quando os metros alcançam a capacidade do desenho: hoje nenhum carretel chega lá.</p>
+<script>
+const COR={Ferro:'ferro',Vinho:'#7B1E3A',Laranja:'#F97316',Vermelho:'#DC2626',Preto:'#111827',Amarelo:'#FACC15',Verde:'#16A34A',Cinza:'#9CA3AF'};
+// Posições do desenho: coluna, linha (0 = inteira, 1 = em cima, 2 = embaixo), PN, traço, capacidade (m), cor do carretel
+const SLOTS=[
+ [1,0,'FM00980',16,600,'Ferro'],[2,0,'FM00248',4,6000,'Ferro'],[3,0,'FM00315',5,5000,'Vinho'],
+ [4,1,'FM00370',6,3000,'Laranja'],[4,2,'FM00370',6,3000,'Laranja'],
+ [5,1,'FM00425',7,2800,'Vermelho'],[5,2,'FM00480',8,2500,'Preto'],
+ [6,1,'FM00500',8,2500,'Amarelo'],[6,2,'FM00500',8,2500,'Amarelo'],[7,0,'FM00500',8,2500,'Amarelo'],
+ [8,1,'FM00610',10,1200,'Verde'],[8,2,'FM00610',10,1200,'Verde'],
+ [9,1,'FM00730',12,1100,'Cinza'],[9,2,'FM00730',12,1100,'Cinza'],[10,0,'FM00730',12,1100,'Cinza']];
+// Retrato da lista CarreteisMandril em 04/12/2026 (sem nome de operador)
+const CARR=[
+ ['CM-001','Vazio',null,null,null],['CM-002','Cheio','FM00370',988,'2026-09-03'],['CM-003','Cheio','FM00425',2349.5,'2026-10-19'],
+ ['CM-004','Vazio',null,null,null],['CM-005','Cheio','FM00375',2117,'2026-08-12'],['CM-006','Cheio','FM00500',909.5,'2026-12-01'],
+ ['CM-007','Cheio','FM00500',1723.8,'2026-12-02'],['CM-008','Cheio','FM00500',1583,'2026-12-03'],['CM-009','Enchendo','FM00500',null,null],
+ ['CM-010','Vazio',null,null,null],['CM-011','Cheio','FM00370',2374.5,'2026-10-22'],['CM-012','Vazio',null,null,null],
+ ['CM-013','Cheio','FM00730',707.7,'2026-11-27'],['CM-014','Cheio','FM00730',592.5,'2026-11-28'],['CM-015','Cheio','FM00730',655.4,'2026-11-26'],
+ ['CM-016','Cheio','FM00195',724,'2026-08-30'],['CM-017','Cheio','FM00980',306.7,'2026-10-27'],['CM-018','Vazio',null,null,null],
+ ['CM-019','Cheio','FM00980',520.2,'2026-11-30'],['CM-020','Cheio','FM00248',3234.8,'2026-11-16']];
+const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});
+const fmC=pn=>'FM'+String(parseInt(pn.slice(2),10));
+const dt=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+const bg=c=>COR[c]==='ferro'?'':`background:${COR[c]}`;
+const ringCol=c=>COR[c]==='ferro'?'#5B6B7A':COR[c];
+// distribui: cheios por PN, mais antigo primeiro
+const usados=new Set(); const porPN={};
+CARR.filter(r=>r[1]==='Cheio').sort((a,b)=>(a[4]||'').localeCompare(b[4]||'')).forEach(r=>{(porPN[r[2]]=porPN[r[2]]||[]).push(r)});
+const ordem={}; const vagas=SLOTS.map(s=>{const k=(ordem[s[2]]=(ordem[s[2]]||0)+1); const r=(porPN[s[2]]||[])[k-1]; if(r)usados.add(r[0]); return {s,r};});
+let ocup=0,cheias=0,vaz=0,met=0,cap=0;
+const rack=document.getElementById('rack');
+for(let c=1;c<=10;c++){
+  const col=document.createElement('div');col.className='col';
+  vagas.filter(v=>v.s[0]===c).forEach(v=>{
+    const [,lin,pn,tr,cp,cor]=v.s; cap+=cp; const full=lin===0;
+    const d=document.createElement('div'); d.className='slot'+(full?' full':'')+(v.r?'':' vz');
+    const band=`<div class="band ${COR[cor]==='ferro'?'ferro':''}" style="${bg(cor)}"></div>`;
+    const head=`<div class="fmrow"><span class="fm">${fmC(pn)}</span><span class="dash">-${tr}</span></div>`;
+    if(v.r){
+      const m=v.r[3], p=m/cp, ch=m>=cp; ocup++; met+=m; if(ch)cheias++;
+      const stc=ch?'var(--ok)':'var(--alerta)';
+      d.innerHTML=band+head+
+        `<div class="reel"><div class="ring" style="border-color:${ringCol(cor)}"></div><div><div class="cm">${v.r[0]}</div><div class="data">cheio em ${dt(v.r[4])}</div></div></div>`+
+        `<div class="m">${fmt(m)} m</div><div class="de">de ${fmt(cp)} m · ${Math.round(p*100)}%</div>`+
+        `<div class="bar"><i style="width:${Math.min(100,p*100)}%;background:${stc}"></i></div>`+
+        `<div class="st" style="background:${stc}">${ch?'CHEIO':'PARCIAL'}</div>`;
+    }else{
+      vaz++;
+      d.innerHTML=band+head+
+        `<div class="reel"><div class="ring vazio" style="border-color:${ringCol(cor)}"></div><div><div class="cm" style="color:var(--rotulo)">vaga livre</div></div></div>`+
+        `<div class="vztxt">VAZIO</div><div class="de">cabe ${fmt(cp)} m</div>`+
+        `<div class="bar"><i style="width:0"></i></div>`+
+        `<div class="st" style="background:var(--erro)">PRODUZIR</div>`;
+    }
+    col.appendChild(d);
+  });
+  rack.appendChild(col);
+}
+const NOMES=['Carretel ferro','Carretel ferro','Vinho','Laranja','Vermelho / Preto','Amarelo','Amarelo','Verde','Cinza','Cinza'];
+const CORN=[['Ferro'],['Ferro'],['Vinho'],['Laranja'],['Vermelho','Preto'],['Amarelo'],['Amarelo'],['Verde'],['Cinza'],['Cinza']];
+document.getElementById('cores').innerHTML=NOMES.map((n,i)=>`<div class="cor">${CORN[i].map(c=>`<span class="sw ${COR[c]==='ferro'?'ferro':''}" style="${bg(c)}"></span>`).join('')}${n}</div>`).join('');
+document.getElementById('chips').innerHTML=
+  `<span class="chip">${ocup} de ${SLOTS.length} posições ocupadas</span>`+
+  `<span class="chip">${cheias} cheias</span>`+
+  `<span class="chip erro">${vaz} para produzir</span>`+
+  `<span class="chip">${fmt(Math.round(met))} m de ${fmt(cap)} m · ${Math.round(met/cap*100)}%</span>`+
+  `<span class="chip hora">atualizado 04/12 10:40</span>`;
+const lin=(cor,cm,txt,obs)=>`<div class="linha"><span class="dot" style="background:${cor}"></span><b>${cm}</b>${txt}<span class="obs">${obs||''}</span></div>`;
+const enc=CARR.filter(r=>r[1]==='Enchendo');
+document.getElementById('ext').innerHTML=enc.length?enc.map(r=>{
+  const livres=vagas.filter(v=>v.s[2]===r[2]&&!v.r).length;
+  return lin('var(--info)',r[0],' · '+fmC(r[2])+' · enchendo', livres?'vai para a vaga livre':'FM sem vaga livre');}).join(''):'<div class="de">extrusora parada</div>';
+const uso=CARR.filter(r=>r[1]==='Em uso');
+document.getElementById('sol').innerHTML=uso.length?uso.map(r=>lin('var(--ok)',r[0],' · '+fmC(r[2]),'')).join(''):'<div class="de">nenhum carretel em uso</div>';
+const fora=CARR.filter(r=>r[1]==='Cheio'&&!usados.has(r[0]));
+document.getElementById('fora').innerHTML=fora.map(r=>{
+  const tem=SLOTS.some(s=>s[2]===r[2]);
+  return lin(tem?'var(--alerta)':'var(--rotulo)',r[0],' · '+fmC(r[2])+' · '+fmt(r[3])+' m', tem?'vagas do FM cheias':'FM sem posição no kanban');}).join('');
+</script>
+</body>
+</html>
