@@ -94,6 +94,7 @@ Os scripts ficam no seu OneDrive (Documentos/Office Scripts) e servem para qualq
 > pelos nomes das colunas do MB51. Só o nome e a pasta do arquivo precisam continuar iguais.
 > Desde a v1.3.2 a quantidade vem de "Quantity" ou, se ela não existir, de "Qty in unit of entry" (as duas são iguais
 > para metro); o sinal vem do movimento (101 +, 102 −). O mb51.xlsx de 01/12 veio sem "Quantity" e a v1.3.1 parou.
+> A v1.3.2 foi publicada em 04/12/2026 por cima de `GMS_ConferenciaDiaria_v120.osts` (versão 5.0 do arquivo no OneDrive, parâmetros iguais). Para voltar à v1.3.1: histórico de versões, versão 4.0.
 
 Coloque os passos 3.2 a 3.10 dentro de um **Escopo** chamado `Conferir` (o 3.11 depende disso).
 
