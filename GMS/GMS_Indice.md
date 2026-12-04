@@ -1,5 +1,5 @@
 # GMS — Índice do Projeto
-### Qual arquivo é a versão vigente de cada coisa · atualizado em 22/10/2026
+### Qual arquivo é a versão vigente de cada coisa · atualizado em 04/12/2026
 
 > **Regra de leitura para o Claude:**
 > 1. Leia este índice para saber **onde** está cada coisa.
@@ -30,7 +30,9 @@
 
 ## App.Formulas
 
-> **Vigente (02/12/2026): `Telas/Formulas.txt` v3.0.21** (aguarda publish) — §15 ganha fx_TipoTempo e fx_TempoMinPc (tempo padrão por PN e célula: montagem, corte ou bundle, lista Tempos_Montagem com coluna Tipo; `_patch_Tempos_por_Tipo.md`). Só aditiva.
+> **Vigente (04/12/2026): `Telas/Formulas.txt` v3.0.23** (aguarda publish) — a v3.0.22 do pacote de 03/12 mais a §20 Kanban de Mandril (fx_KanbanMandril, fx_KanbanMandCheioPct, fx_CorVaga*, fx_CorVagaMandril, fx_MandrilDeFerro; MEL-283, `Telas/_patch_KanbanMandril_2026-12-04.md`). Só aditiva.
+>
+> **Antes (02/12/2026): `Telas/Formulas.txt` v3.0.21** (aguarda publish) — §15 ganha fx_TipoTempo e fx_TempoMinPc (tempo padrão por PN e célula: montagem, corte ou bundle, lista Tempos_Montagem com coluna Tipo; `_patch_Tempos_por_Tipo.md`). Só aditiva.
 >
 > **Antes (02/12/2026): v3.0.20** — §14 ganha fx_ConstanteArame, fx_FolgaArame e fx_LimiteFioMin (autonomia de fio do Painel da Célula, MEL-280, F1). Só aditiva.
 >
@@ -72,11 +74,12 @@ Regra daqui em diante: todo `.msapp` montado regrava, no mesmo commit, o `.txt` 
 | Tela / módulo | Nome da tela | YAML no projeto | Patches por cima | Fora do projeto (subir) |
 |---|---|---|---|---|
 | Menu (Seleção de setor) | `scr_selecaosetor_1` | v0.7.1 | — | — |
-| Seleção de Gestão | `scr_SelecaoGestao_1` | **v0.4.0** (27/10, `Telas/`) — cards Painel da Célula, Consulta de OP, Conferência SAP (narrowed) e Painel da Montagem; patch `_patch_SelecaoGestao_v0.3.0_PainelMontagem.md` | — | — |
+| Seleção de Gestão | `scr_SelecaoGestao_1` | **v0.5.0** (04/12, `Telas/`, aguarda publish) — faixa Kanban de Mandril no rodapé (MEL-283, `_patch_KanbanMandril_2026-12-04.md`); antes v0.4.0 (27/10) — cards Painel da Célula, Consulta de OP, Conferência SAP (narrowed) e Painel da Montagem; patch `_patch_SelecaoGestao_v0.3.0_PainelMontagem.md` | — | — |
 | Conferência GMS × SAP × Packing | `scr_ConferenciaSAP` | **v0.1.1** (05/10, `Telas/`) | — | — |
 | Painel da Célula (TV) | `scr_PainelCelula_1` | **v0.15.1** (05/11, `Telas/`, aguarda publish) — filtro de dia e turno (v0.13.0) e produção por turno na ficha com modo processo (v0.14.0: `_patch_PainelCelula_v0.13.0_filtro.md`, `_patch_PainelCelula_v0.14.0_ficha.md`); base v0.12.0 — v0.11.1 (Concurrent sem Set da mesma variável, posto 2 sem Skip) + metragem por turno em Tubo, Cobertura, Bandagem, Vulcanização e Debandagem (`_patch_PainelCelula_v0.12.0_producao.md`); base v0.11.0 (22/10) — janela pela grade oficial, PARADA/PAUSA, andon em páginas, falha e idade do dado; **colar por blocos** na ordem de `Telas/_patch_PainelCelula_v0.11.0.md` (layout ajustado à mão: nunca reimport) | `_patch_PainelCelula_v0.11.0.md` | Colar Formulas v3.0.13 antes; v1.0 (`scr_PainelCelula_2`) só desenhada: `Mockups/painel_celula_v1_layout.html` + `Auditoria/27_PainelCelula_v1_desenho.md` |
-| Extrusora de Mandril | `scr_ExtrusoraMandril_2` | — | — | **v0.2.0** + COLAR EstoqueSolda (25/09) |
-| Solda de Mandril | `scr_mandril_1` | v0.5.6 | `Telas/_patch_Solda_Cabine_2026-11-05.md` (aguarda publish) | — |
+| Extrusora de Mandril | `scr_ExtrusoraMandril_1` | **v0.2.2** (04/12, `Telas/`, aguarda publish) — carretel de ferro da lista_carreteis, bitolas por PN, botão Kanban (MEL-283) | `Telas/_patch_KanbanMandril_2026-12-04.md` | — |
+| Kanban de Mandril | `scr_KanbanMandril_1` | **v0.1.0** (04/12, `Telas/`, tela nova, aguarda publish) — 15 vagas do `fx_KanbanMandril`, só leitura (MEL-283) | `Telas/_patch_KanbanMandril_2026-12-04.md` | prévia `Mockups/kanban_mandril_layout.html` |
+| Solda de Mandril | `scr_mandril_1` | **v0.6.0** (04/12, `Telas/`, aguarda publish) — mandril novo pelo PN, devolve carretel de ferro, descarte com a MEL-260 junto (MEL-283) | `Telas/_patch_KanbanMandril_2026-12-04.md` (substitui o `_patch_Mandril_Cancelada_2026-11-05.md`); `_patch_Solda_Cabine_2026-11-05.md` segue como estava (a seção 3 dele, `btn_EnviarMand_2`, já é igual ao publicado) | — |
 | Tubo | `scr_tubo_1` | v0.4.0 | COLAR v0.4.1 + PATCH v0.4.1a | — |
 | Trançagem | `scr_Trancagem_4` | **v0.4.0** (13/11, `Telas/`) — fase de cimento na TH05 (Terminar trança → aplicar cimento; TM04 envia para cimento na TH05; fila SÓ CIMENTO; MEL-272); **aguarda publish**, colar por blocos de `Telas/_patch_Cimento_Trancagem_2026-11-13.md` depois de criar as 3 colunas e colar Formulas v3.0.18 | `_patch_Cimento_Trancagem_2026-11-13.md` | — |
 | Hora-Hora Trançagem | `scr_HoraHora_Trancagem_2` | **v0.7.3** (13/11: máquina ativa segue Cimento_Maquina, MEL-272; seção 4b do `_patch_Cimento_Trancagem_2026-11-13.md`) · base **v0.7.0** (26/10, `Telas/`) — trava de 2 h após o fim da janela, Real só com mangueira, Motivo Não Declarado também no Salvar (MEL-248); **aguarda publish**, colar por blocos (layout ajustado à mão: nunca reimport); colar Formulas v3.0.14 antes | — | — |

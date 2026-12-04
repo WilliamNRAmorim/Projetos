@@ -253,10 +253,10 @@ Screens:
                   colBitolasExt As _b,
                   With(
                       {
-                          _cheios: CountRows(Filter(colCarrExt As _c, _c.Status = "Cheio" && _c.Bitola = _b.Bitola)),
-                          _metros: Sum(Filter(colCarrExt As _c, _c.Status = "Cheio" && _c.Bitola = _b.Bitola), quantidade_metros),
-                          _emUso: CountRows(Filter(colCarrExt As _c, _c.Status = "Em uso" && _c.Bitola = _b.Bitola)),
-                          _soldando: CountRows(Filter(colSoldaExt As _s, _s.Bitola = _b.Bitola))
+                          _cheios: CountRows(Filter(colCarrExt As _c, _c.Status = "Cheio" && _c.cod_mandril = _b.PartNumber)),
+                          _metros: Sum(Filter(colCarrExt As _c, _c.Status = "Cheio" && _c.cod_mandril = _b.PartNumber), quantidade_metros),
+                          _emUso: CountRows(Filter(colCarrExt As _c, _c.Status = "Em uso" && _c.cod_mandril = _b.PartNumber)),
+                          _soldando: CountRows(Filter(colSoldaExt As _s, _s.cod_mandril = _b.PartNumber))
                       },
                       {
                           Bitola:     _b.Bitola,
@@ -1787,6 +1787,40 @@ Screens:
             Width: =24
             X: =1179
             Y: =491
+      - btn_KanbanExt:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Align: =Align.Left
+            BorderColor: =fx_CorBorda
+            BorderThickness: =1
+            Color: =fx_CorTexto
+            DisabledFill: =fx_CorBorda
+            DisplayMode: =If(ctxProcExt, DisplayMode.Disabled, DisplayMode.Edit)
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =58
+            HoverFill: =fx_CorInfoSuave
+            OnSelect: =Navigate(scr_KanbanMandril_1, ScreenTransition.Fade)
+            PressedFill: =fx_CorInfoSuave
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteCorpo
+            Text: ="ㅤㅤKanban de mandril"
+            Width: =183
+            X: =1168
+            Y: =540
+      - ico_KanbanExt:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            Color: =fx_CorInfo
+            Height: =24
+            Icon: =Icon.DetailList
+            OnSelect: =Select(btn_KanbanExt)
+            Width: =24
+            X: =1179
+            Y: =557
       - lbl_VersaoTelaExt:
           Control: Label@2.5.1
           Properties:
@@ -1795,7 +1829,7 @@ Screens:
             Font: =fx_FonteFamilia
             Height: =26
             Size: =fx_FonteApoio
-            Text: ="Versão 0.2.1"
+            Text: ="Versão 0.2.2"
             Width: =183
             X: =1168
             Y: =710
@@ -2013,6 +2047,11 @@ Screens:
                   OnSelect: |-
                     =Refresh(CarreteisMandril);
                     ClearCollect(colCarrExt, CarreteisMandril);
+                    If(
+                        fx_MandrilDeFerro(ctxBitolaExt.PartNumber),
+                        Refresh(lista_carreteis);
+                        ClearCollect(colCarrProcExt, lista_carreteis)
+                    );
                     Reset(cmb_CarretelIniExt);
                     UpdateContext({ctxModalDelinExt: false, ctxModalIniExt: true})
                   PressedFill: =ColorFade(fx_CorInfo, -30%)
@@ -2102,7 +2141,7 @@ Screens:
                   Height: =18
                   PaddingLeft: =0
                   Size: =fx_FonteApoio
-                  Text: ="CARRETEL VAZIO *"
+                  Text: =If(fx_MandrilDeFerro(ctxBitolaExt.PartNumber), "CARRETEL DE FERRO LIVRE *", "CARRETEL VAZIO *")
                   Width: =400
                   X: =393
                   Y: =298
@@ -2119,7 +2158,29 @@ Screens:
                   Font: =fx_FonteFamilia
                   Height: =fx_AlturaCampo
                   HoverFill: =fx_CorInfoSuave
-                  Items: =Sort(Filter(colCarrExt, Status = "Vazio"), Title)
+                  Items: |-
+                    =If(
+                        fx_MandrilDeFerro(ctxBitolaExt.PartNumber),
+                        // MEL-283: FM de vaga Ferro (fx_KanbanMandril) enche carretel de processo livre da lista_carreteis
+                        ForAll(
+                            Sort(
+                                Filter(
+                                    colCarrProcExt,
+                                    IsBlank(op) &&
+                                    Coalesce(metros_restantes, 0) = 0 &&
+                                    (IsBlank(Status) || Status = "Vazio")
+                                ),
+                                Value(Title),
+                                SortOrder.Ascending
+                            ) As _p,
+                            { Title: "F-" & _p.Title, Carretel: _p.Title }
+                        ),
+                        // demais FMs: CM vazio; o espelho F-<nº> de carretel de ferro não entra aqui
+                        ForAll(
+                            Sort(Filter(colCarrExt, Status = "Vazio" && IsBlank(carretel_processo)), Title) As _m,
+                            { Title: _m.Title, Carretel: "" }
+                        )
+                    )
                   Items.Value: =Title
                   PressedColor: =fx_CorSuperficie
                   PressedFill: =fx_CorInfo
@@ -2138,14 +2199,25 @@ Screens:
                   Height: =60
                   Size: =fx_FonteCorpo
                   Text: |-
-                    =If(
-                        IsBlank(cmb_CarretelIniExt.Selected.Title),
+                    =With(
+                        { _ferro: fx_MandrilDeFerro(ctxBitolaExt.PartNumber) },
                         If(
-                            IsEmpty(Filter(colCarrExt, Status = "Vazio")),
-                            "Nenhum carretel vazio. Libere um em Carretéis.",
-                            "Escolha um carretel vazio."
-                        ),
-                        "Carretel " & cmb_CarretelIniExt.Selected.Title & " vazio e pronto para receber material."
+                            IsBlank(cmb_CarretelIniExt.Selected.Title),
+                            If(
+                                IsEmpty(cmb_CarretelIniExt.Items),
+                                If(
+                                    _ferro,
+                                    "Nenhum carretel de ferro livre na lista de carretéis.",
+                                    "Nenhum carretel vazio. Libere um em Carretéis."
+                                ),
+                                If(_ferro, "Escolha um carretel de ferro livre.", "Escolha um carretel vazio.")
+                            ),
+                            If(
+                                _ferro,
+                                "Carretel de ferro " & cmb_CarretelIniExt.Selected.Carretel & " livre e pronto para receber o mandril.",
+                                "Carretel " & cmb_CarretelIniExt.Selected.Title & " vazio e pronto para receber material."
+                            )
+                        )
                     )
                   Width: =210
                   X: =773
@@ -2157,7 +2229,12 @@ Screens:
                   Font: =fx_FonteFamilia
                   Height: =44
                   Size: =fx_FonteApoio
-                  Text: ="Ao confirmar, o carretel fica como Enchendo e a solda passa a vê-lo quando você enviar para o estoque."
+                  Text: |-
+                    =If(
+                        fx_MandrilDeFerro(ctxBitolaExt.PartNumber),
+                        "Ao confirmar, o carretel de ferro fica reservado para o mandril (Tubo, Trançagem e Solda não o oferecem) e aparece no estoque como F-<nº>.",
+                        "Ao confirmar, o carretel fica como Enchendo e a solda passa a vê-lo quando você enviar para o estoque."
+                    )
                   Width: =580
                   X: =393
                   Y: =392
@@ -2201,10 +2278,12 @@ Screens:
                   OnSelect: |-
                     =UpdateContext({
                         ctxProcExt: true,
-                        ctxTitIniExt: cmb_CarretelIniExt.Selected.Title
+                        ctxTitIniExt: cmb_CarretelIniExt.Selected.Title,
+                        ctxNumFerroExt: cmb_CarretelIniExt.Selected.Carretel
                     });
                     Refresh(CarreteisMandril);
                     Refresh(ControleExtrusora_estrutura);
+                    If(!IsBlank(ctxNumFerroExt), Refresh(lista_carreteis));
                     ClearCollect(colCarrExt, CarreteisMandril);
                     ClearCollect(
                         colAbertosExt,
@@ -2216,6 +2295,7 @@ Screens:
                     With(
                         {
                             _car: LookUp(CarreteisMandril, Title = ctxTitIniExt),
+                            _proc: If(IsBlank(ctxNumFerroExt), Blank(), LookUp(lista_carreteis, Title = ctxNumFerroExt)),
                             _aberto: LookUp(
                                 colAbertosExt As _r,
                                 IsBlank(_r.data_hora_final) &&
@@ -2223,7 +2303,8 @@ Screens:
                                 !IsBlank(LookUp(colCarrExt As _c, _c.Title = _r.Title && _c.Status = "Enchendo").ID)
                             ),
                             _agora: Now(),
-                            _b: ctxBitolaExt
+                            _b: ctxBitolaExt,
+                            _ferro: !IsBlank(ctxNumFerroExt)
                         },
                         If(
                             !IsBlank(_aberto.ID),
@@ -2235,12 +2316,34 @@ Screens:
                             UpdateContext({ctxModalIniExt: false});
                             Select(btn_CarregarExt);
                             UpdateContext({ctxProcExt: false}),
-                            IsBlank(_car.ID) || _car.Status <> "Vazio",
+                            IsBlank(_b.PartNumber),
+                            Notify("Escolha a bitola na lista antes de iniciar.", NotificationType.Warning, 6000);
+                            UpdateContext({ctxProcExt: false}),
+                            _ferro <> fx_MandrilDeFerro(_b.PartNumber),
+                            Notify("A bitola mudou depois de escolher o carretel. Escolha o carretel de novo.", NotificationType.Warning, 8000);
+                            Reset(cmb_CarretelIniExt);
+                            UpdateContext({ctxProcExt: false}),
+                            !_ferro && (IsBlank(_car.ID) || _car.Status <> "Vazio"),
                             Notify("Este carretel não está mais vazio. Escolha outro.", NotificationType.Error, 8000);
                             Reset(cmb_CarretelIniExt);
                             UpdateContext({ctxProcExt: false}),
-                            IsBlank(_b.PartNumber),
-                            Notify("Escolha a bitola na lista antes de iniciar.", NotificationType.Warning, 6000);
+                            _ferro && (
+                                IsBlank(_proc.ID) ||
+                                !IsBlank(_proc.op) ||
+                                Coalesce(_proc.metros_restantes, 0) <> 0 ||
+                                !(IsBlank(_proc.Status) || _proc.Status = "Vazio")
+                            ),
+                            Notify("O carretel de ferro " & ctxNumFerroExt & " acabou de ser ocupado em outra etapa. Escolha outro.", NotificationType.Error, 8000);
+                            ClearCollect(colCarrProcExt, lista_carreteis);
+                            Reset(cmb_CarretelIniExt);
+                            UpdateContext({ctxProcExt: false}),
+                            _ferro && !IsBlank(_car.ID) && _car.Status <> "Vazio",
+                            Notify(
+                                "O carretel " & _car.Title & " ainda está como " & _car.Status &
+                                " no estoque de mandril. Esvazie em Carretéis antes de usar o carretel de ferro " & ctxNumFerroExt & ".",
+                                NotificationType.Error,
+                                12000
+                            );
                             UpdateContext({ctxProcExt: false}),
                             With(
                                 {
@@ -2248,7 +2351,7 @@ Screens:
                                         ControleExtrusora_estrutura,
                                         Defaults(ControleExtrusora_estrutura),
                                         {
-                                            Title: _car.Title,
+                                            Title: ctxTitIniExt,
                                             cod_mandril: _b.PartNumber,
                                             Bitola: _b.Bitola,
                                             desmoldante: ctxDesmExt,
@@ -2265,49 +2368,103 @@ Screens:
                                         12000
                                     );
                                     UpdateContext({ctxProcExt: false}),
-                                    Patch(
-                                        CarreteisMandril,
-                                        _car,
-                                        {
-                                            Status: "Enchendo",
-                                            cod_mandril: _b.PartNumber,
-                                            Bitola: _b.Bitola,
-                                            quantidade_metros: Blank(),
-                                            OP_solda: Blank(),
-                                            data_consumo: Blank()
-                                        }
+                                    // MEL-283: carretel de ferro = carretel de processo travado para Tubo/Trançagem/Solda (IsBlank(op))
+                                    If(
+                                        _ferro,
+                                        Patch(
+                                            lista_carreteis,
+                                            _proc,
+                                            {op: "MANDRIL", etapa_processo: "Extrusora Mandril"}
+                                        )
                                     );
                                     If(
-                                        !IsEmpty(Errors(CarreteisMandril)),
+                                        _ferro && !IsEmpty(Errors(lista_carreteis)),
                                         Patch(
                                             ControleExtrusora_estrutura,
                                             _novo,
                                             {
                                                 data_hora_final: _agora,
                                                 quantidade: 0,
-                                                Observacao: "[início desfeito: carretel " & _car.Title & " não foi reservado]"
+                                                Observacao: "[início desfeito: carretel de ferro " & ctxNumFerroExt & " não foi reservado]"
                                             }
                                         );
                                         Notify(
-                                            "NÃO iniciou: o carretel " & _car.Title & " não foi reservado (" &
-                                            First(Errors(CarreteisMandril)).Message & "). Tente de novo.",
+                                            "NÃO iniciou: o carretel de ferro " & ctxNumFerroExt & " não foi reservado (" &
+                                            First(Errors(lista_carreteis)).Message & "). Tente de novo.",
                                             NotificationType.Error,
                                             12000
                                         );
                                         UpdateContext({ctxProcExt: false}),
-                                        UpdateContext({
-                                            ctxRegExt: _novo,
-                                            ctxProduzindoExt: true,
-                                            ctxDesmExt: Coalesce(_novo.desmoldante, "")
-                                        });
-                                        Reset(cmb_CarretelIniExt);
-                                        UpdateContext({ctxModalIniExt: false});
-                                        Select(btn_CarregarExt);
-                                        UpdateContext({ctxProcExt: false});
-                                        Notify(
-                                            "Extrusão iniciada: bitola " & Text(_b.Bitola) & " no carretel " & _car.Title & ".",
-                                            NotificationType.Success,
-                                            5000
+                                        // CM vazio ou espelho F-<nº> (cria na 1ª vez, reaproveita depois)
+                                        If(
+                                            IsBlank(_car.ID),
+                                            Patch(
+                                                CarreteisMandril,
+                                                Defaults(CarreteisMandril),
+                                                {
+                                                    Title: ctxTitIniExt,
+                                                    carretel_processo: ctxNumFerroExt,
+                                                    Status: "Enchendo",
+                                                    cod_mandril: _b.PartNumber,
+                                                    Bitola: _b.Bitola
+                                                }
+                                            ),
+                                            Patch(
+                                                CarreteisMandril,
+                                                _car,
+                                                {
+                                                    Status: "Enchendo",
+                                                    cod_mandril: _b.PartNumber,
+                                                    Bitola: _b.Bitola,
+                                                    quantidade_metros: Blank(),
+                                                    OP_solda: Blank(),
+                                                    data_consumo: Blank(),
+                                                    carretel_processo: If(_ferro, ctxNumFerroExt, _car.carretel_processo)
+                                                }
+                                            )
+                                        );
+                                        If(
+                                            !IsEmpty(Errors(CarreteisMandril)),
+                                            If(
+                                                _ferro,
+                                                Patch(lista_carreteis, _proc, {op: Blank(), etapa_processo: Blank()})
+                                            );
+                                            Patch(
+                                                ControleExtrusora_estrutura,
+                                                _novo,
+                                                {
+                                                    data_hora_final: _agora,
+                                                    quantidade: 0,
+                                                    Observacao: "[início desfeito: carretel " & ctxTitIniExt & " não foi reservado]"
+                                                }
+                                            );
+                                            Notify(
+                                                "NÃO iniciou: o carretel " & ctxTitIniExt & " não foi reservado (" &
+                                                First(Errors(CarreteisMandril)).Message & "). Tente de novo." &
+                                                If(
+                                                    _ferro && !IsEmpty(Errors(lista_carreteis)),
+                                                    " O carretel de ferro " & ctxNumFerroExt & " ficou travado: libere na Solda (Liberar carretel).",
+                                                    ""
+                                                ),
+                                                NotificationType.Error,
+                                                12000
+                                            );
+                                            UpdateContext({ctxProcExt: false}),
+                                            UpdateContext({
+                                                ctxRegExt: _novo,
+                                                ctxProduzindoExt: true,
+                                                ctxDesmExt: Coalesce(_novo.desmoldante, "")
+                                            });
+                                            Reset(cmb_CarretelIniExt);
+                                            UpdateContext({ctxModalIniExt: false});
+                                            Select(btn_CarregarExt);
+                                            UpdateContext({ctxProcExt: false});
+                                            Notify(
+                                                "Extrusão iniciada: bitola " & Text(_b.Bitola) & " no carretel " & ctxTitIniExt &
+                                                If(_ferro, " (carretel de ferro " & ctxNumFerroExt & ")", "") & ".",
+                                                NotificationType.Success,
+                                                5000
+                                            )
                                         )
                                     )
                                 )
@@ -2829,6 +2986,7 @@ Screens:
                     =UpdateContext({ctxProcExt: true});
                     Refresh(CarreteisMandril);
                     Refresh(ficha_producao);
+                    Refresh(lista_carreteis);
                     ClearCollect(
                         colSoldaExt,
                         Filter(ficha_producao, processo = "Mandril", status_processo = "Em processo")
@@ -2871,6 +3029,27 @@ Screens:
                                     !IsEmpty(Errors(CarreteisMandril)),
                                     Notify("Não esvaziou: " & First(Errors(CarreteisMandril)).Message, NotificationType.Error, 10000);
                                     UpdateContext({ctxProcExt: false}),
+                                    // MEL-283: espelho F-<nº> vazio devolve o carretel de ferro à lista_carreteis
+                                    If(
+                                        !IsBlank(_c.carretel_processo),
+                                        With(
+                                            { _p: LookUp(lista_carreteis, Title = _c.carretel_processo) },
+                                            If(
+                                                !IsBlank(_p.ID) && _p.op = "MANDRIL",
+                                                Patch(lista_carreteis, _p, {op: Blank(), etapa_processo: Blank()});
+                                                If(
+                                                    !IsEmpty(Errors(lista_carreteis)),
+                                                    Notify(
+                                                        "Carretel " & _c.Title & " esvaziado, mas o carretel de ferro " & _c.carretel_processo &
+                                                        " continua travado: " & First(Errors(lista_carreteis)).Message &
+                                                        ". Libere na Solda (Liberar carretel).",
+                                                        NotificationType.Error,
+                                                        12000
+                                                    )
+                                                )
+                                            )
+                                        )
+                                    );
                                     ClearCollect(colCarrExt, CarreteisMandril);
                                     UpdateContext({ctxCarrSelExt: "", ctxProcExt: false});
                                     Notify("Carretel " & _c.Title & " esvaziado.", NotificationType.Success, 4000)
@@ -3029,6 +3208,7 @@ Screens:
                     =UpdateContext({ctxProcExt: true});
                     Refresh(ControleExtrusora_estrutura);
                     Refresh(CarreteisMandril);
+                    Refresh(lista_carreteis);
                     With(
                         {
                             _r: LookUp(ControleExtrusora_estrutura, ID = ctxRegExt.ID),
@@ -3085,6 +3265,27 @@ Screens:
                                                 "Extrusão cancelada, mas o carretel " & _car.Title & " continua como Enchendo. Esvazie em Carretéis.",
                                                 NotificationType.Error,
                                                 12000
+                                            ),
+                                            // MEL-283: espelho F-<nº> vazio devolve o carretel de ferro à lista_carreteis
+                                            If(
+                                                !IsBlank(_car.carretel_processo),
+                                                With(
+                                                    { _p: LookUp(lista_carreteis, Title = _car.carretel_processo) },
+                                                    If(
+                                                        !IsBlank(_p.ID) && _p.op = "MANDRIL",
+                                                        Patch(lista_carreteis, _p, {op: Blank(), etapa_processo: Blank()});
+                                                        If(
+                                                            !IsEmpty(Errors(lista_carreteis)),
+                                                            Notify(
+                                                                "Extrusão cancelada, mas o carretel de ferro " & _car.carretel_processo &
+                                                                " continua travado: " & First(Errors(lista_carreteis)).Message &
+                                                                ". Libere na Solda (Liberar carretel).",
+                                                                NotificationType.Error,
+                                                                12000
+                                                            )
+                                                        )
+                                                    )
+                                                )
                                             )
                                         )
                                     );

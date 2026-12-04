@@ -1,0 +1,1267 @@
+Screens:
+  scr_KanbanMandril_1:
+    Properties:
+      Fill: =fx_CorFundo
+      LoadingSpinnerColor: =fx_CorInfo
+      OnVisible: =Select(btn_CarregarKan)
+    Children:
+      - tmr_DadosKan:
+          Control: Timer@2.1.0
+          Properties:
+            AutoStart: =true
+            Duration: =60000
+            Fill: =fx_CorInfo
+            Font: =fx_FonteFamilia
+            Height: =1
+            OnTimerEnd: =Select(btn_CarregarKan)
+            Repeat: =true
+            Visible: =false
+            Width: =1
+            X: =1206
+            Y: =760
+      - btn_CarregarKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Fill: =Color.Transparent
+            Font: =fx_FonteFamilia
+            Height: =1
+            HoverFill: =Color.Transparent
+            OnSelect: |-
+              =// MEL-283 · só leitura: Refresh + ClearCollect. Nenhum Patch (o timer chama este botão).
+              IfError(
+                  Refresh(CarreteisMandril),
+                  Notify("Não consegui atualizar o kanban. Confira a conexão.", NotificationType.Error, 6000)
+              );
+              ClearCollect(colCarrKan, CarreteisMandril);
+              // Uma linha por vaga do fx_KanbanMandril. Os carretéis Cheio de cada PN entram nas vagas do PN
+              // em ordem de enchimento: o mais antigo na OrdemPN 1 (em cima / à esquerda = consumir primeiro).
+              ClearCollect(
+                  colVagasKan,
+                  ForAll(
+                      fx_KanbanMandril As _v,
+                      With(
+                          {
+                              _lista: Sort(
+                                  Filter(colCarrKan As _c, _c.Status = "Cheio" && _c.cod_mandril = _v.PartNumber),
+                                  data_enchimento,
+                                  SortOrder.Ascending
+                              )
+                          },
+                          With(
+                              { _car: If(CountRows(_lista) >= _v.OrdemPN, Index(_lista, _v.OrdemPN)) },
+                              {
+                                  Vaga:       _v.Vaga,
+                                  Coluna:     _v.Coluna,
+                                  Linha:      _v.Linha,
+                                  PartNumber: _v.PartNumber,
+                                  Traco:      _v.Traco,
+                                  Capacidade: _v.Capacidade,
+                                  CorNome:    _v.CorNome,
+                                  Ocupada:    !IsBlank(_car.ID),
+                                  Carretel:   _car.Title,
+                                  Metros:     _car.quantidade_metros,
+                                  Enchido:    _car.data_enchimento,
+                                  Pct:        If(IsBlank(_car.ID), 0, Coalesce(_car.quantidade_metros, 0) / _v.Capacidade),
+                                  Estado:     If(
+                                                  IsBlank(_car.ID), "PRODUZIR",
+                                                  Coalesce(_car.quantidade_metros, 0) >= _v.Capacidade * fx_KanbanMandCheioPct, "CHEIO",
+                                                  "PARCIAL"
+                                              )
+                              }
+                          )
+                      )
+                  )
+              );
+              // Uma linha por coluna da prateleira: vaga de cima (ou inteira) e vaga de baixo.
+              ClearCollect(
+                  colColunasKan,
+                  ForAll(
+                      Sequence(Max(fx_KanbanMandril, Coluna)) As _n,
+                      With(
+                          {
+                              _a: LookUp(colVagasKan As _x, _x.Coluna = _n.Value && _x.Linha <= 1),
+                              _b: LookUp(colVagasKan As _y, _y.Coluna = _n.Value && _y.Linha = 2)
+                          },
+                          {
+                              Coluna:  _n.Value,
+                              Inteira: _a.Linha = 0,
+                              Sup:     _a,
+                              Inf:     _b,
+                              Legenda: If(
+                                           _a.CorNome = "Ferro", "Carretel ferro",
+                                           IsBlank(_b.Vaga) || _b.CorNome = _a.CorNome, _a.CorNome,
+                                           _a.CorNome & " / " & _b.CorNome
+                                       )
+                          }
+                      )
+                  )
+              );
+              ClearCollect(
+                  colExtKan,
+                  ForAll(
+                      Filter(colCarrKan, Status = "Enchendo") As _e,
+                      {
+                          Title:      _e.Title,
+                          PartNumber: _e.cod_mandril,
+                          Livres:     CountRows(Filter(colVagasKan As _x, _x.PartNumber = _e.cod_mandril && !_x.Ocupada))
+                      }
+                  )
+              );
+              ClearCollect(
+                  colForaKan,
+                  ForAll(
+                      Filter(colCarrKan, Status = "Cheio" && !(Title in colVagasKan.Carretel)) As _f,
+                      {
+                          Title:      _f.Title,
+                          PartNumber: _f.cod_mandril,
+                          Metros:     _f.quantidade_metros,
+                          TemVaga:    _f.cod_mandril in fx_KanbanMandril.PartNumber
+                      }
+                  )
+              );
+              UpdateContext({ctxAtualizadoKan: Now()})
+            PressedFill: =Color.Transparent
+            Text: =""
+            Width: =1
+            X: =1364
+            Y: =760
+      - rct_HeaderKan:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =fx_CorHeader
+            Height: =64
+            Width: =1366
+      - ico_VoltarKan:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            AccessibleLabel: ="Voltar"
+            Color: =fx_CorSuperficie
+            Height: =48
+            Icon: =Icon.ChevronLeft
+            OnSelect: =Back()
+            Width: =48
+            X: =10
+            Y: =8
+      - lbl_TituloKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =32
+            PaddingLeft: =0
+            Size: =fx_FonteTitulo
+            Text: ="Kanban de Mandril"
+            Width: =460
+            X: =66
+            Y: =6
+      - lbl_SubKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorBorda
+            Font: =fx_FonteFamilia
+            Height: =22
+            PaddingLeft: =0
+            Size: =fx_FonteApoio
+            Text: ="estoque entre a extrusora e a solda · mais antigo em cima (consumir primeiro)"
+            Width: =480
+            X: =66
+            Y: =36
+      - btn_ChipOcupKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Color: =fx_CorSuperficie
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorChip
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Semibold
+            Height: =30
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteApoio
+            Text: =Text(CountRows(Filter(colVagasKan, Ocupada))) & " de " & Text(CountRows(colVagasKan)) & " posições ocupadas"
+            Width: =196
+            X: =560
+            Y: =17
+      - btn_ChipCheiasKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Color: =fx_CorSuperficie
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorChip
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Semibold
+            Height: =30
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteApoio
+            Text: |-
+              =With({_n: CountRows(Filter(colVagasKan, Estado = "CHEIO"))}, Text(_n) & If(_n = 1, " cheia", " cheias"))
+            Width: =86
+            X: =762
+            Y: =17
+      - btn_ChipProduzirKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Color: =fx_CorSuperficie
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorErro
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Semibold
+            Height: =30
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteApoio
+            Text: =Text(CountRows(Filter(colVagasKan, !Ocupada))) & " para produzir"
+            Width: =120
+            X: =854
+            Y: =17
+      - btn_ChipMetrosKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Color: =fx_CorSuperficie
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorChip
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Semibold
+            Height: =30
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteApoio
+            Text: |-
+              =With(
+                  {
+                      _m: Sum(colVagasKan, If(Ocupada, Metros, 0)),
+                      _c: Sum(colVagasKan, Capacidade)
+                  },
+                  fx_MetrosUn(_m) & " de " & fx_MetrosUn(_c) & " · " &
+                  Text(If(_c > 0, _m / _c, 0) * 100, "[$-pt-BR]0") & "%"
+              )
+            Width: =204
+            X: =980
+            Y: =17
+      - ico_RefreshKan:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            AccessibleLabel: ="Atualizar o kanban"
+            Color: =fx_CorRotulo
+            Height: =44
+            Icon: =Icon.Reload
+            OnSelect: =Select(btn_CarregarKan)
+            Width: =44
+            X: =1190
+            Y: =10
+      - lbl_HoraKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            Height: =30
+            PaddingLeft: =0
+            Size: =fx_FonteApoio
+            Text: =If(IsBlank(ctxAtualizadoKan), "", "atualizado " & Text(ctxAtualizadoKan, "[$-pt-BR]dd/mm hh:mm"))
+            Width: =128
+            X: =1236
+            Y: =17
+      - btn_RackKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =fx_CorRotulo
+            BorderThickness: =2
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorBorda
+            Font: =fx_FonteFamilia
+            Height: =452
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_Raio
+            RadiusBottomRight: =fx_Raio
+            RadiusTopLeft: =fx_Raio
+            RadiusTopRight: =fx_Raio
+            Text: =""
+            Width: =1334
+            X: =16
+            Y: =78
+      - gal_RackKan:
+          Control: Gallery@2.15.0
+          Variant: Vertical
+          Properties:
+            Fill: =Color.Transparent
+            Height: =440
+            Items: =colColunasKan
+            ShowScrollbar: =false
+            TemplateFill: =Color.Transparent
+            TemplatePadding: =0
+            TemplateSize: =440
+            Width: =1322
+            WrapCount: =Max(fx_KanbanMandril, Coluna)
+            X: =22
+            Y: =84
+          Children:
+            - btn_VagaSupKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =If(ThisItem.Sup.Ocupada, fx_CorBorda, fx_CorRotulo)
+                  BorderThickness: =If(ThisItem.Sup.Ocupada, 1, 2)
+                  DisplayMode: =DisplayMode.View
+                  Fill: =If(ThisItem.Sup.Ocupada, fx_CorSuperficie, fx_CorFundo)
+                  Font: =fx_FonteFamilia
+                  Height: =If(ThisItem.Inteira, Parent.TemplateHeight, (Parent.TemplateHeight - 6) / 2)
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Text: =""
+                  Width: =Parent.TemplateWidth - 6
+                  X: =3
+                  Y: =0
+            - btn_FaixaSupKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorVagaMandril(ThisItem.Sup.CorNome)
+                  Font: =fx_FonteFamilia
+                  Height: =9
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =0
+                  RadiusBottomRight: =0
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Text: =""
+                  Width: =Parent.TemplateWidth - 6
+                  X: =3
+                  Y: =0
+            - lbl_FmSupKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTexto
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =26
+                  PaddingLeft: =0
+                  Size: =fx_FonteDestaque
+                  Text: ="FM" & Text(Value(Mid(ThisItem.Sup.PartNumber, 3)))
+                  Width: =Parent.TemplateWidth - 60
+                  X: =11
+                  Y: =14
+            - btn_TracoSupKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Color: =fx_CorTextoSuave
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorFundo
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =22
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteApoio
+                  Text: ="-" & Text(ThisItem.Sup.Traco)
+                  Width: =38
+                  X: =Parent.TemplateWidth - 49
+                  Y: =16
+            - btn_AnelSupKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =fx_CorVagaMandril(ThisItem.Sup.CorNome)
+                  BorderThickness: =If(ThisItem.Sup.Ocupada, If(ThisItem.Inteira, 9, 7), 3)
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorSuperficie
+                  Font: =fx_FonteFamilia
+                  Height: =If(ThisItem.Inteira, 36, 28)
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =Self.Width / 2
+                  RadiusBottomRight: =Self.Width / 2
+                  RadiusTopLeft: =Self.Width / 2
+                  RadiusTopRight: =Self.Width / 2
+                  Text: =""
+                  Width: =If(ThisItem.Inteira, 36, 28)
+                  X: =11
+                  Y: =If(ThisItem.Inteira, 58, 46)
+            - lbl_CarrSupKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =If(ThisItem.Sup.Ocupada, fx_CorTexto, fx_CorRotulo)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =If(ThisItem.Inteira, 36, 28)
+                  PaddingLeft: =0
+                  Size: =If(ThisItem.Sup.Ocupada, fx_FonteCorpo, fx_FonteApoio)
+                  Text: =If(ThisItem.Sup.Ocupada, ThisItem.Sup.Carretel, "vaga livre")
+                  Width: =Parent.TemplateWidth - 56
+                  X: =If(ThisItem.Inteira, 53, 45)
+                  Y: =If(ThisItem.Inteira, 58, 46)
+            - lbl_DataSupKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorRotulo
+                  Font: =fx_FonteFamilia
+                  Height: =18
+                  PaddingLeft: =0
+                  Size: =fx_FonteApoio
+                  Text: ="cheio em " & Text(ThisItem.Sup.Enchido, "[$-pt-BR]dd/mm")
+                  Visible: =ThisItem.Sup.Ocupada && !IsBlank(ThisItem.Sup.Enchido)
+                  Width: =Parent.TemplateWidth - 18
+                  X: =11
+                  Y: =If(ThisItem.Inteira, 100, 78)
+            - lbl_MetrosSupKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =If(ThisItem.Sup.Ocupada, fx_CorTexto, fx_CorErro)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =26
+                  PaddingLeft: =0
+                  Size: =fx_FonteDestaque
+                  Text: =If(ThisItem.Sup.Ocupada, fx_MetrosUn(ThisItem.Sup.Metros), "VAZIO")
+                  Width: =Parent.TemplateWidth - 18
+                  X: =11
+                  Y: =If(ThisItem.Inteira, Parent.TemplateHeight, (Parent.TemplateHeight - 6) / 2) - 100
+            - lbl_DeSupKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  Height: =18
+                  PaddingLeft: =0
+                  Size: =fx_FonteApoio
+                  Text: =If(ThisItem.Sup.Ocupada, "de ", "cabe ") & fx_MetrosUn(ThisItem.Sup.Capacidade)
+                  Width: =Parent.TemplateWidth - 22
+                  X: =11
+                  Y: =If(ThisItem.Inteira, Parent.TemplateHeight, (Parent.TemplateHeight - 6) / 2) - 74
+            - lbl_PctSupKan:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  Height: =18
+                  PaddingLeft: =0
+                  Size: =fx_FonteApoio
+                  Text: =Text(ThisItem.Sup.Pct * 100, "[$-pt-BR]0") & "%"
+                  Visible: =ThisItem.Sup.Ocupada
+                  Width: =Parent.TemplateWidth - 22
+                  X: =11
+                  Y: =If(ThisItem.Inteira, Parent.TemplateHeight, (Parent.TemplateHeight - 6) / 2) - 74
+            - rct_TrilhoSupKan:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =fx_CorBorda
+                  Height: =8
+                  Width: =Parent.TemplateWidth - 22
+                  X: =11
+                  Y: =If(ThisItem.Inteira, Parent.TemplateHeight, (Parent.TemplateHeight - 6) / 2) - 52
+            - rct_BarraSupKan:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =If(ThisItem.Sup.Estado = "CHEIO", fx_CorOK, fx_CorAlerta)
+                  Height: =8
+                  Visible: =ThisItem.Sup.Ocupada && ThisItem.Sup.Pct > 0
+                  Width: =(Parent.TemplateWidth - 22) * Min(1, ThisItem.Sup.Pct)
+                  X: =11
+                  Y: =If(ThisItem.Inteira, Parent.TemplateHeight, (Parent.TemplateHeight - 6) / 2) - 52
+            - btn_EstadoSupKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Color: =fx_CorSuperficie
+                  DisplayMode: =DisplayMode.View
+                  Fill: =Switch(ThisItem.Sup.Estado, "CHEIO", fx_CorOK, "PARCIAL", fx_CorAlerta, fx_CorErro)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =26
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteApoio
+                  Text: =ThisItem.Sup.Estado
+                  Width: =Parent.TemplateWidth - 22
+                  X: =11
+                  Y: =If(ThisItem.Inteira, Parent.TemplateHeight, (Parent.TemplateHeight - 6) / 2) - 38
+            - btn_VagaInfKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =If(ThisItem.Inf.Ocupada, fx_CorBorda, fx_CorRotulo)
+                  BorderThickness: =If(ThisItem.Inf.Ocupada, 1, 2)
+                  DisplayMode: =DisplayMode.View
+                  Fill: =If(ThisItem.Inf.Ocupada, fx_CorSuperficie, fx_CorFundo)
+                  Font: =fx_FonteFamilia
+                  Height: =(Parent.TemplateHeight - 6) / 2
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Text: =""
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga)
+                  Width: =Parent.TemplateWidth - 6
+                  X: =3
+                  Y: =(Parent.TemplateHeight + 6) / 2
+            - btn_FaixaInfKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorVagaMandril(ThisItem.Inf.CorNome)
+                  Font: =fx_FonteFamilia
+                  Height: =9
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =0
+                  RadiusBottomRight: =0
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Text: =""
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga)
+                  Width: =Parent.TemplateWidth - 6
+                  X: =3
+                  Y: =(Parent.TemplateHeight + 6) / 2
+            - lbl_FmInfKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTexto
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =26
+                  PaddingLeft: =0
+                  Size: =fx_FonteDestaque
+                  Text: ="FM" & Text(Value(Mid(ThisItem.Inf.PartNumber, 3)))
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga)
+                  Width: =Parent.TemplateWidth - 60
+                  X: =11
+                  Y: =(Parent.TemplateHeight + 6) / 2 + 14
+            - btn_TracoInfKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Color: =fx_CorTextoSuave
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorFundo
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =22
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteApoio
+                  Text: ="-" & Text(ThisItem.Inf.Traco)
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga)
+                  Width: =38
+                  X: =Parent.TemplateWidth - 49
+                  Y: =(Parent.TemplateHeight + 6) / 2 + 16
+            - btn_AnelInfKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =fx_CorVagaMandril(ThisItem.Inf.CorNome)
+                  BorderThickness: =If(ThisItem.Inf.Ocupada, 7, 3)
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorSuperficie
+                  Font: =fx_FonteFamilia
+                  Height: =28
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =Self.Width / 2
+                  RadiusBottomRight: =Self.Width / 2
+                  RadiusTopLeft: =Self.Width / 2
+                  RadiusTopRight: =Self.Width / 2
+                  Text: =""
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga)
+                  Width: =28
+                  X: =11
+                  Y: =(Parent.TemplateHeight + 6) / 2 + 46
+            - lbl_CarrInfKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =If(ThisItem.Inf.Ocupada, fx_CorTexto, fx_CorRotulo)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =28
+                  PaddingLeft: =0
+                  Size: =If(ThisItem.Inf.Ocupada, fx_FonteCorpo, fx_FonteApoio)
+                  Text: =If(ThisItem.Inf.Ocupada, ThisItem.Inf.Carretel, "vaga livre")
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga)
+                  Width: =Parent.TemplateWidth - 56
+                  X: =45
+                  Y: =(Parent.TemplateHeight + 6) / 2 + 46
+            - lbl_DataInfKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorRotulo
+                  Font: =fx_FonteFamilia
+                  Height: =18
+                  PaddingLeft: =0
+                  Size: =fx_FonteApoio
+                  Text: ="cheio em " & Text(ThisItem.Inf.Enchido, "[$-pt-BR]dd/mm")
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga) && ThisItem.Inf.Ocupada && !IsBlank(ThisItem.Inf.Enchido)
+                  Width: =Parent.TemplateWidth - 18
+                  X: =11
+                  Y: =(Parent.TemplateHeight + 6) / 2 + 78
+            - lbl_MetrosInfKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =If(ThisItem.Inf.Ocupada, fx_CorTexto, fx_CorErro)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =26
+                  PaddingLeft: =0
+                  Size: =fx_FonteDestaque
+                  Text: =If(ThisItem.Inf.Ocupada, fx_MetrosUn(ThisItem.Inf.Metros), "VAZIO")
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga)
+                  Width: =Parent.TemplateWidth - 18
+                  X: =11
+                  Y: =(Parent.TemplateHeight + 6) / 2 + (Parent.TemplateHeight - 6) / 2 - 100
+            - lbl_DeInfKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  Height: =18
+                  PaddingLeft: =0
+                  Size: =fx_FonteApoio
+                  Text: =If(ThisItem.Inf.Ocupada, "de ", "cabe ") & fx_MetrosUn(ThisItem.Inf.Capacidade)
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga)
+                  Width: =Parent.TemplateWidth - 22
+                  X: =11
+                  Y: =(Parent.TemplateHeight + 6) / 2 + (Parent.TemplateHeight - 6) / 2 - 74
+            - lbl_PctInfKan:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Right
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  Height: =18
+                  PaddingLeft: =0
+                  Size: =fx_FonteApoio
+                  Text: =Text(ThisItem.Inf.Pct * 100, "[$-pt-BR]0") & "%"
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga) && ThisItem.Inf.Ocupada
+                  Width: =Parent.TemplateWidth - 22
+                  X: =11
+                  Y: =(Parent.TemplateHeight + 6) / 2 + (Parent.TemplateHeight - 6) / 2 - 74
+            - rct_TrilhoInfKan:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =fx_CorBorda
+                  Height: =8
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga)
+                  Width: =Parent.TemplateWidth - 22
+                  X: =11
+                  Y: =(Parent.TemplateHeight + 6) / 2 + (Parent.TemplateHeight - 6) / 2 - 52
+            - rct_BarraInfKan:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =If(ThisItem.Inf.Estado = "CHEIO", fx_CorOK, fx_CorAlerta)
+                  Height: =8
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga) && ThisItem.Inf.Ocupada && ThisItem.Inf.Pct > 0
+                  Width: =(Parent.TemplateWidth - 22) * Min(1, ThisItem.Inf.Pct)
+                  X: =11
+                  Y: =(Parent.TemplateHeight + 6) / 2 + (Parent.TemplateHeight - 6) / 2 - 52
+            - btn_EstadoInfKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Color: =fx_CorSuperficie
+                  DisplayMode: =DisplayMode.View
+                  Fill: =Switch(ThisItem.Inf.Estado, "CHEIO", fx_CorOK, "PARCIAL", fx_CorAlerta, fx_CorErro)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =26
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteApoio
+                  Text: =ThisItem.Inf.Estado
+                  Visible: =!ThisItem.Inteira && !IsBlank(ThisItem.Inf.Vaga)
+                  Width: =Parent.TemplateWidth - 22
+                  X: =11
+                  Y: =(Parent.TemplateHeight + 6) / 2 + (Parent.TemplateHeight - 6) / 2 - 38
+      - gal_CoresKan:
+          Control: Gallery@2.15.0
+          Variant: Vertical
+          Properties:
+            Fill: =Color.Transparent
+            Height: =24
+            Items: =colColunasKan
+            ShowScrollbar: =false
+            TemplateFill: =Color.Transparent
+            TemplatePadding: =0
+            TemplateSize: =24
+            Width: =1322
+            WrapCount: =Max(fx_KanbanMandril, Coluna)
+            X: =22
+            Y: =534
+          Children:
+            - rct_CorSupKan:
+                Control: Rectangle@2.3.0
+                Properties:
+                  BorderColor: =fx_CorRotulo
+                  BorderThickness: =1
+                  Fill: =fx_CorVagaMandril(ThisItem.Sup.CorNome)
+                  Height: =12
+                  Width: =12
+                  X: =11
+                  Y: =6
+            - rct_CorInfKan:
+                Control: Rectangle@2.3.0
+                Properties:
+                  BorderColor: =fx_CorRotulo
+                  BorderThickness: =1
+                  Fill: =fx_CorVagaMandril(ThisItem.Inf.CorNome)
+                  Height: =12
+                  Visible: =!ThisItem.Inteira && ThisItem.Inf.CorNome <> ThisItem.Sup.CorNome
+                  Width: =12
+                  X: =27
+                  Y: =6
+            - lbl_CorKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  Height: =24
+                  PaddingLeft: =0
+                  Size: =fx_FonteApoio
+                  Text: =Upper(ThisItem.Legenda)
+                  Width: =Parent.TemplateWidth - Self.X
+                  X: =If(!ThisItem.Inteira && ThisItem.Inf.CorNome <> ThisItem.Sup.CorNome, 43, 27)
+      - btn_CardExtKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =fx_CorBorda
+            BorderThickness: =1
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =196
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_Raio
+            RadiusBottomRight: =fx_Raio
+            RadiusTopLeft: =fx_Raio
+            RadiusTopRight: =fx_Raio
+            Text: =""
+            Width: =300
+            X: =16
+            Y: =562
+      - lbl_SecaoExtKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =22
+            PaddingLeft: =0
+            Size: =fx_FonteApoio
+            Text: ="NA EXTRUSORA AGORA"
+            Width: =272
+            X: =30
+            Y: =570
+      - gal_ExtKan:
+          Control: Gallery@2.15.0
+          Variant: Vertical
+          Properties:
+            Fill: =Color.Transparent
+            Height: =160
+            Items: =colExtKan
+            TemplateFill: =Color.Transparent
+            TemplatePadding: =0
+            TemplateSize: =44
+            Width: =272
+            X: =30
+            Y: =594
+          Children:
+            - btn_PontoExtKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorInfo
+                  Font: =fx_FonteFamilia
+                  Height: =10
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =Self.Width / 2
+                  RadiusBottomRight: =Self.Width / 2
+                  RadiusTopLeft: =Self.Width / 2
+                  RadiusTopRight: =Self.Width / 2
+                  Text: =""
+                  Width: =10
+                  X: =0
+                  Y: =8
+            - lbl_LinhaExtKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTexto
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  Height: =22
+                  PaddingLeft: =0
+                  Size: =fx_FonteCorpo
+                  Text: =ThisItem.Title & "  ·  " & If(IsBlank(ThisItem.PartNumber), "sem PN", "FM" & Text(Value(Mid(ThisItem.PartNumber, 3)))) & "  ·  enchendo"
+                  Width: =256
+                  X: =18
+                  Y: =2
+            - lbl_ObsExtKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =If(ThisItem.Livres > 0, fx_CorTextoSuave, fx_CorAlerta)
+                  Font: =fx_FonteFamilia
+                  Height: =18
+                  PaddingLeft: =0
+                  Size: =fx_FonteApoio
+                  Text: =If(ThisItem.Livres > 0, "vai para a vaga livre", "FM sem vaga livre no kanban")
+                  Width: =256
+                  X: =18
+                  Y: =22
+            - rct_DivExtKan:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =fx_CorFundo
+                  Height: =1
+                  Width: =268
+                  Y: =43
+      - lbl_VazioExtKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorTextoSuave
+            Font: =fx_FonteFamilia
+            Height: =24
+            PaddingLeft: =0
+            Size: =fx_FonteCorpo
+            Text: ="extrusora parada"
+            Visible: =IsEmpty(colExtKan)
+            Width: =272
+            X: =30
+            Y: =598
+      - btn_CardSolKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =fx_CorBorda
+            BorderThickness: =1
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =196
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_Raio
+            RadiusBottomRight: =fx_Raio
+            RadiusTopLeft: =fx_Raio
+            RadiusTopRight: =fx_Raio
+            Text: =""
+            Width: =300
+            X: =326
+            Y: =562
+      - lbl_SecaoSolKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =22
+            PaddingLeft: =0
+            Size: =fx_FonteApoio
+            Text: ="NA SOLDA AGORA"
+            Width: =272
+            X: =340
+            Y: =570
+      - gal_SolKan:
+          Control: Gallery@2.15.0
+          Variant: Vertical
+          Properties:
+            Fill: =Color.Transparent
+            Height: =160
+            Items: =Filter(colCarrKan, Status = "Em uso")
+            TemplateFill: =Color.Transparent
+            TemplatePadding: =0
+            TemplateSize: =44
+            Width: =272
+            X: =340
+            Y: =594
+          Children:
+            - btn_PontoSolKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorOK
+                  Font: =fx_FonteFamilia
+                  Height: =10
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =Self.Width / 2
+                  RadiusBottomRight: =Self.Width / 2
+                  RadiusTopLeft: =Self.Width / 2
+                  RadiusTopRight: =Self.Width / 2
+                  Text: =""
+                  Width: =10
+                  X: =0
+                  Y: =8
+            - lbl_LinhaSolKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTexto
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  Height: =22
+                  PaddingLeft: =0
+                  Size: =fx_FonteCorpo
+                  Text: =ThisItem.Title & "  ·  " & If(IsBlank(ThisItem.cod_mandril), "sem PN", "FM" & Text(Value(Mid(ThisItem.cod_mandril, 3))))
+                  Width: =256
+                  X: =18
+                  Y: =2
+            - lbl_ObsSolKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  Height: =18
+                  PaddingLeft: =0
+                  Size: =fx_FonteApoio
+                  Text: =fx_MetrosUn(ThisItem.quantidade_metros) & " na entrada da solda"
+                  Width: =256
+                  X: =18
+                  Y: =22
+            - rct_DivSolKan:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =fx_CorFundo
+                  Height: =1
+                  Width: =268
+                  Y: =43
+      - lbl_VazioSolKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorTextoSuave
+            Font: =fx_FonteFamilia
+            Height: =24
+            PaddingLeft: =0
+            Size: =fx_FonteCorpo
+            Text: ="nenhum carretel em uso"
+            Visible: =IsEmpty(Filter(colCarrKan, Status = "Em uso"))
+            Width: =272
+            X: =340
+            Y: =598
+      - btn_CardForaKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =fx_CorBorda
+            BorderThickness: =1
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =196
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_Raio
+            RadiusBottomRight: =fx_Raio
+            RadiusTopLeft: =fx_Raio
+            RadiusTopRight: =fx_Raio
+            Text: =""
+            Width: =404
+            X: =636
+            Y: =562
+      - lbl_SecaoForaKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =22
+            PaddingLeft: =0
+            Size: =fx_FonteApoio
+            Text: ="CHEIO FORA DO KANBAN"
+            Width: =376
+            X: =650
+            Y: =570
+      - gal_ForaKan:
+          Control: Gallery@2.15.0
+          Variant: Vertical
+          Properties:
+            Fill: =Color.Transparent
+            Height: =160
+            Items: =colForaKan
+            TemplateFill: =Color.Transparent
+            TemplatePadding: =0
+            TemplateSize: =44
+            Width: =376
+            X: =650
+            Y: =594
+          Children:
+            - btn_PontoForaKan:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  DisplayMode: =DisplayMode.View
+                  Fill: =If(ThisItem.TemVaga, fx_CorAlerta, fx_CorRotulo)
+                  Font: =fx_FonteFamilia
+                  Height: =10
+                  HoverFill: =Self.Fill
+                  PressedFill: =Self.Fill
+                  RadiusBottomLeft: =Self.Width / 2
+                  RadiusBottomRight: =Self.Width / 2
+                  RadiusTopLeft: =Self.Width / 2
+                  RadiusTopRight: =Self.Width / 2
+                  Text: =""
+                  Width: =10
+                  X: =0
+                  Y: =8
+            - lbl_LinhaForaKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTexto
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  Height: =22
+                  PaddingLeft: =0
+                  Size: =fx_FonteCorpo
+                  Text: =ThisItem.Title & "  ·  " & If(IsBlank(ThisItem.PartNumber), "sem PN", "FM" & Text(Value(Mid(ThisItem.PartNumber, 3)))) & "  ·  " & fx_MetrosUn(ThisItem.Metros)
+                  Width: =360
+                  X: =18
+                  Y: =2
+            - lbl_ObsForaKan:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =If(ThisItem.TemVaga, fx_CorAlerta, fx_CorTextoSuave)
+                  Font: =fx_FonteFamilia
+                  Height: =18
+                  PaddingLeft: =0
+                  Size: =fx_FonteApoio
+                  Text: =If(ThisItem.TemVaga, "vagas do FM cheias", "FM sem posição no kanban")
+                  Width: =360
+                  X: =18
+                  Y: =22
+            - rct_DivForaKan:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =fx_CorFundo
+                  Height: =1
+                  Width: =372
+                  Y: =43
+      - lbl_VazioForaKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorTextoSuave
+            Font: =fx_FonteFamilia
+            Height: =24
+            PaddingLeft: =0
+            Size: =fx_FonteCorpo
+            Text: ="nenhum carretel cheio fora do kanban"
+            Visible: =IsEmpty(colForaKan)
+            Width: =376
+            X: =650
+            Y: =598
+      - btn_CardLegKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =fx_CorBorda
+            BorderThickness: =1
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =196
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_Raio
+            RadiusBottomRight: =fx_Raio
+            RadiusTopLeft: =fx_Raio
+            RadiusTopRight: =fx_Raio
+            Text: =""
+            Width: =300
+            X: =1050
+            Y: =562
+      - lbl_SecaoLegKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =22
+            PaddingLeft: =0
+            Size: =fx_FonteApoio
+            Text: ="LEGENDA"
+            Width: =272
+            X: =1064
+            Y: =570
+      - btn_LegCheioKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Color: =fx_CorSuperficie
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorOK
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =24
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteApoio
+            Text: ="CHEIO"
+            Width: =80
+            X: =1064
+            Y: =598
+      - lbl_LegCheioKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorTexto
+            Font: =fx_FonteFamilia
+            Height: =24
+            PaddingLeft: =0
+            Size: =fx_FonteApoio
+            Text: ="metros ≥ capacidade"
+            Width: =190
+            X: =1154
+            Y: =598
+      - btn_LegParcialKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Color: =fx_CorSuperficie
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorAlerta
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =24
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteApoio
+            Text: ="PARCIAL"
+            Width: =80
+            X: =1064
+            Y: =630
+      - lbl_LegParcialKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorTexto
+            Font: =fx_FonteFamilia
+            Height: =24
+            PaddingLeft: =0
+            Size: =fx_FonteApoio
+            Text: ="tem mandril, cabe mais"
+            Width: =190
+            X: =1154
+            Y: =630
+      - btn_LegProduzirKan:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =Color.Transparent
+            BorderThickness: =0
+            Color: =fx_CorSuperficie
+            DisplayMode: =DisplayMode.View
+            Fill: =fx_CorErro
+            Font: =fx_FonteFamilia
+            FontWeight: =FontWeight.Bold
+            Height: =24
+            HoverFill: =Self.Fill
+            PressedFill: =Self.Fill
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteApoio
+            Text: ="PRODUZIR"
+            Width: =80
+            X: =1064
+            Y: =662
+      - lbl_LegProduzirKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorTexto
+            Font: =fx_FonteFamilia
+            Height: =24
+            PaddingLeft: =0
+            Size: =fx_FonteApoio
+            Text: ="vaga vazia"
+            Width: =190
+            X: =1154
+            Y: =662
+      - lbl_LegFaixaKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorTextoSuave
+            Font: =fx_FonteFamilia
+            Height: =22
+            PaddingLeft: =0
+            Size: =fx_FonteApoio
+            Text: ="Faixa no topo = cor da vaga"
+            Width: =272
+            X: =1064
+            Y: =696
+      - lbl_VersaoKan:
+          Control: Label@2.5.1
+          Properties:
+            Color: =fx_CorRotulo
+            Font: =fx_FonteFamilia
+            Height: =22
+            PaddingLeft: =0
+            Size: =fx_FonteApoio
+            Text: ="Versão 0.1.0"
+            Width: =272
+            X: =1064
+            Y: =722

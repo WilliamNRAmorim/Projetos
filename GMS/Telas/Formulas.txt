@@ -1,5 +1,7 @@
 // =============================================================================
-//  GMS · App.Formulas · v3.0.22 · 2026-12-03
+//  GMS · App.Formulas · v3.0.23 · 2026-12-04
+//  [v3.0.23] = v3.0.22 + §20 Kanban de Mandril (MEL-283): fx_KanbanMandril, fx_KanbanMandCheioPct,
+//  fx_CorVaga* e fx_CorVagaMandril, fx_MandrilDeFerro. Só aditiva.
 //  [v3.0.22] = v3.0.19 publicada + fx_TipoTempo e fx_TempoMinPc (MEL-132, tempos por tipo da célula).
 //  A v3.0.20 (MEL-280) e a v3.0.21 entregues não estão aqui: ver Telas/_aguarda_publicar/.
 //  Arquivo ÚNICO. Base: export do Studio de 30/09/2026 (o cabeçalho dele ainda dizia
@@ -1980,3 +1982,63 @@ fx_EmailsConferencia =
     );
 
 fx_PodeConferencia = Lower(User().Email) in fx_EmailsConferencia.Email;
+
+//  §20 · KANBAN DE MANDRIL (C10 · MEL-283)  ═══════════════════════════════
+//  [v3.0.23 · 04/12/2026] Prateleira de carretéis de mandril entre a extrusora e a solda, desenhada
+//  pelo William (prévia aprovada: GMS/Mockups/kanban_mandril_layout.html). Só aditiva.
+//  Uma linha = uma VAGA da prateleira. Coluna 1..10 da esquerda para a direita; Linha 0 = vaga inteira,
+//  1 = em cima, 2 = embaixo. OrdemPN = qual vaga do mesmo PN ela é (1 = a de cima/esquerda): o carretel
+//  "Cheio" mais antigo (data_enchimento) do PN fica na OrdemPN 1, o seguinte na 2, e assim por diante.
+//  Capacidade em metros, do desenho. A COR É DA VAGA (resposta do William), não do carretel.
+//  Ferro = a vaga recebe carretel de ferro, que é um carretel de processo da lista_carreteis
+//  (a Extrusora reserva com op = "MANDRIL" e cria o espelho "F-<nº>" na CarreteisMandril).
+//  Vaga nova, PN novo ou capacidade nova = mexer só aqui.
+fx_KanbanMandril =
+    Table(
+        {Vaga: 1,  Coluna: 1,  Linha: 0, PartNumber: "FM00980", Traco: 16, Capacidade: 600,  CorNome: "Ferro",    Ferro: true,  OrdemPN: 1},
+        {Vaga: 2,  Coluna: 2,  Linha: 0, PartNumber: "FM00248", Traco: 4,  Capacidade: 6000, CorNome: "Ferro",    Ferro: true,  OrdemPN: 1},
+        {Vaga: 3,  Coluna: 3,  Linha: 0, PartNumber: "FM00315", Traco: 5,  Capacidade: 5000, CorNome: "Vinho",    Ferro: false, OrdemPN: 1},
+        {Vaga: 4,  Coluna: 4,  Linha: 1, PartNumber: "FM00370", Traco: 6,  Capacidade: 3000, CorNome: "Laranja",  Ferro: false, OrdemPN: 1},
+        {Vaga: 5,  Coluna: 4,  Linha: 2, PartNumber: "FM00370", Traco: 6,  Capacidade: 3000, CorNome: "Laranja",  Ferro: false, OrdemPN: 2},
+        {Vaga: 6,  Coluna: 5,  Linha: 1, PartNumber: "FM00425", Traco: 7,  Capacidade: 2800, CorNome: "Vermelho", Ferro: false, OrdemPN: 1},
+        {Vaga: 7,  Coluna: 5,  Linha: 2, PartNumber: "FM00480", Traco: 8,  Capacidade: 2500, CorNome: "Preto",    Ferro: false, OrdemPN: 1},
+        {Vaga: 8,  Coluna: 6,  Linha: 1, PartNumber: "FM00500", Traco: 8,  Capacidade: 2500, CorNome: "Amarelo",  Ferro: false, OrdemPN: 1},
+        {Vaga: 9,  Coluna: 6,  Linha: 2, PartNumber: "FM00500", Traco: 8,  Capacidade: 2500, CorNome: "Amarelo",  Ferro: false, OrdemPN: 2},
+        {Vaga: 10, Coluna: 7,  Linha: 0, PartNumber: "FM00500", Traco: 8,  Capacidade: 2500, CorNome: "Amarelo",  Ferro: false, OrdemPN: 3},
+        {Vaga: 11, Coluna: 8,  Linha: 1, PartNumber: "FM00610", Traco: 10, Capacidade: 1200, CorNome: "Verde",    Ferro: false, OrdemPN: 1},
+        {Vaga: 12, Coluna: 8,  Linha: 2, PartNumber: "FM00610", Traco: 10, Capacidade: 1200, CorNome: "Verde",    Ferro: false, OrdemPN: 2},
+        {Vaga: 13, Coluna: 9,  Linha: 1, PartNumber: "FM00730", Traco: 12, Capacidade: 1100, CorNome: "Cinza",    Ferro: false, OrdemPN: 1},
+        {Vaga: 14, Coluna: 9,  Linha: 2, PartNumber: "FM00730", Traco: 12, Capacidade: 1100, CorNome: "Cinza",    Ferro: false, OrdemPN: 2},
+        {Vaga: 15, Coluna: 10, Linha: 0, PartNumber: "FM00730", Traco: 12, Capacidade: 1100, CorNome: "Cinza",    Ferro: false, OrdemPN: 3}
+    );
+
+// Vaga CHEIA quando metros >= Capacidade × este fator (1 = só quando alcança a capacidade do desenho).
+fx_KanbanMandCheioPct = 1;
+
+// Cor de cada vaga (faixa no topo do card e anel do carretel). Ferro = cinza-aço.
+fx_CorVagaFerro    = ColorValue("#5B6B7A");
+fx_CorVagaVinho    = ColorValue("#7B1E3A");
+fx_CorVagaLaranja  = ColorValue("#F97316");
+fx_CorVagaVermelho = ColorValue("#DC2626");
+fx_CorVagaPreto    = ColorValue("#111827");
+fx_CorVagaAmarelo  = ColorValue("#FACC15");
+fx_CorVagaVerde    = ColorValue("#16A34A");
+fx_CorVagaCinza    = ColorValue("#9CA3AF");
+
+fx_CorVagaMandril(cor: Text): Color =
+    Switch(
+        cor,
+        "Ferro",    fx_CorVagaFerro,
+        "Vinho",    fx_CorVagaVinho,
+        "Laranja",  fx_CorVagaLaranja,
+        "Vermelho", fx_CorVagaVermelho,
+        "Preto",    fx_CorVagaPreto,
+        "Amarelo",  fx_CorVagaAmarelo,
+        "Verde",    fx_CorVagaVerde,
+        "Cinza",    fx_CorVagaCinza,
+        fx_CorRotulo
+    );
+
+// PN que enche carretel de ferro (lista_carreteis) em vez de CM. Lido das vagas Ferro acima.
+fx_MandrilDeFerro(pn: Text): Boolean =
+    pn in Filter(fx_KanbanMandril, Ferro).PartNumber;

@@ -1636,6 +1636,27 @@ Screens:
                                               First(Errors(CarreteisMandril)).Message,
                                               NotificationType.Error,
                                               10000
+                                          ),
+                                          // MEL-283: espelho F-<nº> esvaziado devolve o carretel de ferro à lista_carreteis
+                                          If(
+                                              _sobra <= 0 && !IsBlank(_carrMP.carretel_processo),
+                                              With(
+                                                  { _p: LookUp(lista_carreteis, Title = _carrMP.carretel_processo) },
+                                                  If(
+                                                      !IsBlank(_p.ID) && _p.op = "MANDRIL",
+                                                      Patch(lista_carreteis, _p, {op: Blank(), etapa_processo: Blank()});
+                                                      If(
+                                                          !IsEmpty(Errors(lista_carreteis)),
+                                                          Notify(
+                                                              "OP enviada, mas o carretel de ferro " & _carrMP.carretel_processo &
+                                                              " continua travado: " & First(Errors(lista_carreteis)).Message &
+                                                              ". Libere em Liberar carretel.",
+                                                              NotificationType.Error,
+                                                              12000
+                                                          )
+                                                      )
+                                                  )
+                                              )
                                           )
                                       )
                                   );
@@ -2117,7 +2138,7 @@ Screens:
             Font: =fx_FonteFamilia
             Height: =26
             Size: =fx_FonteApoio
-            Text: ="Versão 0.5.5"
+            Text: ="Versão 0.6.0"
             Width: =183
             X: =1168
             Y: =710
@@ -2347,7 +2368,7 @@ Screens:
                         Filter(
                             colCarreteisMpMand,
                             Status = "Cheio",
-                            Bitola = varMandrilSelecionado.Bitola
+                            cod_mandril = varMandrilSelecionado.PartNumber
                         ),
                         Rotulo,
                         Title & "   " & fx_MetrosUn(quantidade_metros)
@@ -2592,7 +2613,21 @@ Screens:
                   Font: =fx_FonteFamilia
                   Height: =fx_AlturaCampo
                   HoverFill: =fx_CorInfoSuave
-                  Items: =Filter(colCarreteisMand, !IsBlank(op))
+                  Items: |-
+                    =Filter(
+                        colCarreteisMand As _l,
+                        !IsBlank(_l.op) &&
+                        // MEL-283: carretel de ferro (op MANDRIL) só aparece quando o espelho F-<nº> já está vazio
+                        (
+                            _l.op <> "MANDRIL" ||
+                            IsBlank(
+                                LookUp(
+                                    colCarreteisMpMand As _m,
+                                    _m.carretel_processo = _l.Title && _m.Status <> "Vazio"
+                                ).ID
+                            )
+                        )
+                    )
                   Items.Value: =Title
                   PressedColor: =fx_CorSuperficie
                   PressedFill: =fx_CorInfo
@@ -2637,22 +2672,45 @@ Screens:
                   Height: =fx_AlturaAcaoS
                   HoverFill: =fx_CorAlertaSuave
                   OnSelect: |-
-                    =Patch(
-                        lista_carreteis,
-                        LookUp(lista_carreteis, Title = cmb_LimparCarretelMand_2.Selected.Title),
-                        {
-                            op: Blank(),
-                            etapa_processo: Blank()
-                        }
+                    =Set(varProcessando, true);
+                    Refresh(lista_carreteis);
+                    Refresh(CarreteisMandril);
+                    With(
+                        { _l: LookUp(lista_carreteis, Title = cmb_LimparCarretelMand_2.Selected.Title) },
+                        With(
+                            { _esp: LookUp(CarreteisMandril, carretel_processo = _l.Title) },
+                            If(
+                                IsBlank(_l.ID),
+                                Notify("Carretel não encontrado. Atualize a tela.", NotificationType.Error, 8000),
+                                // MEL-283: não solta carretel de ferro que ainda tem mandril em cima
+                                _l.op = "MANDRIL" && !IsBlank(_esp.ID) && _esp.Status <> "Vazio",
+                                Notify(
+                                    "O carretel " & _l.Title & " ainda tem mandril (" & _esp.Title & ", " & _esp.Status &
+                                    "). Ele volta sozinho quando a solda consumir tudo ou quando a Extrusora esvaziar o " & _esp.Title & ".",
+                                    NotificationType.Warning,
+                                    10000
+                                ),
+                                Patch(
+                                    lista_carreteis,
+                                    _l,
+                                    {
+                                        op: Blank(),
+                                        etapa_processo: Blank()
+                                    }
+                                );
+                                If(
+                                    !IsEmpty(Errors(lista_carreteis)),
+                                    Notify("Falha ao liberar o carretel: " & First(Errors(lista_carreteis)).Message, NotificationType.Error, 10000),
+                                    Refresh(lista_carreteis);
+                                    ClearCollect(colCarreteisMand, lista_carreteis);
+                                    Reset(cmb_LimparCarretelMand_2);
+                                    Notify("Carretel liberado.", NotificationType.Success, 4000)
+                                )
+                            )
+                        )
                     );
-                    If(
-                        !IsEmpty(Errors(lista_carreteis)),
-                        Notify("Falha ao liberar o carretel: " & First(Errors(lista_carreteis)).Message, NotificationType.Error, 10000),
-                        Refresh(lista_carreteis);
-                        ClearCollect(colCarreteisMand, lista_carreteis);
-                        Reset(cmb_LimparCarretelMand_2);
-                        Notify("Carretel liberado.", NotificationType.Success, 4000)
-                    )
+                    ClearCollect(colCarreteisMpMand, CarreteisMandril);
+                    Set(varProcessando, false)
                   PressedFill: =fx_CorAlertaSuave
                   RadiusBottomLeft: =fx_RaioS
                   RadiusBottomRight: =fx_RaioS
@@ -3824,6 +3882,28 @@ Screens:
                                                     First(Errors(CarreteisMandril)).Message,
                                                     NotificationType.Error,
                                                     15000
+                                                ),
+                                                // MEL-283: espelho F-<nº> esvaziado devolve o carretel de ferro à lista_carreteis
+                                                If(
+                                                    Coalesce(_mpUso.quantidade_metros, 0) - _refugo <= 0 &&
+                                                    !IsBlank(_mpUso.carretel_processo),
+                                                    With(
+                                                        { _p: LookUp(lista_carreteis, Title = _mpUso.carretel_processo) },
+                                                        If(
+                                                            !IsBlank(_p.ID) && _p.op = "MANDRIL",
+                                                            Patch(lista_carreteis, _p, {op: Blank(), etapa_processo: Blank()});
+                                                            If(
+                                                                !IsEmpty(Errors(lista_carreteis)),
+                                                                Notify(
+                                                                    "OP descartada, mas o carretel de ferro " & _mpUso.carretel_processo &
+                                                                    " continua travado: " & First(Errors(lista_carreteis)).Message &
+                                                                    ". Libere em Liberar carretel.",
+                                                                    NotificationType.Error,
+                                                                    15000
+                                                                )
+                                                            )
+                                                        )
+                                                    )
                                                 )
                                             )
                                         )
@@ -3853,6 +3933,28 @@ Screens:
                                         Notify(
                                             "OP descartada, mas o evento de cancelamento NÃO gravou — o histórico vai ficar sem o motivo: " &
                                             First(Errors(Eventos_Producao)).Message,
+                                            NotificationType.Error,
+                                            15000
+                                        )
+                                    );
+                                    // MEL-260: OP descartada nao conta como producao. Parcial ja gravado fica com 0 m.
+                                    ClearCollect(
+                                        colParcCancMand,
+                                        Filter(
+                                            Filter(Eventos_Producao, origem_ID = _r.ID) As _e0,
+                                            _e0.tipo.Value = "Parcial" && _e0.etapa.Value = "Mandril"
+                                        )
+                                    );
+                                    // MEL-283 (revisor): IsError no próprio ForAll, para um erro do evento Cancelado acima não virar aviso falso aqui (lição 2.23)
+                                    If(
+                                        IsError(
+                                            ForAll(
+                                                colParcCancMand As _ep,
+                                                Patch(Eventos_Producao, LookUp(Eventos_Producao, ID = _ep.ID), {metros: 0})
+                                            )
+                                        ),
+                                        Notify(
+                                            "OP descartada, mas os parciais NÃO foram zerados e seguem no painel. Confira no Histórico do turno.",
                                             NotificationType.Error,
                                             15000
                                         )
