@@ -12,3 +12,11 @@ Mesmo formato do piloto aprovado (8 a 10 min, 1920x1080, abertura, ligações, e
 | 6 | Originais: estrada e fim de ano | 28, 30, 32, 34, 36, 40, 54, 56, 58, 60 | 29/12 19h | qui 31/12 18h | MP4 pronto em 30/11, aguarda ele assistir e dar o "sim" |
 
 Um longo por dia não sai deste estoque: passa disso, é preciso conto novo.
+
+## Tela cheia 16:9 e longos novos (aprovado pelo William em 05/12/2026)
+
+Os 6 longos acima mostram o Short vertical num painel no meio da tela, com faixas nas laterais. O William pediu vídeo horizontal ocupando a tela inteira do YouTube.
+
+1. Modo horizontal no motor (`motor.js`, ligado por parâmetro; nenhum Short antigo muda), testado em 3 contos (Cabra Cabriola, Matinta, Boto). O William aprova o visual pela folha de contato antes do resto.
+2. Refazer os 6 longos em 1920x1080 de verdade, re-renderizando os 60 contos e reaproveitando vozes e mixagem. Trocar o longo 1 (programado para 10/12) no YouTube só com o "sim" dele.
+3. Dois longos novos de 12 a 15 min, cada um uma história contínua com arco (roteiros em `longo-novo-1-roteiro.md` e `longo-novo-2-roteiro.md`).
