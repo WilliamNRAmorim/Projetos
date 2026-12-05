@@ -61,3 +61,11 @@ Atmosfera, personagens em vetor v2, composição (câmera, chão, primeiro plano
 - Exemplos: `ep/c04_visual_teste.json` (id `t04`) e `ep/s01_visual_teste.json` (id `t_s01`).
 - Folhas antes/depois de cada fase: `preview/motor/`.
 - Estado e o que falta: `ESTADO_MOTOR.md`.
+
+## Modo horizontal 16:9 (`wide`, 05/12/2026)
+Liga com `&wide=1` na URL ou `"formato": "16:9"` no JSON; sem isso nada muda (`node linha_base.js conferir` dá IGUAL).
+- O mundo (cenário, personagens, objetos, escurecimento e atmosfera com luz) continua desenhado em 1080x1920. A saída é 1920x1080: no centro, uma janela nítida do mundo (altura de 1080 a 1520 px, escala 1080/altura) escolhida uma vez por cena pela saliência dos quadros a 20, 50 e 80% da cena, com os personagens do JSON inteiros e folga embaixo para a legenda. As laterais são a faixa de borda do próprio quadro espelhada e esticada 4x, reduzida a 1/8, desfocada e escurecida para fora; o centro tem 90 px de borda esfumada sobre esse fundo (sem barra nem corte).
+- Vinheta, grão, cartela (na lateral esquerda), texto de tela (no alto), faixa final, legenda (uma linha embaixo, y 985, 92 px, mesmo ritmo de 2-3 palavras), transição, glitch e fade são desenhados em 1920x1080.
+- Ajuste à mão quando a janela automática errar: `"wide": {"centro": 900, "altura": 1360}` na cena (ou no episódio), em pixels do mundo vertical. `MOTOR_INFO.wide.janelas` lista [y0, altura] de cada cena.
+- Render: `node driver.js render ".../contos.html?ep=<id>&wide=1&dir=teste-wide&render=1"` grava `Semanal/<dir>/<arquivo>_wide.mp4` (8 Mbps). Sem `&dir=`, a pasta é `<saida>-wide`. O Short vertical nunca é sobrescrito.
+- Quadros: `node linha_base.js folha <id> saida.png auto --q=wide=1`. Folha do MP4: `contato.html` reconhece vídeo 16:9 (`node driver.js shot ".../contato.html?f=<pasta>/<arq>.mp4&n=12" folha.png --w=1920 --h=1000`).

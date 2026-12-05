@@ -722,7 +722,7 @@ window.Motor = (() => {
     for (let i = 0; i < gs.length; i++) { if (k < acc + gs[i].peso) { gi = i; t0 = (k - acc) / gs[i].peso * dur * (gs[i].peso / tot); break; } acc += gs[i].peso; }
     if (u < ini - 0.05) return; const gr = gs[gi], pop = back(clamp(((k - acc) / gs[gi].peso * dur * gs[gi].peso / tot + 0.0001) / 0.12)), s = gr.w.join(' ').toUpperCase();
     const base = c.legendaTam || 175, size = s.length > 13 ? Math.round(base * 0.86) : base; g.save(); g.font = `700 ${size}px Oswald, Impact, "Arial Narrow", sans-serif`; g.letterSpacing = '2px'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    const ls = quebra(g, s.split(' '), 900), lh = size * 1.02, y0 = (c.legendaY || 1030) - (ls.length - 1) * lh / 2; g.translate(W / 2, y0); // legendaY/legendaTam por cena (ex.: cartão grande ocupando o centro)
+    const ls = quebra(g, s.split(' '), c.legendaLarg || 900), lh = size * 1.02, y0 = (c.legendaY || 1030) - (ls.length - 1) * lh / 2; g.translate(W / 2, y0); // legendaY/legendaTam por cena (ex.: cartão grande ocupando o centro)
  const sc = 0.82 + 0.18 * Math.min(1.1, pop); g.scale(sc, sc);
     ls.forEach((ln, i) => { const txt = ln.join(' '), y = i * lh, dest = ln.some(w => destaque.some(d => w.toLowerCase().replace(/[.,!?…]/g, '') === d.toLowerCase()));
       g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 0; g.shadowOffsetY = 10; g.strokeStyle = '#111'; g.lineWidth = size * 0.17; g.strokeText(txt, 0, y);
@@ -799,7 +799,11 @@ window.Motor = (() => {
     const DUR = Math.ceil(t0 * FPS) / FPS, dest = ep.destaque || [], elenco = ep.elenco || {}, modoFrase = ep.legenda === 'frase';
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
     const idxEm = tt => { const i = cenas.findIndex(c => tt < c.t0 + c.dur); return i < 0 ? cenas.length - 1 : i; };
-    function frame(tt) {
+    // modo horizontal 16:9 (&wide=1 na URL ou "formato": "16:9" no JSON): o mundo continua em 1080x1920 no cv; a saída 1920x1080 vai para o ov (ver telaWide)
+    const WIDE = q.has('wide') ? q.get('wide') !== '0' : ep.formato === '16:9', OW = 1920, OH = 1080;
+    const novaTela = (w, h, o) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; };
+    const [ov, og] = WIDE ? novaTela(OW, OH) : [null, null];
+    function frame(tt, soMundo) { // soMundo (só no modo horizontal): para depois da atmosfera, sem compor a tela
       const i = idxEm(tt), c = cenas[i], u = tt - c.t0, fr = Math.round(tt * FPS), tr = !i && /^m\d/.test(opts.id) ? 1 : out(clamp(u / 0.3)), claro = !c._img && CENARIOS[c.cenario] && CENARIOS[c.cenario].claro, kk = clamp(u / c.dur);
       const FX = window.Motor.FX, vis = FX ? FX.cfg(ep, c) : null; // camada visual opcional (motor_fx.js): só existe se o JSON tiver "visual"
       g.fillStyle = claro ? P.bege : P.deep; g.fillRect(0, 0, W, H);
@@ -819,7 +823,8 @@ window.Motor = (() => {
       g.restore(); };
       if (cam && cam.key) FX.keystone(g, mundo, cam); else mundo(g);
       if (!claro) rect(g, 0, 0, W, H, P.deep, c.escurece ?? ep.escurece ?? 0.12); // escurece o conjunto (noite)
-      if (vis) FX.atmos(g, vis, c, tt, fr, cv); // atmosfera: abaixo do texto de tela, das faixas e da legenda
+      if (vis) FX.atmos(g, WIDE ? Object.assign({}, vis, { vinheta: 0, grao: 0 }) : vis, c, tt, fr, cv); // atmosfera: abaixo do texto de tela, das faixas e da legenda (no horizontal, vinheta e grão vão para a tela 16:9)
+      if (WIDE) { if (!soMundo) telaWide(tt, i, c, u, fr, tr, claro, vis); return; }
       if (c.textoTela) textoTela(g, c.textoTela, u - (c.textoEntra || 0), c.textoY ?? ep.textoY ?? 470, c.textoMono);
       faixaTitulo(g, ep, tt); if (ep.proxima) faixaFinal(g, ep, tt, DUR);
       let sg = null; for (const x of c._segs) if (u >= x.ini - 0.05) sg = x; // fala ativa (a anterior continua na tela até a próxima começar)
@@ -830,7 +835,86 @@ window.Motor = (() => {
       if (tt > DUR - 0.3) rect(g, 0, 0, W, H, '#0C0C0D', clamp((tt - (DUR - 0.3)) / 0.3));
       if (q.has('safe') && !render) { g.save(); g.fillStyle = 'rgba(255,59,31,0.18)'; g.fillRect(0, 0, W, 250); g.fillRect(0, 1480, W, H - 1480); g.fillRect(940, 900, W - 940, 580); g.restore(); }
     }
+    // ───── MODO HORIZONTAL ─────
+    // janela da cena: faixa do mundo [y0, y0 + alt] que vai nítida para o centro da tela 16:9 (escala 1080/alt; alt 1080 = pixel a pixel).
+    // Escolhida uma vez por cena pela saliência (contraste local dos quadros a 20%, 50% e 80% da cena), com os personagens do JSON inteiros
+    // (cabeça aos pés) e uma folga embaixo para a legenda. Ajuste à mão: "wide": {"centro": y, "altura": alt} na cena ou no episódio (pixels do mundo 1080x1920).
+    const ALTS = [1080, 1140, 1200, 1280, 1360, 1440, 1520], LIN = 20, SAL_W = 54, SAL_H = H / LIN;
+    let salC = null;
+    function janelaWide(i) {
+      const c = cenas[i]; if (c._jan) return c._jan;
+      const o = Object.assign({}, ep.wide || {}, c.wide || {}), alts = o.altura ? [clamp(Math.round(o.altura / LIN) * LIN, 600, H)] : ALTS.filter(a => a <= (o.max || 1520));
+      if (!salC) salC = novaTela(SAL_W, SAL_H, { willReadFrequently: true });
+      const [sv, sg2] = salC, E = new Float64Array(SAL_H), lum = new Float32Array(SAL_W * SAL_H * 3);
+      for (const f of [0.2, 0.5, 0.8]) { frame(c.t0 + clamp(c.dur * f, 0.05, c.dur - 0.05), true);
+        sg2.imageSmoothingEnabled = true; sg2.imageSmoothingQuality = 'high'; sg2.drawImage(cv, 0, 0, W, H, 0, 0, SAL_W, SAL_H); const d = sg2.getImageData(0, 0, SAL_W, SAL_H).data;
+        for (let p = 0, k = 0; p < d.length; p += 4, k += 3) { lum[k] = d[p]; lum[k + 1] = d[p + 1]; lum[k + 2] = d[p + 2]; }
+        for (let y = 0; y < SAL_H; y++) for (let x = 0; x < SAL_W; x++) { let m0 = 0, m1 = 0, m2 = 0, n = 0; // contraste com a vizinhança 7x7
+          for (let yy = Math.max(0, y - 3); yy <= Math.min(SAL_H - 1, y + 3); yy++) for (let xx = Math.max(0, x - 3); xx <= Math.min(SAL_W - 1, x + 3); xx++) { const k = (yy * SAL_W + xx) * 3; m0 += lum[k]; m1 += lum[k + 1]; m2 += lum[k + 2]; n++; }
+          const k = (y * SAL_W + x) * 3; E[y] += Math.hypot(lum[k] - m0 / n, lum[k + 1] - m1 / n, lum[k + 2] - m2 / n); } }
+      for (let y = 0; y < SAL_H; y++) { const wy = (y + 0.5) * LIN; if (wy < 100 || wy > 1700) E[y] *= 0.5; } // nas pontas do quadro vertical, pesa menos
+      const tot = E.reduce((a, x) => a + x, 0) || 1, Emax = Math.max(...E) || 1, [z0, z1] = c.zoom || [1, 1.07], [p0, p1] = c.pan || [0, 0], zm = Math.max(lerp(z0, z1, 0.5), 1 + 2 * Math.max(Math.abs(p0), Math.abs(p1)) / H), pm = lerp(p0, p1, 0.5);
+      const FX = window.Motor.FX, vis = FX ? FX.cfg(ep, c) : null, cam = vis ? FX.camera(vis, c, c.dur * 0.5, 0.5, zm) : null; // mesma transformação do mundo (zoom, pan e câmera da camada visual)
+      const yy = y => { if (cam) y = H / 2 + (y - cam.fy) * cam.k; return H / 2 + pm + (y - H / 2) * zm; };
+      const corpos = (c.personagens || []).filter(p => !p.sobe && !(p.ate != null && p.ate < c.dur * 0.3)).map(p => { const esc = p.escala || 1; return [yy(GY + (p.y || 0) - 590 * esc), yy(GY + (p.y || 0) + 25 * esc)]; });
+      const topo = corpos.length ? Math.max(0, Math.min(...corpos.map(b => b[0]))) : null, pes = corpos.map(b => b[1]).filter(y => y < H - 20), pe = pes.length ? Math.max(...pes) : topo; // pé fora do quadro vertical (plano médio de propósito) não conta
+      let best = null;
+      for (const alt of alts) { const n = alt / LIN, pen = 0.12 * (alt - 1080) / 360;
+        for (let r0 = 0; r0 + n <= SAL_H; r0++) { const y0 = r0 * LIN; let cap = 0; for (let r = 0; r < n; r++) cap += E[r0 + r] * (r >= n * 0.88 ? 0.55 : 1); // faixa da legenda (12% de baixo) vale menos
+          let sc = cap / tot - pen - 0.3 * ((E[r0 - 1] || 0) + (E[r0 + n] || 0)) / Emax; // borda da janela cortando algo forte (texto, rosto) custa caro
+          if (topo != null && (topo < y0 || pe > y0 + alt - 10)) sc -= 1; // personagem do JSON precisa caber inteiro
+          if (o.centro != null) sc = -Math.abs(y0 + alt / 2 - o.centro) - pen;
+          if (!best || sc > best.sc) best = { sc, y0, alt }; } }
+      return (c._jan = { y0: best.y0, alt: best.alt, s: OH / best.alt });
+    }
+    function cartelaWide(tt, x0) { // cartela dos contos no modo horizontal: ocupa a lateral esquerda (fundo desfocado), título quebrado em linhas
+      const D = 2.8; if (tt > D) return; const a = tt < 0.3 ? out(tt / 0.3) : tt > D - 0.35 ? out((D - tt) / 0.35) : 1, cor = ep.cor || P.accent, T = ep.cartela.titulo.toUpperCase(), S = (ep.cartela.sub || '').toUpperCase();
+      const mw = Math.max(340, x0 - 70), ts = 58; og.font = `900 ${ts}px Geist`; og.letterSpacing = `${-0.03 * ts}px`; const ls = quebra(og, T.split(' '), mw).map(l => l.join(' ')), lh = ts * 1.05;
+      og.font = `700 24px "Geist Mono"`; og.letterSpacing = '0px'; const ss = S && og.measureText(S).width > mw ? Math.floor(24 * mw / og.measureText(S).width) : 24;
+      const y0 = 64, bh = 48 + ss + 18 + ls.length * lh, bw = x0 + 30;
+      og.save(); og.translate((1 - a) * -bw * 0.6, 0); og.globalAlpha = Math.min(1, a * 1.5); rect(og, 0, y0, bw, bh, P.deep, 0.93); rect(og, 0, y0, 16, bh, cor);
+      if (S) text(og, S, 50, y0 + 30 + ss, ss, cor, { mono: 1, w: 700 }); ls.forEach((l, n) => text(og, l, 50, y0 + 48 + ss + 10 + (n + 0.85) * lh, ts, P.paper)); og.restore();
+    }
+    let fundoP, fundoB, centroC, graoW; const ESTICA = +(q.get('estica') || 4), DESF = +(q.get('desf') || 4);
+    function telaWide(tt, i, c, u, fr, tr, claro, vis) {
+      const J = janelaWide(i), PW = Math.round(W * J.s), x0 = Math.round((OW - PW) / 2), k = 1 / 8, sw = OW * k, sh = OH * k, x0k = x0 * k, Mw = Math.min(W / 2, x0 / J.s / ESTICA), F = 90;
+      if (!fundoP) { fundoP = novaTela(sw, sh); fundoB = novaTela(sw, sh); centroC = novaTela(OW, OH); }
+      // 1) laterais: a faixa de borda do próprio quadro espelhada e esticada (ESTICA vezes: o que está perto da borda vira rastro, não cópia), reduzida a 1/8, desfocada e ampliada
+      const [, pg2] = fundoP, [fb, bg2] = fundoB, [cc, cg] = centroC;
+      pg2.fillStyle = claro ? P.bege : P.deep; pg2.fillRect(0, 0, sw, sh); pg2.imageSmoothingEnabled = true; pg2.imageSmoothingQuality = 'high';
+      pg2.drawImage(cv, 0, J.y0, W, J.alt, x0k, 0, PW * k, sh);
+      pg2.save(); pg2.translate(x0k, 0); pg2.scale(-1, 1); pg2.drawImage(cv, 0, J.y0, Mw, J.alt, 0, 0, x0k, sh); pg2.restore();
+      pg2.save(); pg2.translate(x0k + PW * k, 0); pg2.scale(-1, 1); pg2.drawImage(cv, W - Mw, J.y0, Mw, J.alt, -x0k, 0, x0k, sh); pg2.restore();
+      bg2.filter = 'none'; bg2.drawImage(fundoP[0], 0, 0); bg2.filter = `blur(${DESF}px)`; bg2.drawImage(fundoP[0], 0, 0); bg2.filter = 'none';
+      og.save(); og.imageSmoothingEnabled = true; og.imageSmoothingQuality = 'high'; og.drawImage(fb, 0, 0, sw, sh, 0, 0, OW, OH); og.restore();
+      for (const [a, b] of [[x0 + 40, 0], [OW - x0 - 40, OW]]) { const gr = og.createLinearGradient(a, 0, b, 0); gr.addColorStop(0, 'rgba(8,8,10,0)'); gr.addColorStop(1, 'rgba(8,8,10,0.6)'); og.fillStyle = gr; og.fillRect(Math.min(a, b), 0, Math.abs(b - a), OH); } // as laterais escurecem para fora
+      // 2) centro nítido, com as bordas esfumadas (F px) sobre o fundo desfocado do mesmo quadro: emenda sem corte
+      cg.globalCompositeOperation = 'source-over'; cg.clearRect(0, 0, PW, OH); cg.imageSmoothingEnabled = true; cg.imageSmoothingQuality = 'high'; cg.drawImage(cv, 0, J.y0, W, J.alt, 0, 0, PW, OH);
+      const mk = cg.createLinearGradient(0, 0, PW, 0); mk.addColorStop(0, 'rgba(0,0,0,0)'); mk.addColorStop(F / PW, 'rgba(0,0,0,1)'); mk.addColorStop(1 - F / PW, 'rgba(0,0,0,1)'); mk.addColorStop(1, 'rgba(0,0,0,0)');
+      cg.globalCompositeOperation = 'destination-in'; cg.fillStyle = mk; cg.fillRect(0, 0, PW, OH); cg.globalCompositeOperation = 'source-over';
+      og.drawImage(cc, 0, 0, PW, OH, x0, 0, PW, OH);
+      // 3) camadas de tela em 1920x1080
+      if (vis && vis.vinheta > 0) { og.save(); og.translate(OW / 2, OH * 0.48); og.scale(1.7, 1); const gr = og.createRadialGradient(0, 0, 230, 0, 0, 640); gr.addColorStop(0, 'rgba(4,4,8,0)'); gr.addColorStop(0.6, `rgba(4,4,8,${0.35 * vis.vinheta})`); gr.addColorStop(1, `rgba(4,4,8,${clamp(0.95 * vis.vinheta)})`); og.fillStyle = gr; og.fillRect(-OW, -OH, 2 * OW, 2 * OH); og.restore(); }
+      if (vis && vis.grao > 0) { if (!graoW) { const [t2, x] = novaTela(256, 256), d = x.createImageData(256, 256); for (let p = 0; p < d.data.length; p += 4) { const v = 128 + (rnd(p * 0.37 + 11) - 0.5) * 230; d.data[p] = d.data[p + 1] = d.data[p + 2] = v; d.data[p + 3] = 255; } x.putImageData(d, 0, 0); graoW = t2; }
+        const kq = Math.floor(fr / 2), ox = Math.floor(rnd(kq + 3) * 256), oy = Math.floor(rnd(kq + 71) * 256); og.save(); og.globalAlpha = vis.grao * 0.2; og.globalCompositeOperation = 'overlay'; og.translate(-ox, -oy); og.fillStyle = og.createPattern(graoW, 'repeat'); og.fillRect(0, 0, OW + 256, OH + 256); og.restore(); }
+      const dx = (OW - W) / 2; // textos desenhados pelas funções do vertical, centralizados na tela larga
+      if (c.textoTela) { og.save(); og.translate(dx, 0); textoTela(og, c.textoTela, u - (c.textoEntra || 0), c.textoYWide ?? ep.textoYWide ?? 70, c.textoMono); og.restore(); }
+      if (ep.cartela) cartelaWide(tt, x0); else { og.save(); og.translate(0, -140); og.scale(0.7, 0.7); faixaTitulo(og, ep, tt); og.restore(); } // cartela na lateral esquerda, sem cobrir o título que o cenário desenha no centro
+      if (ep.proxima) { const D = Math.min(2.6, DUR * 0.5), uu = tt - (DUR - D); if (uu >= 0) { const a = out(clamp(uu / 0.4)); rect(og, 0, 0, OW, OH, P.deep, 0.55 * a); og.save(); og.globalAlpha = a; og.translate(0, (1 - a) * 40);
+        rect(og, 0, 400, OW, 220, P.deep, 0.95); rect(og, 0, 400, OW, 8, P.accent); rect(og, 0, 612, OW, 8, P.accent); text(og, `PARTE ${ep.numero + 1}`, OW / 2, 530, 118, P.paper, { align: 'center' }); text(og, 'VEM AÍ', OW / 2, 600, 56, P.accent, { align: 'center' });
+        if (ep.segue) { const s = (ep.segue === true ? `Segue pra ver a parte ${ep.numero + 1}` : ep.segue).toUpperCase(); rect(og, 0, 660, OW, 100, P.deep, 0.9); text(og, s, OW / 2, 726, 46, P.paper, { align: 'center', w: 800 }); } og.restore(); } }
+      let sg = null; for (const x of c._segs) if (u >= x.ini - 0.05) sg = x; // fala ativa: uma linha larga embaixo, mesmo ritmo de 2-3 palavras do vertical
+      if (sg) { const LY = c.legendaYWide ?? ep.legendaYWide ?? 985, LT = c.legendaTamWide ?? ep.legendaTamWide ?? 92;
+        if (vis && vis.legendaFundo > 0) { const a = clamp(vis.legendaFundo), gr = og.createLinearGradient(0, LY - LT * 1.7, 0, OH); gr.addColorStop(0, 'rgba(6,6,8,0)'); gr.addColorStop(0.4, `rgba(6,6,8,${a})`); gr.addColorStop(1, `rgba(6,6,8,${a})`); og.fillStyle = gr; og.fillRect(0, LY - LT * 1.7, OW, OH - LY + LT * 1.7); }
+        og.save(); if (modoFrase) { og.translate(dx, LY - 1470); legendaFrase(og, sg.texto, clamp((u - sg.ini) / sg.dur), dest); }
+        else { og.translate(dx, 0); Object.assign(sg.obj, { legendaY: LY, legendaTam: LT, legendaLarg: 1500 }); legendaPalavras(og, sg.obj, u, sg.ini, sg.dur, dest); } og.restore(); }
+      const kt = 1 - tr; if (kt > 0) { rect(og, 0, 0, OW, OH, claro ? P.bege : P.deep, Math.pow(kt, 1.5)); if (u < 0.1 && i > 0) { rect(og, 0, rnd(fr) * OH, OW, 6, ep.cor || P.accent, 0.8); rect(og, 0, rnd(fr + 3) * OH, OW, 3, P.paper, 0.5); } }
+      grain(og, OW, OH, claro ? 0.04 : 0.07);
+      if (c.glitch && u < c.glitch) { const ga = 1 - u / c.glitch; for (let q2 = 0; q2 < 5; q2++) { const gy = rnd(fr * 7 + q2) * OH, gh = 10 + rnd(fr + q2 * 3) * 50, gdx = (rnd(fr * 3 + q2) - 0.5) * 200 * ga; og.drawImage(ov, 0, gy, OW, gh, gdx, gy, OW, gh); } rect(og, 0, rnd(fr + 11) * OH, OW, 5, P.accent, 0.7 * ga); }
+      if (tt > DUR - 0.3) rect(og, 0, 0, OW, OH, '#0C0C0D', clamp((tt - (DUR - 0.3)) / 0.3));
+    }
     window.MOTOR_INFO = { dur: DUR, cenas: cenas.map(c => [+c.t0.toFixed(2), +c.dur.toFixed(2)]), falas: cenas.map(c => c._segs.map(s => [+(c.t0 + s.ini).toFixed(2), +s.dur.toFixed(2)])) };
+    if (WIDE && !q.has('mix')) { const t0 = performance.now(); cenas.forEach((c, i) => janelaWide(i)); window.MOTOR_INFO.wide = { msJanelas: Math.round(performance.now() - t0), janelas: cenas.map(c => [c._jan.y0, c._jan.alt]) }; } // janelas escolhidas antes do render (determinístico)
     // ───── ÁUDIO: camadas voz / trilha / efeitos, cue-sheet sintetizada (sfx.js), ducking sob a voz, limitador e medição por cena ─────
     async function mixar() {
       const len = Math.round(SR * DUR), VL = new Float32Array(len), VR = new Float32Array(len), BL = new Float32Array(len), BR = new Float32Array(len);
@@ -882,28 +966,31 @@ window.Motor = (() => {
     if (q.has('hash')) { const fnv = () => { const d = new Uint32Array(g.getImageData(0, 0, W, H).data.buffer); let h = 0x811c9dc5; for (let i = 0; i < d.length; i++) { h ^= d[i]; h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); };
       const qs = []; for (const c of cenas) for (const u of [0.15, c.dur * 0.5, c.dur - 0.2]) { frame(c.t0 + clamp(u, 0, c.dur - 0.01)); qs.push(fnv()); }
       window.HASH_INFO = { id: opts.id, dur: +DUR.toFixed(2), n: qs.length, hash: hash(qs.join('')).toString(16), quadros: qs }; document.title = 'ready ' + DUR.toFixed(2); return; }
-    if (q.has('tempo')) { const n = +q.get('tempo') || 60, t0 = performance.now(); for (let k = 0; k < n; k++) { frame((k + 0.5) / n * DUR); g.getImageData(0, 0, 1, 1); } const ms = (performance.now() - t0) / n;
+    if (q.has('tempo')) { const n = +q.get('tempo') || 60, t0 = performance.now(); for (let k = 0; k < n; k++) { frame((k + 0.5) / n * DUR); (WIDE ? og : g).getImageData(0, 0, 1, 1); } const ms = (performance.now() - t0) / n;
       window.TEMPO_INFO = { id: opts.id, quadros: n, msPorQuadro: +ms.toFixed(2), estimativaRenderS: +(ms * DUR * FPS / 1000).toFixed(1), dur: +DUR.toFixed(2) }; document.title = 'ready ' + DUR.toFixed(2); return; }
     if (!render) {
       const ts = q.get('t') === 'auto' ? cenas.map(c => +(c.t0 + c.dur * 0.55).toFixed(2)) : (q.get('t') || '1').split(',').map(Number);
-      if (ts.length === 1) { frame(ts[0]); cv.style.cssText = 'width:360px'; document.body.append(cv); }
+      if (ts.length === 1) { frame(ts[0]); const sv = WIDE ? ov : cv; sv.style.cssText = WIDE ? 'width:960px' : 'width:360px'; document.body.append(sv); }
+      else if (WIDE) { const sw = 480, sh = 270, cols = Math.min(4, ts.length), sheet = document.createElement('canvas'); sheet.width = sw * cols; sheet.height = sh * Math.ceil(ts.length / cols); const sg = sheet.getContext('2d');
+        ts.forEach((tt, n) => { frame(tt); sg.drawImage(ov, (n % cols) * sw, Math.floor(n / cols) * sh, sw, sh); }); sheet.style.cssText = 'width:100%'; document.body.append(sheet); }
       else { const sw = 270, sh = 480, cols = Math.min(6, ts.length), sheet = document.createElement('canvas'); sheet.width = sw * cols; sheet.height = sh * Math.ceil(ts.length / cols); const sg = sheet.getContext('2d');
         ts.forEach((tt, n) => { frame(tt); sg.drawImage(cv, (n % cols) * sw, Math.floor(n / cols) * sh, sw, sh); }); sheet.style.cssText = 'width:100%'; document.body.append(sheet); }
       document.title = 'ready ' + DUR.toFixed(2); return;
     }
-    document.body.append(cv); cv.style.cssText = 'width:270px';
+    const sv = WIDE ? ov : cv, VW = WIDE ? OW : W, VH = WIDE ? OH : H; document.body.append(sv); sv.style.cssText = WIDE ? 'width:480px' : 'width:270px';
     const { L, R, info } = await mixar(); window.MIX_INFO = info; const len = L.length;
-    const mux = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, audio: { codec: 'aac', numberOfChannels: 2, sampleRate: SR }, fastStart: 'in-memory' });
+    const mux = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: VW, height: VH, frameRate: FPS }, audio: { codec: 'aac', numberOfChannels: 2, sampleRate: SR }, fastStart: 'in-memory' });
     let err = null;
-    const ve = new VideoEncoder({ output: (c, m) => { try { mux.addVideoChunk(c, m); } catch (e) { err = e; } }, error: e => { err = e; console.error('VideoEncoder:', e.message); } }); let vcfg = null; for (const codec of ['avc1.640032', 'avc1.4d0032', 'avc1.42003e', 'avc1.420034']) { const cf = { codec, width: W, height: H, bitrate: 3.5e6, framerate: FPS, bitrateMode: 'variable', hardwareAcceleration: q.get('hw') || 'prefer-software' }; // software por padrão: o encoder de hardware travou/fechou no Edge headless (25/10) // High; sem encoder de hardware (headless) cai para Main/Baseline
+    const ve = new VideoEncoder({ output: (c, m) => { try { mux.addVideoChunk(c, m); } catch (e) { err = e; } }, error: e => { err = e; console.error('VideoEncoder:', e.message); } }); let vcfg = null; for (const codec of ['avc1.640032', 'avc1.4d0032', 'avc1.42003e', 'avc1.420034']) { const cf = { codec, width: VW, height: VH, bitrate: WIDE ? 8e6 : 3.5e6, framerate: FPS, bitrateMode: 'variable', hardwareAcceleration: q.get('hw') || 'prefer-software' }; // software por padrão: o encoder de hardware travou/fechou no Edge headless (25/10) // High; sem encoder de hardware (headless) cai para Main/Baseline
       if ((await VideoEncoder.isConfigSupported(cf)).supported) { vcfg = cf; break; } } if (!vcfg) throw new Error('nenhum perfil H.264 suportado neste navegador'); ve.configure(vcfg); window.MOTOR_INFO.codec = vcfg.codec;
     const ae = new AudioEncoder({ output: (c, m) => { try { mux.addAudioChunk(c, m); } catch (e) { err = e; } }, error: e => err = e }); ae.configure({ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 160000 });
     for (let i = 0; i < len; i += 1024) { const n = Math.min(1024, len - i), d = new Float32Array(n * 2); d.set(L.subarray(i, i + n), 0); d.set(R.subarray(i, i + n), n); const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / SR), data: d }); ae.encode(ad); ad.close(); }
     const total = Math.round(DUR * FPS);
-    for (let fr = 0; fr < total; fr++) { frame(fr / FPS); const vf = new VideoFrame(cv, { timestamp: Math.round(fr * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(vf, { keyFrame: fr % 60 === 0 }); vf.close();
+    for (let fr = 0; fr < total; fr++) { frame(fr / FPS); const vf = new VideoFrame(sv, { timestamp: Math.round(fr * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(vf, { keyFrame: fr % 60 === 0 }); vf.close();
       if (err) throw err; for (let w = 0; ve.encodeQueueSize > 10; w++) { if (w > 2000) throw new Error('encoder parado (fila não esvazia)'); await new Promise(r => setTimeout(r, 5)); } if (fr % 15 === 0) document.title = `${fr}/${total}`; }
     await ve.flush(); await ae.flush(); if (err) throw err; mux.finalize();
-    await fetch(`/save?dir=${ep.saida || 'serie'}&name=${ep.arquivo || 'ep' + opts.id + '.mp4'}`, { method: 'POST', body: mux.target.buffer }); // grava em Semanal/serie/epXX.mp4
+    const dirS = WIDE ? (q.get('dir') || (ep.saida || 'serie') + '-wide') : (ep.saida || 'serie'), nomeS = WIDE ? (q.get('nome') || (ep.arquivo || 'ep' + opts.id + '.mp4').replace(/\.mp4$/i, '') + '_wide.mp4') : (ep.arquivo || 'ep' + opts.id + '.mp4'); // o horizontal nunca sobrescreve o Short
+    const rs = await fetch(`/save?dir=${dirS}&name=${nomeS}`, { method: 'POST', body: mux.target.buffer }); if (WIDE && !rs.ok) throw new Error('SAVE status ' + rs.status); // grava em Semanal/serie/epXX.mp4
     document.title = 'ready ' + DUR.toFixed(2);
   }
   return { run, CENARIOS, POSES, OBJETOS, W, H, FPS, GY, H_: { rect, poly, circ, line, rrect, text, glow, vgrad, rgba, vinheta, rnd, lerp, clamp, out, back, P, personagem, hash } };

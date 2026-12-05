@@ -4,8 +4,9 @@
 (async () => {
   const q = new URLSearchParams(location.search), f = q.get('f'), ts = q.get('t') ? q.get('t').split(',').map(Number) : null, n = ts ? ts.length : +(q.get('n') || 12), url = '/Semanal/' + f;
   const v = document.createElement('video'); v.muted = true; v.src = url; v.preload = 'auto'; await new Promise((r, j) => { v.onloadedmetadata = r; v.onerror = () => j(new Error('video')); });
-  const d = v.duration, w = v.videoWidth, h = v.videoHeight, sw = 270, sh = 480, cols = 6, sheet = document.createElement('canvas'); sheet.width = sw * cols; sheet.height = sh * Math.ceil(n / cols); const g = sheet.getContext('2d');
+  const d = v.duration, w = v.videoWidth, h = v.videoHeight, wide = w > h, sw = wide ? 480 : 270, sh = wide ? 270 : 480, cols = wide ? 4 : 6, /* vídeo 16:9: células 480x270 em 4 colunas */ sheet = document.createElement('canvas'); sheet.width = sw * cols; sheet.height = sh * Math.ceil(n / cols); const g = sheet.getContext('2d');
   for (let i = 0; i < n; i++) { const tt = ts ? ts[i] : Math.min(d - 0.2, (i + 0.5) * d / n); v.currentTime = tt; await new Promise(r => v.onseeked = () => setTimeout(r, 600)); /* espera o quadro novo ser apresentado (sem isso sai quadro velho ou vazio) */ g.drawImage(v, (i % cols) * sw, Math.floor(i / cols) * sh, sw, sh); g.fillStyle = '#fff'; g.font = '16px monospace'; g.fillText(tt.toFixed(1) + 's', (i % cols) * sw + 6, Math.floor(i / cols) * sh + 18); }
+  if (wide) sheet.style.cssText = 'width:100vw'; /* 16:9: a folha cabe na janela do driver (use --w=1920 --h=1000) */
   document.body.append(sheet);
   v.removeAttribute('src'); v.load(); // solta a conexao do video antes do fetch (o serve.ps1 atende um pedido por vez)
   const ac = new OfflineAudioContext(2, 48000, 48000), buf = await ac.decodeAudioData(await (await fetch(url)).arrayBuffer()); let pk = 0, clip = 0, e = 0, n2 = 0, sil = 0, run = 0, maxSil = 0, maxAt = 0; const c0 = buf.getChannelData(0), sr = buf.sampleRate;
