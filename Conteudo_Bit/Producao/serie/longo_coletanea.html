@@ -7,7 +7,10 @@
 5. node driver.js render "U&mini=1" ; quadros: node driver.js shot "U&t=1,6,20" folha.png --w=1920 --h=1100
 6. node driver.js render "U&render=1" --lim=3000   (Semanal/coletanea-N/coletanea_N.mp4)
 7. node driver.js render "U&verif=1" --lim=3000   (confere quadros/repetidos do MP4 final, grava contato.png e _tmp_colN/final.f32)
-8. python mix_coletanea.py --medir ../../Semanal/_tmp_colN/final.f32 coletanea_linha_N.json ; apagar _tmp_colN e mix.wav -->
+8. python mix_coletanea.py --medir ../../Semanal/_tmp_colN/final.f32 coletanea_linha_N.json ; apagar _tmp_colN e mix.wav
+16:9 de verdade (05/12/2026): os contos em tela cheia, a partir de Semanal/soltos-wide/<arq>_wide.mp4 (contos.html?ep=mNN&wide=1&dir=soltos-wide&render=1).
+  Acrescente &wide=1 em U nos passos 3, 5, 6 e 7, --wide no passo 4 e use coletanea_linha_N_wide.json no 8. Saída Semanal/coletanea-N-wide/coletanea_N_wide.mp4 (piloto: coletanea-piloto-wide).
+  Abertura, ligações, encerramento e miniatura não mudam (capas e arte vêm do Short vertical). Sem &wide=1 nada muda. -->
 <html lang="pt-BR"><head><meta charset="utf-8"><title>longo coletanea</title>
 <script src="../brand.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
@@ -20,13 +23,17 @@ const W = 1920, H = 1080, FPS = 30, SR = 48000, q = new URLSearchParams(location
 const sleep = ms => new Promise(r => setTimeout(r, ms)), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = x => 1 - Math.pow(1 - clamp(x), 3);
 const INK = BRAND.ink, INK2 = BRAND.ink2, PAPER = BRAND.paper, MUTE = BRAND.mute, AC = BRAND.accent;
 const F = (px, w = 800) => `${w} ${px}px Geist, 'Segoe UI', sans-serif`, MONO = (px, w = 700) => `${w} ${px}px 'Geist Mono', monospace`;
-const NUM = q.get('n') || '1', PIL = NUM === '1', SUF = PIL ? '' : '_' + NUM, STEMS = '../stems/serie/coletanea' + (PIL ? '' : '-' + NUM), SAIDA = PIL ? 'coletanea-piloto' : 'coletanea-' + NUM, MP4 = PIL ? 'coletanea_piloto.mp4' : `coletanea_${NUM}.mp4`, TMP = '_tmp_col' + NUM;
+const NUM = q.get('n') || '1', PIL = NUM === '1', WIDE = q.get('wide') === '1', WS = WIDE ? '_wide' : '', SUF = PIL ? '' : '_' + NUM, STEMS = '../stems/serie/coletanea' + (PIL ? '' : '-' + NUM), SAIDA = (PIL ? 'coletanea-piloto' : 'coletanea-' + NUM) + (WIDE ? '-wide' : ''), MP4 = (PIL ? 'coletanea_piloto' : `coletanea_${NUM}`) + WS + '.mp4', TMP = '_tmp_col' + NUM;
+// &wide=1: conto em tela cheia a partir do MP4 16:9 (url do conto = urlw da linha; capas e arte seguem do Short vertical)
+const urlW = m => '/Semanal/soltos-wide/' + m.split('/').pop().replace(/\.mp4$/i, '') + '_wide.mp4';
 const salvar = async (dir, name, body) => { const r = await fetch(`/save?dir=${dir}&name=${name}`, { method: 'POST', body }); if (!r.ok) throw new Error('SAVE status ' + r.status); };
 const png = c => new Promise(r => c.toBlob(r, 'image/png'));
 (async () => {
   try {
     const K = PIL ? { blocos: ['CASA', 'MATA', 'ÁGUA'] } : await (await fetch(`coletanea_${NUM}.json`)).json(), BLOCOS = K.blocos;
-    const pcm = q.has('pcm'), D = pcm ? { contos: [] } : await (await fetch(`coletanea_linha${SUF}.json`)).json(), C = D.contos;
+    const pcm = q.has('pcm'); if (pcm && !K.contos) K.contos = (await (await fetch('coletanea_linha.json')).json()).contos.map(c => [c.num, c.nome, c.regiao, c.regra, c.bloco, c.fim, c.capa, c.url.replace('/Semanal/', '')]); // piloto: lista vem da linha
+    const D = pcm ? { contos: [] } : await (await fetch(`coletanea_linha${SUF}${WS}.json`)).json(), C = D.contos;
+    const fonte = c => WIDE ? c.urlw : c.url; // vídeo que vai para a tela no conto
     await loadBrandFonts(); await document.fonts.load('500 40px "Geist Mono"');
     const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
     const cv = mk(W, H), g = cv.getContext('2d');
@@ -43,13 +50,13 @@ const png = c => new Promise(r => c.toBlob(r, 'image/png'));
       const sc = um(stbl, 'stsc'), ne = dv.getUint32(sc.a + 4), E = Array.from({ length: ne }, (_, i) => [dv.getUint32(sc.a + 8 + 12 * i), dv.getUint32(sc.a + 12 + 12 * i)]);
       const pos = []; for (let c = 0, i = 0, e = 0; c < nc; c++) { while (e + 1 < ne && E[e + 1][0] <= c + 1) e++; let o = chunks[c]; for (let k = 0; k < E[e][1] && i < N; k++, i++) { pos.push(o); o += tam[i]; } }
       const ss = um(stbl, 'stss'), chave = new Set(ss ? Array.from({ length: dv.getUint32(ss.a + 4) }, (_, i) => dv.getUint32(ss.a + 8 + 4 * i) - 1) : [0]);
-      let fila = [], erro = null, fed = 0, acabou = false;
-      const dec = new VideoDecoder({ output: f => fila.push(f), error: e => { erro = e; } });
+      let fila = [], erro = null, fed = 0, acabou = false, saidos = 0, visto = 0;
+      const dec = new VideoDecoder({ output: f => { fila.push(f); saidos++; }, error: e => { erro = e; } });
       dec.configure({ codec: 'avc1.' + hex(desc[1]) + hex(desc[2]) + hex(desc[3]), description: desc, hardwareAcceleration: 'prefer-software', optimizeForLatency: true });
       let atual = null;
       return { N, async quadro(k) {
         k = Math.max(0, Math.min(N - 1, k)); if (atual && atual.timestamp === k) return atual;
-        for (let espera = 0; ; espera++) {
+        for (let espera = 0; ; espera++) { if (saidos !== visto) { visto = saidos; espera = 0; } // parado = sem quadro novo por ~5000 voltas (antes contava o tempo total e falhava em capa perto do fim sob carga)
           while (fila.length && fila[0].timestamp <= k) { if (atual) atual.close(); atual = fila.shift(); }
           if (atual && atual.timestamp === k) return atual;
           if (erro) throw erro; if (espera > 5000) throw new Error('decoder parado em ' + url + ' quadro ' + k);
@@ -59,9 +66,9 @@ const png = c => new Promise(r => c.toBlob(r, 'image/png'));
     }
     const wavF32 = async url => { const b = await new OfflineAudioContext(2, SR, SR).decodeAudioData(await (await fetch(url)).arrayBuffer()), L = b.getChannelData(0), R = b.getChannelData(Math.min(1, b.numberOfChannels - 1)), d = new Float32Array(b.length * 2); for (let i = 0; i < b.length; i++) { d[2 * i] = L[i]; d[2 * i + 1] = R[i]; } return d; };
     if (pcm) { // áudio dos contos e da voz em f32 + folha dos últimos 7,5 s de cada conto (para escolher fim e capa)
-      const sh = mk(135 * 16, 262 * K.contos.length), s = sh.getContext('2d'); s.fillStyle = '#000'; s.fillRect(0, 0, sh.width, sh.height);
-      for (let i = 0; i < K.contos.length; i++) { const c = K.contos[i], u = '/Semanal/' + c[7], L = await leitor(u), dur = L.N / 30;
-        for (let j = 0; j < 16; j++) { const t = dur - 7.5 + j * .49; s.drawImage(await L.quadro(Math.round(t * 30)), j * 135, i * 262, 133, 237); s.fillStyle = '#fff'; s.font = '14px monospace'; s.fillText(`${c[0]}  ${t.toFixed(2)}`, j * 135 + 2, i * 262 + 254); } L.fechar();
+      const cw = WIDE ? 240 : 135, chh = WIDE ? 135 : 237, sh = mk(cw * 16, (chh + 25) * K.contos.length), s = sh.getContext('2d'); s.fillStyle = '#000'; s.fillRect(0, 0, sh.width, sh.height);
+      for (let i = 0; i < K.contos.length; i++) { const c = K.contos[i], u = WIDE ? urlW(c[7]) : '/Semanal/' + c[7], L = await leitor(u), dur = L.N / 30;
+        for (let j = 0; j < 16; j++) { const t = dur - 7.5 + j * .49; s.drawImage(await L.quadro(Math.round(t * 30)), j * cw, i * (chh + 25), cw - 2, chh); s.fillStyle = '#fff'; s.font = '14px monospace'; s.fillText(`${c[0]}  ${t.toFixed(2)}`, j * cw + 2, i * (chh + 25) + chh + 17); } L.fechar();
         await salvar(TMP, `s${String(c[0]).padStart(2, '0')}.f32`, await wavF32(u)); }
       for (let i = 0; i <= K.contos.length; i++) { const n = String(i).padStart(2, '0'); await salvar(TMP, `n${n}.f32`, await wavF32(`${STEMS}/n${n}.mp3`)); }
       await salvar(TMP, 'fins.png', await png(sh)); document.title = 'ready pcm'; return;
@@ -74,8 +81,8 @@ const png = c => new Promise(r => c.toBlob(r, 'image/png'));
       for (const p of D.partes) { const n = Math.round(p.dur * FPS), a0 = Math.round(p.t0 * FPS);
         if (p.tipo !== 'conto') { while (m < marcas.length && marcas[m] < p.t0 + p.dur) await foto(Math.round(marcas[m] * FPS)); continue; }
         // por conto: quadros repetidos no painel central do final vs. no MP4 de origem
-        const src = await leitor(C[p.i].url); let ant = null, antS = null, iguais = 0, iguaisS = 0, erro = 0, pior = 0, ne = 0;
-        for (let k = 7; k < n - 8; k++) { ag.drawImage(await L.quadro(a0 + k), (W - 608) / 2, 0, 608, H, 0, 0, 96, 54); const x = ag.getImageData(0, 0, 96, 54).data; ag.drawImage(await src.quadro(k), 0, 0, 1080, 1920, 0, 0, 96, 54); const y = ag.getImageData(0, 0, 96, 54).data;
+        const src = await leitor(fonte(C[p.i])); let ant = null, antS = null, iguais = 0, iguaisS = 0, erro = 0, pior = 0, ne = 0;
+        for (let k = 7; k < n - 8; k++) { if (WIDE) ag.drawImage(await L.quadro(a0 + k), 0, 0, W, H, 0, 0, 96, 54); else ag.drawImage(await L.quadro(a0 + k), (W - 608) / 2, 0, 608, H, 0, 0, 96, 54); const x = ag.getImageData(0, 0, 96, 54).data; if (WIDE) ag.drawImage(await src.quadro(k), 0, 0, 1920, 1080, 0, 0, 96, 54); else ag.drawImage(await src.quadro(k), 0, 0, 1080, 1920, 0, 0, 96, 54); const y = ag.getImageData(0, 0, 96, 54).data;
           const e = dif(x, y); erro += e; pior = Math.max(pior, e); ne++; if (ant && dif(x, ant) < .05) iguais++; if (antS && dif(y, antS) < .05) iguaisS++; ant = x; antS = y; await foto(a0 + k); }
         rel.contos.push([p.i + 1, iguais, iguaisS, +(erro / ne).toFixed(2), +pior.toFixed(2)]); src.fechar(); document.title = 'verif ' + p.i; }
       L.fechar(); const c = mk(1920, 270 * Math.ceil(m / 4)); c.getContext('2d').drawImage(sh, 0, 0); await salvar(SAIDA, 'contato.png', await png(c));
@@ -131,8 +138,9 @@ const png = c => new Promise(r => c.toBlob(r, 'image/png'));
     // vídeo corrente
     let v = null, vi = -1, ultimo = 0;
     async function conto(i, tt, dur) {
-      const k = Math.round(tt * 30); if (vi !== i || k < ultimo) { if (v) v.fechar(); v = await leitor(C[i].url); vi = i; } ultimo = k;
-      const f = await v.quadro(k); g.drawImage(paineis[i], 0, 0); g.drawImage(f, VX, 0, VW, H);
+      const k = Math.round(tt * 30); if (vi !== i || k < ultimo) { if (v) v.fechar(); v = await leitor(fonte(C[i])); vi = i; } ultimo = k;
+      const f = await v.quadro(k); if (WIDE) { g.drawImage(f, 0, 0, W, H); return; } // 16:9: o conto ocupa a tela inteira, sem painel nem barra
+      g.drawImage(paineis[i], 0, 0); g.drawImage(f, VX, 0, VW, H);
       g.fillStyle = INK2; g.fillRect(60, 1030, 530, 8); for (let k = 0; k < 10; k++) { g.fillStyle = INK; g.fillRect(60 + (k + 1) * 53 - 4, 1030, 4, 8); }
       g.fillStyle = AC; g.fillRect(60, 1030, 53 * (i + clamp(tt / dur)) - 2, 8);
     }

@@ -2,6 +2,8 @@
 # Coletânea piloto: monta a linha do tempo (coletanea_linha.json), capitulos.txt e a mixagem final (stems/serie/coletanea/mix.wav).
 # Uso: python mix_coletanea.py <pasta com os .f32 estéreo 48 kHz: sNN (áudio dos MP4) e n00..n10 (voz nova, de gen_voz_coletanea.py)>
 # Medir: python mix_coletanea.py --medir <arquivo.f32> [coletanea_linha.json]
+# 16:9 (contos em tela cheia, 05/12/2026): acrescente --wide no fim. Grava coletanea_linha[_N]_wide.json (url = Short vertical, para as capas; urlw = Semanal/soltos-wide/<arq>_wide.mp4),
+# mix.wav no mesmo lugar e capitulos.txt em Semanal/coletanea-N-wide (piloto: coletanea-piloto-wide). Sem --wide nada muda.
 import sys, os, glob, json, wave, numpy as np
 SR = 48000; here = os.path.dirname(os.path.abspath(__file__)); root = os.path.normpath(os.path.join(here, "..", ".."))
 def load(p): return np.fromfile(p, np.float32).reshape(-1, 2).astype(np.float64)
@@ -46,6 +48,8 @@ if sys.argv[1] == "--medir":
                 linha += f' voz em {int(np.argmax(c))/SR:.2f}s (previsto {p["voz"]:.2f}) folga_fim={len(s)/SR - int(np.argmax(c))/SR - len(v)/SR:.2f}s'
             print(linha)
     sys.exit()
+WIDE = '--wide' in sys.argv
+if WIDE: sys.argv.remove('--wide')
 tmp = sys.argv[1]
 # (nº, nome, região, regra, bloco, fim útil em s, instante do quadro de capa)
 # fim útil: antes do quadro de fecho em laço do Short e depois da última fala (o 03 não tem laço: corta a sobra parada)
@@ -139,11 +143,15 @@ add(parte_nova(NC, .4, 3.8, CONTOS[-1][4]), tipo="cartao", n=NC, prox=None, voz=
 mix = limiter(np.concatenate(audio))
 mix = limiter(mix * 10 ** ((-14 - lufs(mix)) / 20))
 g = lambda p: "/" + os.path.relpath(glob.glob(os.path.join(root, "Semanal", "soltos-semana-*", f"{p:02d}_*.mp4"))[0], root).replace(os.sep, "/")
-json.dump(dict(dur=round(t, 4), partes=partes, contos=[dict(num=c[0], nome=c[1], regiao=c[2], regra=c[3], bloco=c[4], fim=c[5], capa=c[6], url=g(c[0])) for c in CONTOS]),
-          open(os.path.join(here, "coletanea_linha.json" if PIL else f"coletanea_linha_{NUM}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+gw = lambda p: "/Semanal/soltos-wide/" + os.path.basename(g(p))[:-4] + "_wide.mp4"
+if WIDE:
+    for c in CONTOS: assert os.path.exists(os.path.join(root, gw(c[0])[1:])), "falta " + gw(c[0])
+W_ = "_wide" if WIDE else ""
+json.dump(dict(dur=round(t, 4), partes=partes, contos=[dict(num=c[0], nome=c[1], regiao=c[2], regra=c[3], bloco=c[4], fim=c[5], capa=c[6], url=g(c[0]), **(dict(urlw=gw(c[0])) if WIDE else {})) for c in CONTOS]),
+          open(os.path.join(here, f"coletanea_linha{W_}.json" if PIL else f"coletanea_linha_{NUM}{W_}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 with wave.open(os.path.join(here, "..", "stems", "serie", "coletanea" if PIL else f"coletanea-{NUM}", "mix.wav"), "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(mix, -1, 1) * 32767).astype("<i2").tobytes())
 mm = lambda s: f"{int(s)//60}:{int(s)%60:02d}"
 caps = ["0:00 Abertura"] + [f'{mm(p["t0"])} {p["i"]+1}. {CONTOS[p["i"]][1]} ({CONTOS[p["i"]][4]})' for p in partes if p["tipo"] == "conto"] + [f'{mm(partes[-1]["t0"])} Encerramento']
-d = os.path.join(root, "Semanal", "coletanea-piloto" if PIL else f"coletanea-{NUM}"); os.makedirs(d, exist_ok=True); open(os.path.join(d, "capitulos.txt"), "w", encoding="utf-8").write("\n".join(caps) + "\n")
+d = os.path.join(root, "Semanal", ("coletanea-piloto" if PIL else f"coletanea-{NUM}") + ("-wide" if WIDE else "")); os.makedirs(d, exist_ok=True); open(os.path.join(d, "capitulos.txt"), "w", encoding="utf-8").write("\n".join(caps) + "\n")
 print("dur", mm(t), round(t, 2), "LUFS", round(lufs(mix), 2), "pico", round(20*np.log10(np.abs(mix).max()), 2)); print("\n".join(caps))
