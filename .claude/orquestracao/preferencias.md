@@ -123,3 +123,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-12-07 | Volume diário: achou bagunça o gráfico com 8 linhas sobrepostas; trocado por entrada x saída (2 linhas) com as 8 etapas só na tabela
 2026-12-07 | Volume diário: recusou gráfico único (linhas e colunas de total); refeito em 8 gráficos de colunas por dia, um por etapa, mesma escala
 2026-12-07 | Volume diário: 8 gráficos diários ruins de ler no mês; aceitou a recomendada (cartões no fluxo com média m/dia e total + colunas por semana)
+2026-12-07 | Volume diário: aceitou a recomendada de mostrar nos cartões a diferença de m/dia para a etapa anterior
