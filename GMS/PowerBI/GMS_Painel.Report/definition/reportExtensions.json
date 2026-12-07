@@ -1249,6 +1249,110 @@
           "expression": "VAR __Datas = CALCULATETABLE ( VALUES ( dCalendario[Date] ), REMOVEFILTERS ( fHoraHora[Turno] ), REMOVEFILTERS ( ficha_producao[Trançadeira] ) )\nVAR __FT = ISFILTERED ( fHoraHora[Turno] )\nVAR __Turnos =\n    FILTER (\n        SELECTCOLUMNS (\n            CALCULATETABLE ( VALUES ( fHoraHora[Turno] ), REMOVEFILTERS ( dCalendario ) ),\n            \"@T\", VAR __tTx = fHoraHora[Turno] & \"\" VAR __tP1 = SEARCH ( \"1\", __tTx, 1, 999 ) VAR __tP2 = SEARCH ( \"2\", __tTx, 1, 999 ) VAR __tP3 = SEARCH ( \"3\", __tTx, 1, 999 ) VAR __tPm = MIN ( MIN ( __tP1, __tP2 ), __tP3 ) RETURN IF ( __tPm = 999, BLANK (), IF ( __tPm = __tP1, 1, IF ( __tPm = __tP2, 2, 3 ) ) )\n        ),\n        NOT ISBLANK ( [@T] )\n    )\nVAR __FM = ISFILTERED ( ficha_producao[Trançadeira] )\nVAR __Maqs = DISTINCT ( SELECTCOLUMNS ( FILTERS ( ficha_producao[Trançadeira] ), \"@M\", VAR __mqSel = UPPER ( SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( ficha_producao[Trançadeira], \".\", \"\" ), \"-\", \"\" ), \" \", \"\" ), \"_\", \"\" ) ) RETURN IF ( __mqSel IN { \"SPIRAL\", \"TE01\", \"TE0\" }, \"SPIRAL\", __mqSel ) ) )\nRETURN\n    SUMX (\n        FILTER (\n            ALL ( fFluxoBase ),\n            fFluxoBase[E] = 8\n                && fFluxoBase[Dia] IN __Datas\n                && ( NOT __FT || fFluxoBase[T] IN __Turnos )\n                && ( NOT __FM || fFluxoBase[M] IN __Maqs )\n        ),\n        fFluxoBase[Q]\n    )",
           "formatString": "#,0",
           "displayFolder": "Fluxo (relatório)"
+        },
+        {
+          "name": "Volume · 1 Solda de mandril média (m/dia)",
+          "dataType": "Double",
+          "formatString": "#,0",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "AVERAGEX ( VALUES ( dCalendario[Date] ), [Volume · 1 Solda de mandril (m)] )"
+        },
+        {
+          "name": "Volume · 1 Solda de mandril texto",
+          "dataType": "Text",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "VAR __Total = [Volume · 1 Solda de mandril (m)]\nVAR __Dias = COUNTROWS ( FILTER ( VALUES ( dCalendario[Date] ), NOT ISBLANK ( [Volume · 1 Solda de mandril (m)] ) ) )\nRETURN\n    IF ( NOT ISBLANK ( __Total ), FORMAT ( __Total, \"#,0\" ) & \" m em \" & __Dias & IF ( __Dias = 1, \" dia\", \" dias\" ) )"
+        },
+        {
+          "name": "Volume · 2 Tubo média (m/dia)",
+          "dataType": "Double",
+          "formatString": "#,0",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "AVERAGEX ( VALUES ( dCalendario[Date] ), [Volume · 2 Tubo (m)] )"
+        },
+        {
+          "name": "Volume · 2 Tubo texto",
+          "dataType": "Text",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "VAR __Total = [Volume · 2 Tubo (m)]\nVAR __Dias = COUNTROWS ( FILTER ( VALUES ( dCalendario[Date] ), NOT ISBLANK ( [Volume · 2 Tubo (m)] ) ) )\nRETURN\n    IF ( NOT ISBLANK ( __Total ), FORMAT ( __Total, \"#,0\" ) & \" m em \" & __Dias & IF ( __Dias = 1, \" dia\", \" dias\" ) )"
+        },
+        {
+          "name": "Volume · 3 Trançagem média (m/dia)",
+          "dataType": "Double",
+          "formatString": "#,0",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "AVERAGEX ( VALUES ( dCalendario[Date] ), [Volume · 3 Trançagem (m)] )"
+        },
+        {
+          "name": "Volume · 3 Trançagem texto",
+          "dataType": "Text",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "VAR __Total = [Volume · 3 Trançagem (m)]\nVAR __Dias = COUNTROWS ( FILTER ( VALUES ( dCalendario[Date] ), NOT ISBLANK ( [Volume · 3 Trançagem (m)] ) ) )\nRETURN\n    IF ( NOT ISBLANK ( __Total ), FORMAT ( __Total, \"#,0\" ) & \" m em \" & __Dias & IF ( __Dias = 1, \" dia\", \" dias\" ) )"
+        },
+        {
+          "name": "Volume · 4 Cobertura média (m/dia)",
+          "dataType": "Double",
+          "formatString": "#,0",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "AVERAGEX ( VALUES ( dCalendario[Date] ), [Volume · 4 Cobertura (m)] )"
+        },
+        {
+          "name": "Volume · 4 Cobertura texto",
+          "dataType": "Text",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "VAR __Total = [Volume · 4 Cobertura (m)]\nVAR __Dias = COUNTROWS ( FILTER ( VALUES ( dCalendario[Date] ), NOT ISBLANK ( [Volume · 4 Cobertura (m)] ) ) )\nRETURN\n    IF ( NOT ISBLANK ( __Total ), FORMAT ( __Total, \"#,0\" ) & \" m em \" & __Dias & IF ( __Dias = 1, \" dia\", \" dias\" ) )"
+        },
+        {
+          "name": "Volume · 5 Bandagem média (m/dia)",
+          "dataType": "Double",
+          "formatString": "#,0",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "AVERAGEX ( VALUES ( dCalendario[Date] ), [Volume · 5 Bandagem (m)] )"
+        },
+        {
+          "name": "Volume · 5 Bandagem texto",
+          "dataType": "Text",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "VAR __Total = [Volume · 5 Bandagem (m)]\nVAR __Dias = COUNTROWS ( FILTER ( VALUES ( dCalendario[Date] ), NOT ISBLANK ( [Volume · 5 Bandagem (m)] ) ) )\nRETURN\n    IF ( NOT ISBLANK ( __Total ), FORMAT ( __Total, \"#,0\" ) & \" m em \" & __Dias & IF ( __Dias = 1, \" dia\", \" dias\" ) )"
+        },
+        {
+          "name": "Volume · 6 Vulcanização média (m/dia)",
+          "dataType": "Double",
+          "formatString": "#,0",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "AVERAGEX ( VALUES ( dCalendario[Date] ), [Volume · 6 Vulcanização (m)] )"
+        },
+        {
+          "name": "Volume · 6 Vulcanização texto",
+          "dataType": "Text",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "VAR __Total = [Volume · 6 Vulcanização (m)]\nVAR __Dias = COUNTROWS ( FILTER ( VALUES ( dCalendario[Date] ), NOT ISBLANK ( [Volume · 6 Vulcanização (m)] ) ) )\nRETURN\n    IF ( NOT ISBLANK ( __Total ), FORMAT ( __Total, \"#,0\" ) & \" m em \" & __Dias & IF ( __Dias = 1, \" dia\", \" dias\" ) )"
+        },
+        {
+          "name": "Volume · 7 Debandagem média (m/dia)",
+          "dataType": "Double",
+          "formatString": "#,0",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "AVERAGEX ( VALUES ( dCalendario[Date] ), [Volume · 7 Debandagem (m)] )"
+        },
+        {
+          "name": "Volume · 7 Debandagem texto",
+          "dataType": "Text",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "VAR __Total = [Volume · 7 Debandagem (m)]\nVAR __Dias = COUNTROWS ( FILTER ( VALUES ( dCalendario[Date] ), NOT ISBLANK ( [Volume · 7 Debandagem (m)] ) ) )\nRETURN\n    IF ( NOT ISBLANK ( __Total ), FORMAT ( __Total, \"#,0\" ) & \" m em \" & __Dias & IF ( __Dias = 1, \" dia\", \" dias\" ) )"
+        },
+        {
+          "name": "Volume · 8 Cabine média (m/dia)",
+          "dataType": "Double",
+          "formatString": "#,0",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "AVERAGEX ( VALUES ( dCalendario[Date] ), [Volume · 8 Cabine (m)] )"
+        },
+        {
+          "name": "Volume · 8 Cabine texto",
+          "dataType": "Text",
+          "displayFolder": "Fluxo (relatório)",
+          "expression": "VAR __Total = [Volume · 8 Cabine (m)]\nVAR __Dias = COUNTROWS ( FILTER ( VALUES ( dCalendario[Date] ), NOT ISBLANK ( [Volume · 8 Cabine (m)] ) ) )\nRETURN\n    IF ( NOT ISBLANK ( __Total ), FORMAT ( __Total, \"#,0\" ) & \" m em \" & __Dias & IF ( __Dias = 1, \" dia\", \" dias\" ) )"
         }
       ]
     }
