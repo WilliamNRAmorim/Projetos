@@ -121,3 +121,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-12-04 | Kanban de Mandril: aprovou o plano (tela + carretel de ferro pela lista_carreteis + solda por PN) e pediu a implementação em sessão nova com Opus 5.5 esforço alto
 2026-12-07 | Volume diário no BI: recusou a recomendada (botão dentro das páginas Fluxo); quis botão no menu, rearrumando, e tirou Refugo e Cortes do menu para liberar espaço
 2026-12-07 | Volume diário: achou bagunça o gráfico com 8 linhas sobrepostas; trocado por entrada x saída (2 linhas) com as 8 etapas só na tabela
+2026-12-07 | Volume diário: recusou gráfico único (linhas e colunas de total); refeito em 8 gráficos de colunas por dia, um por etapa, mesma escala
