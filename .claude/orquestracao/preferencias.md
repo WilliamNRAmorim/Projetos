@@ -119,3 +119,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-12-03 | Build do GMS: aprovou de primeira o plano recomendado (base no publicado + só as mudanças novas da build; Tempos depois da carga)
 2026-12-03 | Metas de dezembro: aceitou a recomendada (plano igual por dia em 01–18/12 seg–sex e Montagem/Fittings repetindo novembro com 14 dias úteis)
 2026-12-04 | Kanban de Mandril: aprovou o plano (tela + carretel de ferro pela lista_carreteis + solda por PN) e pediu a implementação em sessão nova com Opus 5.5 esforço alto
+2026-12-07 | Volume diário no BI: recusou a recomendada (botão dentro das páginas Fluxo); quis botão no menu, rearrumando, e tirou Refugo e Cortes do menu para liberar espaço
