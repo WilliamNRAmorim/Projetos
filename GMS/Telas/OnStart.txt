@@ -1,6 +1,17 @@
 Set(varMapa, LookUp(MapeamentoSetor, EmailComputador = User().Email));
 Set(varAcessoRestrito, Coalesce(varMapa.AcessoRestrito, false));
-Set(varCelulaMontagem, varMapa.Celula);
+ClearCollect(
+    colCelulasPermitidas,
+    With(
+        {_l: ForAll(Split(Coalesce(varMapa.Celula, ""), ","), Upper(Trim(Value)))},
+        If(
+            CountRows(Filter(fx_CelulasMontagem, Upper(Celula) in _l.Value)) = 0,
+            fx_CelulasMontagem,
+            Filter(fx_CelulasMontagem, Upper(Celula) in _l.Value)
+        )
+    )
+);
+Set(varCelulaMontagem, If(CountRows(colCelulasPermitidas) = 1, First(colCelulasPermitidas).Celula, Blank()));
 Concurrent(
     ClearCollect(
         colTrancadeiras,

@@ -8,8 +8,9 @@ Screens:
         Set(varDataTela, fx_DataRefEm(varAgora));
         Set(varTurnoTela, fx_TurnoLabelEm(varAgora));
         Set(varCelulaMontagem,
-            Coalesce(varCelulaMontagem, LookUp(MapeamentoSetor, EmailComputador = User().Email).Celula)
+            Coalesce(varCelulaMontagem, If(CountRows(colCelulasPermitidas) = 1, First(colCelulasPermitidas).Celula))
         );
+        If(IsBlank(varCelulaMontagem), Navigate(scr_selecaosetor_Montagem));
         Set(varProcM, false);
         Set(varPNAtivo, Blank());
         Set(varPopupFinalizar_M, false);
@@ -107,7 +108,7 @@ Screens:
             Height: =59
             Icon: =Icon.ArrowLeft
             OnSelect: =Navigate(scr_selecaosetor_Montagem)
-            Visible: =!varAcessoRestrito
+            Visible: =!varAcessoRestrito || CountRows(colCelulasPermitidas) > 1
             Width: =49
             X: =20
       - lbl_titulo_m_1:
@@ -490,6 +491,7 @@ Screens:
             DisabledFill: =fx_CorBorda
             DisplayMode: |-
               =If(
+                  !IsBlank(varCelulaMontagem) &&
                   !IsBlank(txt_prod_pn_m_1.Text) &&
                   !IsBlank(txt_prod_ot_m_1.Text) &&
                   Coalesce(Value(txt_prod_qtd_m_1.Text), 0) > 0 &&
@@ -1178,6 +1180,7 @@ Screens:
             DisabledFill: =fx_CorBorda
             DisplayMode: |-
               =If(
+                  !IsBlank(varCelulaMontagem) &&
                   !IsBlank(Trim(cmb_par_motivo_m_1.Selected.Value)) &&
                   Coalesce(Value(txt_par_tempo_m_1.Text), 0) > 0 &&
                   !varProcM,

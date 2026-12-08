@@ -189,6 +189,7 @@ Screens:
             RadiusTopLeft: =100
             RadiusTopRight: =100
             Text: =""
+            Visible: =!varAcessoRestrito
             Width: =50
             X: =40
             Y: =24
@@ -200,6 +201,7 @@ Screens:
             Height: =26
             Icon: =Icon.ArrowLeft
             OnSelect: =Select(btn_VoltarSelM)
+            Visible: =!varAcessoRestrito
             Width: =26
             X: =52
             Y: =36
@@ -275,15 +277,16 @@ Screens:
             Text: |-
               =With(
                   {
-                      _prod: CountRows(Filter(colEstadoCelSelM As _e, _e.Abertas > 0)),
+                      _prod: CountRows(Filter(colEstadoCelSelM As _e, _e.Abertas > 0 && _e.Celula in colCelulasPermitidas.Celula)),
                       _exc:  CountRows(
                                  Filter(
                                      colEstadoCelSelM As _e,
+                                     _e.Celula in colCelulasPermitidas.Celula &&
                                      fx_ExcedeuMeta(fx_RealMontagemMin(_e.Inicio, _e.DescMin, ctxAgora), _e.MetaMin)
                                  )
                              )
                   },
-                  Text(_prod, "[$-en-US]0") & " de " & Text(CountRows(fx_CelulasMontagem), "[$-en-US]0") & " produzindo" &
+                  Text(_prod, "[$-en-US]0") & " de " & Text(CountRows(colCelulasPermitidas), "[$-en-US]0") & " produzindo" &
                   If(_exc > 0, "  ·  " & Text(_exc, "[$-en-US]0") & " acima da meta", "")
               )
             Width: =500
@@ -296,7 +299,7 @@ Screens:
             BorderColor: =fx_CorBorda
             Fill: =Color.Transparent
             Height: =672
-            Items: =fx_CelulasMontagem
+            Items: =colCelulasPermitidas
             ShowScrollbar: =false
             TemplateFill: =Color.Transparent
             TemplatePadding: =12
