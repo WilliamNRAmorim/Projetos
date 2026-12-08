@@ -1,6 +1,6 @@
 # Domingo conta como sábado: plano por fonte (para aprovar)
 
-Norma do William (08/12/2026, `GMS_Diario.md`): o que for produzido no domingo, até antes das 05:20 da segunda, conta como sábado. Hoje só vale nas medidas `Fluxo ·` e `Volume ·` do relatório. Nada abaixo foi aplicado.
+Norma do William (08/12/2026, `GMS_Diario.md`): o que for produzido no domingo, até antes das 05:20 da segunda, conta como sábado. Hoje só vale nas medidas `Fluxo ·` e `Volume ·` do relatório. Aprovado pelo William em 08/12/2026. Arquivos: relatório no `reportExtensions.json`; modelo em `GMS/PowerBI/modelo/domingo_sabado.tmdl.md`; app em `GMS/Telas/_patch_PainelCelula_v0.16.0_domingo.md`.
 
 Princípio: **a norma é de leitura, não de gravação.** O app continua gravando o dia real (domingo); quem soma (BI e Painel de Célula) dobra o domingo no sábado. Motivo no item 3.
 
@@ -18,11 +18,11 @@ As outras `HH*`, `PA*`, `VG*` e `OEE2` leem `fHoraCheia[Data BI]` e passam a obe
 - A regra da refeição (45 min por turno sem Almoço lançado) continua pelo dia real, para o domingo não perder o próprio desconto ao juntar com o sábado.
 - Meta de 21h35 (`1295/1440`): não há mais meta em domingo; a do sábado soma a meta das janelas de domingo. Nenhuma medida muda.
 - Conferência depois do refresh: 0 linhas com `Data BI` em domingo; Real, Meta e Minutos totais iguais aos de antes; num fim de semana com produção, sábado depois = sábado + domingo antes.
-- Para o revisor olhar: `OEE2 TCU` com um sábado só no filtro (denominador 1 dia, numerador 2).
+- `OEE2 Planejada` passa a agrupar pelo dia real (coluna oculta nova `Data Produção`), para sábado e domingo terem cada um a sua pausa; `OEE2 TCU` conta o domingo quando o período termina no sábado.
 
 ## 3. App — fórmulas inteiras para colar (o William cola e publica)
 - **`fx_DataRefEm` não muda.** Se o domingo gravasse como sábado, a grade do Hora-Hora de domingo bateria na de sábado (chave Data + Turno + Hora), e `fx_JanelaInicioEm`, a trava de 2 h e o `fx_DataRefHH` abririam janela no dia errado. O histórico de domingo já está gravado como domingo e o BI dobra na leitura.
-- `Formulas.txt`: função nova `fx_DiaGMS(d)` = domingo vira sábado.
+- Sem função nova no `Formulas.txt` (ele está com mudança aberta da sessão do Kanban de Mandril): a regra domingo → sábado vai como expressão local na própria tela.
 - `scr_PainelCelula_1` (modo DIA e histórico): o sábado lê `data_ref` de sábado e domingo (Eventos, Hora-Hora e inspeção até 05:20 de segunda); as setas ‹ › pulam o domingo; no VIVO de domingo, o acumulado do dia e o título mostram o sábado. Os modos de turno 1/2/3 e o turno ao vivo continuam no dia real (a TV mostra o turno que está rodando).
 - Telas de ficha e de Hora-Hora: sem mudança.
 
