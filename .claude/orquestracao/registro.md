@@ -426,3 +426,4 @@ Uma linha por demanda: data | demanda | time e modelo de cada um | por quê | cu
 2026-12-08 | Folha de ponto de novembro no modelo da de outubro (xlsx + PDF) | chefe (Opus 5.5) sozinho, script Python no xlsx + Excel para o PDF | tarefa pequena, sem subagente nem revisor | ver uso_2026-12-08.md
 2026-12-08 | Volume diário: filtro de Turno sem efeito (medida lia fHoraHora[Turno], seletor usa dTurno desde 11/11); medida corrigida | chefe (Opus 5.5) + revisor (Opus) aprovou | troca de turno exige revisor | não medido
 2026-12-08 | Resumo portátil de memória (perfil do William) para migrar a outro assistente | chefe (Opus 5.5) sozinho, leitura da memória e das preferências | tarefa de leitura e redação, sem subagente nem revisor | ver uso_2026-12-08.md
+2026-12-08 | Fluxo Etapas/Pessoas com turno via dTurno + norma domingo=sábado nas medidas Fluxo/Volume | chefe (Opus 5.5) + revisor (Opus) aprovou | turno e dia produtivo exigem revisor | não medido
