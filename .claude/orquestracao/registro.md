@@ -428,3 +428,4 @@ Uma linha por demanda: data | demanda | time e modelo de cada um | por quê | cu
 2026-12-08 | Resumo portátil de memória (perfil do William) para migrar a outro assistente | chefe (Opus 5.5) sozinho, leitura da memória e das preferências | tarefa de leitura e redação, sem subagente nem revisor | ver uso_2026-12-08.md
 2026-12-08 | Fluxo Etapas/Pessoas com turno via dTurno + norma domingo=sábado nas medidas Fluxo/Volume | chefe (Opus 5.5) + revisor (Opus) aprovou | turno e dia produtivo exigem revisor | não medido
 2026-12-08 | Plano por fonte para estender a norma domingo=sábado (fHoraCheia, VG Cabine, Painel de Célula) | chefe (Opus 5.5) sozinho, sem subagente | mapeamento e plano curtos; revisor fica para cada mudança aprovada | uso.ps1 sem dado do dia
+2026-12-08 | Dúvida: computador da Montagem mapeado para duas células (MapeamentoSetor) | chefe (Opus 5.5) sozinho, leitura das telas | pergunta curta, sem subagente | ver uso_2026-12-08.md
