@@ -156,11 +156,18 @@ Screens:
               Set(varC5Pnl, false);
               Set(varC6Pnl, false);
               Set(varC7Pnl, false);
+              Set(varC8Pnl, false);
               With(
                   {
                       _hoje: fx_DataRefEm(varAgoraPnl),
                       _iniIns: fx_PeriodoIniEm(fx_DataRefEm(varAgoraPnl), "DIA", 1),
-                      _fimIns: fx_PeriodoFimEm(fx_DataRefEm(varAgoraPnl), "DIA", 1)
+                      _fimIns: fx_PeriodoFimEm(fx_DataRefEm(varAgoraPnl), "DIA", 1),
+                      // v0.16.0 (norma 08/12/2026): VIVO num domingo (inclusive a segunda antes de 05:20) tambem le o SABADO,
+                      // so para o acumulado do DIA. Os turnos 1/2/3 e os postos seguem no dia real (colEvDiaPnl).
+                      _dom: Weekday(fx_DataRefEm(varAgoraPnl), StartOfWeek.Monday) = 7,
+                      _sab: DateAdd(fx_DataRefEm(varAgoraPnl), -1, TimeUnit.Days),
+                      _iniInsS: fx_PeriodoIniEm(DateAdd(fx_DataRefEm(varAgoraPnl), -1, TimeUnit.Days), "DIA", 1),
+                      _fimInsS: fx_PeriodoFimEm(DateAdd(fx_DataRefEm(varAgoraPnl), -1, TimeUnit.Days), "DIA", 1)
                   },
                   // v0.11.0 (item 2 · A3): cada ClearCollect do Concurrent fecha o IfError com "true" / "false".
                   // Antes so os Refresh estavam protegidos: carga que falhava deixava varSincPnl avancar e o
@@ -259,10 +266,51 @@ Screens:
                           );
                           true,
                           Set(varC7Pnl, true); false
+                      ),
+                      // v0.16.0: sabado (eventos e inspecoes) para o acumulado do DIA do VIVO de domingo. Fora do domingo as duas ficam vazias.
+                      IfError(
+                          If(
+                              _dom,
+                              ClearCollect(
+                                  colEvSabPnl,
+                                  AddColumns(
+                                      Filter(
+                                          Eventos_Producao,
+                                          data_ref = _sab
+                                      ),
+                                      EtapaTxt,
+                                      Text(etapa.Value),
+                                      TipoTxt,
+                                      Text(tipo.Value),
+                                      TurnoTxt,
+                                      Text(turno)
+                                  )
+                              );
+                              ClearCollect(
+                                  colInspSabPnl,
+                                  AddColumns(
+                                      Filter(
+                                          RegistrosInspeção,
+                                          Created >= _iniInsS,
+                                          Created < _fimInsS
+                                      ),
+                                      TurnoTxt,
+                                      Text(TurnoTeste),
+                                      metros,
+                                      Quantidade
+                                  )
+                              );
+                              true,
+                              Clear(colEvSabPnl);
+                              Clear(colInspSabPnl);
+                              true
+                          );
+                          true,
+                          Set(varC8Pnl, true); false
                       )
                   )
               );
-              If(varC1Pnl || varC2Pnl || varC3Pnl || varC4Pnl || varC5Pnl || varC6Pnl || varC7Pnl, Set(varFalhaPnl, true));
+              If(varC1Pnl || varC2Pnl || varC3Pnl || varC4Pnl || varC5Pnl || varC6Pnl || varC7Pnl || varC8Pnl, Set(varFalhaPnl, true));
               ClearCollect(colEvVulcPnl, Filter(colEvDiaPnl, EtapaTxt = "Vulcanização"));
               ClearCollect(colEvMandPnl, Filter(colEvDiaPnl, EtapaTxt = "Mandril"));
               ClearCollect(colEvSaidaPnl, Filter(colEvDiaPnl, EtapaTxt = "Extração"));
@@ -277,7 +325,9 @@ Screens:
                   CountRows(colAtivasPnl) >= fx_PainelLinhasAlerta ||
                   CountRows(colAguardPnl) >= fx_PainelLinhasAlerta ||
                   CountRows(colEvDiaPnl) >= fx_PainelLinhasAlerta ||
-                  CountRows(colInspDiaPnl) >= fx_PainelLinhasAlerta,
+                  CountRows(colInspDiaPnl) >= fx_PainelLinhasAlerta ||
+                  CountRows(colEvSabPnl) >= fx_PainelLinhasAlerta ||
+                  CountRows(colInspSabPnl) >= fx_PainelLinhasAlerta,
                   Set(varTruncaPnl, true)
               );
               ClearCollect(colHH2dPnl, colHHOntemPnl, colHHHojePnl);
@@ -1481,56 +1531,100 @@ Screens:
             HoverFill: =Color.Transparent
             OnSelect: |-
               =With(
-                  {
-                      _src: If(ctxModoPnl = "VIVO", colEvDiaPnl, colEvHistPnl),
-                      _ins: If(ctxModoPnl = "VIVO", colInspDiaPnl, colInspHistPnl),
-                      // v0.15.1 (MEL-263): Trancagem = Real apontado no Hora-Hora, ultima linha de cada janela. TH01 e TO04 ja gravam mangueira pronta.
-                      _trc: If(
-                          ctxModoPnl = "VIVO",
-                          ShowColumns(
-                              AddColumns(
-                                  Filter(colHHConsPnl As _hc0, _hc0.DataRef = fx_DataRefEm(varAgoraPnl)),
+                  { _domV: ctxModoPnl = "VIVO" && Weekday(fx_DataRefEm(varAgoraPnl), StartOfWeek.Monday) = 7 },
+                  With(
+                      {
+                          _src: If(ctxModoPnl = "VIVO", colEvDiaPnl, colEvHistPnl),
+                          _ins: If(ctxModoPnl = "VIVO", colInspDiaPnl, colInspHistPnl),
+                          // v0.15.1 (MEL-263): Trancagem = Real apontado no Hora-Hora, ultima linha de cada janela. TH01 e TO04 ja gravam mangueira pronta.
+                          _trc: If(
+                              ctxModoPnl = "VIVO",
+                              ShowColumns(
+                                  AddColumns(
+                                      Filter(colHHConsPnl As _hc0, _hc0.DataRef = fx_DataRefEm(varAgoraPnl)),
+                                      TurnoTxt,
+                                      Text(Turno, "[$-en-US]0"),
+                                      metros,
+                                      Real
+                                  ),
                                   TurnoTxt,
-                                  Text(Turno, "[$-en-US]0"),
-                                  metros,
-                                  Real
+                                  metros
                               ),
-                              TurnoTxt,
-                              metros
+                              colHHHistPnl
                           ),
-                          colHHHistPnl
-                      )
-                  },
-                  // UMA agregacao para os dois modos: colEvDiaPnl (AO VIVO) ou colEvHistPnl (dia escolhido), mesmo esquema de colunas.
-                  // Soma de `metros` dos eventos Fim e Parcial; na VULCANIZACAO, dos eventos Inicio (o que entrou na autoclave: o Fim so sai depois da cura); na EXTRACAO, dos lances inspecionados (v0.15.0). Sem registro no turno = Blank() (a tela mostra "—", nunca 0).
-                  ClearCollect(
-                      colProdEtapaTurnoPnl,
-                      ForAll(
-                          fx_EtapasLinha As _pe,
-                          With(
-                              {
-                                  _ev: If(
-                                      _pe.Etapa = "Extração",
-                                      ShowColumns(_ins, TurnoTxt, metros),
-                                      _pe.Etapa = "Trançagem",
-                                      _trc,
-                                      ShowColumns(
-                                          Filter(
-                                              _src As _pv,
-                                              _pv.EtapaTxt = _pe.Etapa && If(_pe.Etapa = "Vulcanização", _pv.TipoTxt = "Início", _pv.TipoTxt = "Fim" || _pv.TipoTxt = "Parcial")
-                                          ),
-                                          TurnoTxt,
-                                          metros
+                          // v0.16.0 (norma 08/12/2026): SABADO que entra no DIA do VIVO de domingo. So no VIVO de domingo; nos outros casos
+                          // as tres ficam vazias (no historico o sabado ja vem junto com o domingo em colEvHistPnl/colInspHistPnl/colHHHistPnl).
+                          // So alimentam a coluna Dia: T1/T2/T3 seguem no dia e turno reais.
+                          _srcS: If(_domV, colEvSabPnl, Filter(colEvSabPnl, false)),
+                          _insS: If(_domV, colInspSabPnl, Filter(colInspSabPnl, false)),
+                          _trcS: If(
+                              _domV,
+                              ShowColumns(
+                                  AddColumns(
+                                      Filter(colHHConsPnl As _hc1, _hc1.DataRef = DateAdd(fx_DataRefEm(varAgoraPnl), -1, TimeUnit.Days)),
+                                      TurnoTxt,
+                                      Text(Turno, "[$-en-US]0"),
+                                      metros,
+                                      Real
+                                  ),
+                                  TurnoTxt,
+                                  metros
+                              ),
+                              Filter(colHHHistPnl, false)
+                          )
+                      },
+                      // UMA agregacao para os dois modos: colEvDiaPnl (AO VIVO) ou colEvHistPnl (dia escolhido), mesmo esquema de colunas.
+                      // Soma de `metros` dos eventos Fim e Parcial; na VULCANIZACAO, dos eventos Inicio (o que entrou na autoclave: o Fim so sai depois da cura); na EXTRACAO, dos lances inspecionados (v0.15.0). Sem registro no turno = Blank() (a tela mostra "—", nunca 0).
+                      ClearCollect(
+                          colProdEtapaTurnoPnl,
+                          ForAll(
+                              fx_EtapasLinha As _pe,
+                              With(
+                                  {
+                                      _ev: If(
+                                          _pe.Etapa = "Extração",
+                                          ShowColumns(_ins, TurnoTxt, metros),
+                                          _pe.Etapa = "Trançagem",
+                                          _trc,
+                                          ShowColumns(
+                                              Filter(
+                                                  _src As _pv,
+                                                  _pv.EtapaTxt = _pe.Etapa && If(_pe.Etapa = "Vulcanização", _pv.TipoTxt = "Início", _pv.TipoTxt = "Fim" || _pv.TipoTxt = "Parcial")
+                                              ),
+                                              TurnoTxt,
+                                              metros
+                                          )
+                                      ),
+                                      _evS: If(
+                                          _pe.Etapa = "Extração",
+                                          ShowColumns(_insS, TurnoTxt, metros),
+                                          _pe.Etapa = "Trançagem",
+                                          _trcS,
+                                          ShowColumns(
+                                              Filter(
+                                                  _srcS As _pw,
+                                                  _pw.EtapaTxt = _pe.Etapa && If(_pe.Etapa = "Vulcanização", _pw.TipoTxt = "Início", _pw.TipoTxt = "Fim" || _pw.TipoTxt = "Parcial")
+                                              ),
+                                              TurnoTxt,
+                                              metros
+                                          )
                                       )
-                                  )
-                              },
-                              {
-                                  Etapa: _pe.Etapa,
-                                  T1: If(CountRows(Filter(_ev As _q1, _q1.TurnoTxt = "1")) > 0, Sum(Filter(_ev As _r1, _r1.TurnoTxt = "1"), metros), Blank()),
-                                  T2: If(CountRows(Filter(_ev As _q2, _q2.TurnoTxt = "2")) > 0, Sum(Filter(_ev As _r2, _r2.TurnoTxt = "2"), metros), Blank()),
-                                  T3: If(CountRows(Filter(_ev As _q3, _q3.TurnoTxt = "3")) > 0, Sum(Filter(_ev As _r3, _r3.TurnoTxt = "3"), metros), Blank()),
-                                  Dia: With({ _t: Filter(_ev As _qd, _qd.TurnoTxt in ["1", "2", "3"]) }, If(CountRows(_t) > 0, Sum(_t, metros), Blank()))
-                              }
+                                  },
+                                  {
+                                      Etapa: _pe.Etapa,
+                                      T1: If(CountRows(Filter(_ev As _q1, _q1.TurnoTxt = "1")) > 0, Sum(Filter(_ev As _r1, _r1.TurnoTxt = "1"), metros), Blank()),
+                                      T2: If(CountRows(Filter(_ev As _q2, _q2.TurnoTxt = "2")) > 0, Sum(Filter(_ev As _r2, _r2.TurnoTxt = "2"), metros), Blank()),
+                                      T3: If(CountRows(Filter(_ev As _q3, _q3.TurnoTxt = "3")) > 0, Sum(Filter(_ev As _r3, _r3.TurnoTxt = "3"), metros), Blank()),
+                                      // v0.16.0: Dia = dia real + sabado (_evS vazio fora do VIVO de domingo).
+                                      Dia: With(
+                                          {
+                                              _t: Filter(_ev As _qd, _qd.TurnoTxt in ["1", "2", "3"]),
+                                              _u: Filter(_evS As _qe, _qe.TurnoTxt in ["1", "2", "3"])
+                                          },
+                                          If(CountRows(_t) + CountRows(_u) > 0, Sum(_t, metros) + Sum(_u, metros), Blank())
+                                      )
+                                  }
+                              )
                           )
                       )
                   )
@@ -1566,19 +1660,23 @@ Screens:
               =With(
                   {
                       _d: ctxDiaPnl,
+                      // v0.16.0 (norma 08/12/2026): sabado le sabado E domingo (domingo ate 05:20 da segunda conta como sabado).
+                      // _d2 = o ultimo dia lido: domingo se _d e sabado, o proprio _d nos outros dias.
+                      _d2: If(Weekday(ctxDiaPnl, StartOfWeek.Monday) = 6, DateAdd(ctxDiaPnl, 1, TimeUnit.Days), ctxDiaPnl),
                       _iniIns: fx_PeriodoIniEm(ctxDiaPnl, "DIA", 1),
-                      _fimIns: fx_PeriodoFimEm(ctxDiaPnl, "DIA", 1)
+                      _fimIns: fx_PeriodoFimEm(If(Weekday(ctxDiaPnl, StartOfWeek.Monday) = 6, DateAdd(ctxDiaPnl, 1, TimeUnit.Days), ctxDiaPnl), "DIA", 1)
                   },
                   // Historico: UMA consulta delegavel por escolha de DIA (trocar de turno no mesmo dia nao consulta de novo).
                   // Hoje (ou falha anterior) sempre le de novo. Sem timer de carga, sem Refresh.
+                  // v0.16.0: "hoje" agora e o ultimo dia lido (_d2): sabado com domingo em curso tambem le de novo.
                   If(
-                      IsBlank(ctxHistDiaPnl) || ctxHistDiaPnl <> _d || _d >= fx_DataRefEm(ctxAgoraPnl) || ctxHistFalhaPnl,
+                      IsBlank(ctxHistDiaPnl) || ctxHistDiaPnl <> _d || _d2 >= fx_DataRefEm(ctxAgoraPnl) || ctxHistFalhaPnl,
                       UpdateContext({ ctxHistFalhaPnl: false });
                       IfError(
                           ClearCollect(
                               colEvHistPnl,
                               AddColumns(
-                                  Filter(Eventos_Producao, data_ref = _d),
+                                  Filter(Eventos_Producao, data_ref = _d || data_ref = _d2),
                                   EtapaTxt,
                                   Text(etapa.Value),
                                   TipoTxt,
@@ -1602,17 +1700,18 @@ Screens:
                               )
                           );
                           // v0.15.1 (MEL-263): Hora-Hora do dia escolhido, ultima linha de cada janela apontada.
+                          // v0.16.0: a chave da janela leva a Data, porque sabado e domingo repetem Celula + Turno + Hora.
                           ClearCollect(
                               colHHHistPnl,
                               ForAll(
                                   GroupBy(
                                       AddColumns(
                                           Filter(
-                                              Filter('Hora-Hora', Data = _d) As _x,
+                                              Filter('Hora-Hora', Data = _d || Data = _d2) As _x,
                                               Text(_x.Célula) in fx_CelulasTrancagem.Celula
                                           ),
                                           ChaveJan,
-                                          Text(Célula) & "|" & Text(Turno) & "|" & Hora
+                                          Text(Data, "yyyy-mm-dd") & "|" & Text(Célula) & "|" & Text(Turno) & "|" & Hora
                                       ),
                                       ChaveJan,
                                       LinhasJan
@@ -2300,7 +2399,7 @@ Screens:
             Height: =22
             PaddingLeft: =0
             Size: =fx_FonteDestaque
-            Text: =Text(If(ctxModoPnl = "VIVO", fx_DataRefEm(ctxAgoraPnl), ctxDiaPnl), "dd/mm/yyyy")
+            Text: =Text(If(ctxModoPnl = "VIVO", If(Weekday(fx_DataRefEm(ctxAgoraPnl), StartOfWeek.Monday) = 7, DateAdd(fx_DataRefEm(ctxAgoraPnl), -1, TimeUnit.Days), fx_DataRefEm(ctxAgoraPnl)), ctxDiaPnl), "dd/mm/yyyy")
             X: =443
             Y: =30
       - lbl_TurnoRotPnl:
@@ -2491,11 +2590,15 @@ Screens:
             HoverFill: =fx_CorPainelFundo
             OnSelect: |-
               =With(
-                  { _hoje: fx_DataRefEm(ctxAgoraPnl), _atual: If(ctxModoPnl = "VIVO", fx_DataRefEm(ctxAgoraPnl), ctxDiaPnl) },
-                  If(
-                      DateDiff(_atual, _hoje, TimeUnit.Days) < fx_HistDiasMax,
-                      UpdateContext({ ctxDiaPnl: DateAdd(_atual, -1, TimeUnit.Days), ctxModoPnl: If(ctxModoPnl = "VIVO", "DIA", ctxModoPnl), ctxToquePnl: Now() });
-                      Select(btn_HistPnl)
+                  { _hoje: fx_DataRefEm(ctxAgoraPnl), _b: If(ctxModoPnl = "VIVO", fx_DataRefEm(ctxAgoraPnl), ctxDiaPnl) },
+                  // v0.16.0 (norma 08/12/2026): domingo conta como sabado, entao a seta pula o domingo. _atual = o dia da tela (no VIVO/DIA o domingo vira sabado; num turno aberto no domingo real, a seta vai ao sabado).
+                  With(
+                      { _atual: If(Weekday(_b, StartOfWeek.Monday) = 7 && (ctxModoPnl = "VIVO" || ctxModoPnl = "DIA"), DateAdd(_b, -1, TimeUnit.Days), _b) },
+                      If(
+                          DateDiff(_atual, _hoje, TimeUnit.Days) < fx_HistDiasMax,
+                          UpdateContext({ ctxDiaPnl: DateAdd(_atual, If(Weekday(_atual, StartOfWeek.Monday) = 1, -2, -1), TimeUnit.Days), ctxModoPnl: If(ctxModoPnl = "VIVO", "DIA", ctxModoPnl), ctxToquePnl: Now() });
+                          Select(btn_HistPnl)
+                      )
                   )
               )
             PressedFill: =fx_CorPainelBorda
@@ -2547,11 +2650,18 @@ Screens:
             HoverFill: =fx_CorPainelFundo
             OnSelect: |-
               =With(
-                  { _hoje: fx_DataRefEm(ctxAgoraPnl), _atual: If(ctxModoPnl = "VIVO", fx_DataRefEm(ctxAgoraPnl), ctxDiaPnl) },
-                  If(
-                      _atual < _hoje,
-                      UpdateContext({ ctxDiaPnl: DateAdd(_atual, 1, TimeUnit.Days), ctxToquePnl: Now() });
-                      Select(btn_HistPnl)
+                  { _hoje: fx_DataRefEm(ctxAgoraPnl), _b: If(ctxModoPnl = "VIVO", fx_DataRefEm(ctxAgoraPnl), ctxDiaPnl) },
+                  // v0.16.0 (norma 08/12/2026): a seta pula o domingo (sabado vai a segunda) e nao passa de hoje; num domingo "hoje" e o sabado.
+                  With(
+                      {
+                          _atual: If(Weekday(_b, StartOfWeek.Monday) = 7, DateAdd(_b, -1, TimeUnit.Days), _b),
+                          _hojeG: If(Weekday(_hoje, StartOfWeek.Monday) = 7, DateAdd(_hoje, -1, TimeUnit.Days), _hoje)
+                      },
+                      If(
+                          _atual < _hojeG,
+                          UpdateContext({ ctxDiaPnl: DateAdd(_atual, If(Weekday(_atual, StartOfWeek.Monday) = 6, 2, 1), TimeUnit.Days), ctxToquePnl: Now() });
+                          Select(btn_HistPnl)
+                      )
                   )
               )
             PressedFill: =fx_CorPainelBorda
@@ -2642,7 +2752,11 @@ Screens:
             Height: =44
             HoverFill: =Color.Transparent
             OnSelect: |-
-              =UpdateContext({ ctxModoPnl: "DIA", ctxDiaPnl: If(ctxModoPnl = "VIVO", fx_DataRefEm(ctxAgoraPnl), ctxDiaPnl), ctxToquePnl: Now() });
+              =// v0.16.0 (norma 08/12/2026): o DIA de um domingo e o sabado (o historico do sabado ja soma o domingo).
+              With(
+                  { _b: If(ctxModoPnl = "VIVO", fx_DataRefEm(ctxAgoraPnl), ctxDiaPnl) },
+                  UpdateContext({ ctxModoPnl: "DIA", ctxDiaPnl: If(Weekday(_b, StartOfWeek.Monday) = 7, DateAdd(_b, -1, TimeUnit.Days), _b), ctxToquePnl: Now() })
+              );
               Select(btn_HistPnl)
             PressedFill: =fx_CorHoverSutil
             RadiusBottomLeft: =fx_RaioS
@@ -7660,7 +7774,7 @@ Screens:
             PaddingLeft: =0
             Size: =fx_FonteApoio
             Text: |-
-              ="PRODUÇÃO DO PROCESSO · " & Text(If(ctxModoPnl = "VIVO", fx_DataRefEm(ctxAgoraPnl), ctxDiaPnl), "dd/mm") & " · m" &
+              ="PRODUÇÃO DO PROCESSO · " & Text(If(ctxModoPnl = "VIVO", If(Weekday(fx_DataRefEm(ctxAgoraPnl), StartOfWeek.Monday) = 7, DateAdd(fx_DataRefEm(ctxAgoraPnl), -1, TimeUnit.Days), fx_DataRefEm(ctxAgoraPnl)), ctxDiaPnl), "dd/mm") & " · m" &
               If(ctxModoPnl <> "VIVO" && ctxHistFalhaPnl, " · sem histórico", "")
             Visible: =varDetAbertoPnl
             Width: =340
