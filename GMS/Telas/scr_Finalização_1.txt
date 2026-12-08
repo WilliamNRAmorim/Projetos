@@ -1457,7 +1457,9 @@ Screens:
             Height: =62
             HoverFill: =fx_CorInfoSuave
             OnSelect: |-
-              =If(
+              =Set(varExportImp, Coalesce(varPedeExport, false));
+              Set(varPedeExport, false);
+              If(
                   CountRows(colLancesExt) > 26,
                   Notify("Esta OP tem mais de 26 lances. A ficha impressa mostra os 26 primeiros; o total impresso continua sendo o total real.", NotificationType.Warning, 10000)
               );
@@ -1472,6 +1474,7 @@ Screens:
                       IsBlank(LookUp(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID).ID)
                       || LookUp(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID).QtdLances <> CountRows(colLancesExt)
                       || LookUp(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID).TotalM <> Sum(colLancesExt, Quantidade)
+                      || Coalesce(LookUp(Packing_Pallets, FichaID = gal_FilaExt.Selected.ID).Exportacao, false) <> varExportImp
                   ),
                   Set(varProcessando, true);
                   IfError(
@@ -1485,6 +1488,7 @@ Screens:
                               LanceIDs: Concat(colLancesExt, Text(ID, "[$-en-US]0"), ";"),
                               QtdLances: CountRows(colLancesExt),
                               TotalM: Sum(colLancesExt, Quantidade),
+                              Exportacao: varExportImp,
                               Turno: fx_TurnoEm(Now()),
                               DataHoraImp: Now()
                           }
@@ -1500,6 +1504,7 @@ Screens:
               Set(VarMangueiraOP, gal_FilaExt.Selected.OP);
               Set(varMangueiraImp, gal_FilaExt.Selected.Mangueira);
               Set(varTotalImp, fx_QtdBR(Coalesce(Sum(colLancesExt, Quantidade), 0)));
+              Set(varLancesImp, ForAll(colLancesExt, {Qtd: Quantidade}));
               Set(
                   varHTMLLances,
                   "<table style='border-collapse:collapse;width:100%'>"
@@ -1554,6 +1559,34 @@ Screens:
             Width: =24
             X: =1186
             Y: =206
+      - btn_ImprimirExportExt:
+          Control: Classic/Button@2.2.0
+          Properties:
+            BorderColor: =fx_CorBorda
+            BorderThickness: =1
+            Color: =fx_CorTexto
+            DisplayMode: =btn_ImprimirExt.DisplayMode
+            Fill: =fx_CorSuperficie
+            Font: =fx_FonteFamilia
+            Height: =26
+            HoverFill: =fx_CorInfoSuave
+            OnSelect: |-
+              =If(
+                  CountRows(colLancesExt) > 12,
+                  Notify("A exportação aceita no máximo 12 lances por packlist. Divida o pallet (Dividir pallet) e imprima de novo.", NotificationType.Warning, 8000),
+                  Set(varPedeExport, true);
+                  Select(btn_ImprimirExt)
+              )
+            PressedFill: =fx_CorInfoSuave
+            RadiusBottomLeft: =fx_RaioS
+            RadiusBottomRight: =fx_RaioS
+            RadiusTopLeft: =fx_RaioS
+            RadiusTopRight: =fx_RaioS
+            Size: =fx_FonteApoio
+            Text: ="Imprimir Exportação"
+            Width: =183
+            X: =1168
+            Y: =738
       - btn_CardResumoExt:
           Control: Classic/Button@2.2.0
           Properties:
@@ -2259,6 +2292,7 @@ Screens:
             HoverFill: =fx_CorInfoSuave
             OnSelect: |-
               =Set(varPackingManual, true);
+              Set(varExportImp, false);
               Set(varFalhaRegManual, false);
               Set(varFichaIDImp, Blank());
               Set(varPalletTxt, "");
@@ -3497,6 +3531,7 @@ Screens:
                                     LanceIDs: Concat(colPalletImp, Text(ID, "[$-en-US]0"), ";"),
                                     QtdLances: CountRows(colPalletImp),
                                     TotalM: Sum(colPalletImp, Qtd),
+                                    Exportacao: false,
                                     Turno: fx_TurnoEm(Now()),
                                     DataHoraImp: Now()
                                 }
@@ -3508,6 +3543,7 @@ Screens:
                     );
                     Set(varFichaIDImp, gal_FilaExt.Selected.ID);
                     Set(varPackingManual, false);
+                    Set(varExportImp, false);
                     Set(VarMangueiraOP, gal_FilaExt.Selected.OP);
                     Set(varMangueiraImp, gal_FilaExt.Selected.Mangueira);
                     Set(varPalletTxt, "  ·  PALLET " & Text(Value(inp_PalletNumExt.Text), "[$-en-US]0"));

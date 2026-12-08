@@ -126,3 +126,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-12-07 | Volume diário: aceitou a recomendada de mostrar nos cartões a diferença de m/dia para a etapa anterior
 2026-12-07 | Volume diário: reprovou cartões de média + semanas; quer filtro por processo e volume diário do processo (sem média)
 2026-12-08 | Domingo=sábado no resto do GMS: aprovou de primeira o plano recomendado (ler dobrando, app grava o dia real; aceitar os 3 pontos do revisor)
+2026-12-08 | Packlist exportação: aceitou as 2 recomendadas (botão próprio "Imprimir Exportação" na Finalização; Code 128 do local no total em metros)

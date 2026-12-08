@@ -90,10 +90,10 @@ Regra daqui em diante: todo `.msapp` montado regrava, no mesmo commit, o `.txt` 
 | Vulcanização | `scr_Vulcanizacao_2` / `_1` | — | — | v0.2.0 (17/08). Trava de 5 carretéis (set/26) |
 | Debandagem | `scr_Debandagem_2` | — | — | **v0.4.0** (28/08) |
 | Extração/Teste | `scr_ExtracaoTeste_2` | v0.3.0 | — | **v0.4.0** COLAR (28/08) + cabines L1/L2 |
-| Finalização | `scr_Finalizacao_1` | v0.4.4 (19/11, aguardando publish: pallets + Lances_Excluidos) | — | — |
+| Finalização | `scr_Finalizacao_1` | v0.4.4 (19/11, aguardando publish: pallets + Lances_Excluidos) | **v0.5.0** (08/12, `Telas/`) botão Imprimir Exportação · `_patch_Packlist_Exportacao_2026-12-08.md` (MEL-284) | Colar junto com TelaImpressao e Consulta OP; atualizar a fonte Packing_Pallets (coluna Exportacao) |
 | Bobinadeira | `scr_Bobinadeira_2` | v0.3.0 | — | — |
 | Refugo Bobinadeira | `scr_RefugoBobinadeira_1` | v0.3.0 | — | — |
-| Consulta OP | `scr_ConsultaOP_2` | v0.3.0 | — | — |
+| Consulta OP | `scr_ConsultaOP_2` | v0.3.0 | reimpressão lê Exportacao · `_patch_Packlist_Exportacao_2026-12-08.md` (MEL-284) | — |
 | Volume Diário | `scr_VolumeDiario_2` | v1.0.0 | PATCH v1.0.1 SaidaDaCelula | — |
 | Ficha Técnica | `scr_FichaTecnica_1` | v1.2.1 | COLAR Menu_FichaTecnica | — |
 | Montagem Hora-Hora | `scr_Montagem_HoraHora` | **v0.5.2** (02/12, `Telas/`, aguarda publish) — tempo por tipo da célula: abrir OT usa `fx_TempoMinPc`, o resto lê 60/MetaHora gravada na OT · base v0.5.1 | COLAR v0.5.0 ColunasCarimbadas + _colar_Montagem_DescontoParada.md (MEL-277) + `_patch_Tempos_por_Tipo.md` | Colar Formulas v3.0.21 e os blocos de `_patch_Tempos_por_Tipo.md` só depois da carga do fluxo GMS_Tempos_Sync v1.1.0 |
