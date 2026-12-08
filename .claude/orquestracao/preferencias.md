@@ -128,3 +128,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-12-08 | Domingo=sábado no resto do GMS: aprovou de primeira o plano recomendado (ler dobrando, app grava o dia real; aceitar os 3 pontos do revisor)
 2026-12-08 | Packlist exportação: aceitou as 2 recomendadas (botão próprio "Imprimir Exportação" na Finalização; Code 128 do local no total em metros)
 2026-12-08 | Montagem multicélula: aceitou a recomendada (falha aberta: cadastro sem nome válido mostra as 12 células, mesmo para restrito)
+2026-12-08 | C29 (lógica no Automate): aceitou a recomendada de alcance (camada C29, não "tudo" literal) e de adiar o rollup do dia, fazendo o piloto do Painel Montagem só por turno
