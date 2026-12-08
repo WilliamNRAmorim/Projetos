@@ -1,4 +1,6 @@
-# Domingo conta como sábado na fHoraCheia (norma de 08/12/2026) — PENDENTE: só com o "Libero" do William, no TMDL view do modelo vivo (GMS)
+# Domingo conta como sábado na fHoraCheia (norma de 08/12/2026) — APLICADO no modelo vivo (GMS) em 08/12/2026 com o "Libero" do William
+
+> **08/12/2026, aplicado pelo chefe no TMDL view do serviço**, por edição do script da própria tabela (não colagem inteira): o script vivo tinha exatamente a base esperada (partição com 2.835 caracteres). Diferença cosmética: no vivo ficou `[Data] -1` (sem espaço) e sem a linha `///` da `Data Produção`. Refresh 12h15. Conferência: 0 linhas em domingo; sábado 05/12 = 8.901 m (6.120 sábado + 2.690 domingo + 91 da fatia 05:00–05:20 de segunda, que saiu da segunda: 9.667 → 9.576); Linhas 38.282, Minutos 2.041.219, Meta Cheia e OEE2 Planejada 210.319,56 iguais aos de antes; Real +382 e Parado +112 vieram do refresh de dados (o dia 08/12 em andamento tem 2.889 m); nenhuma coluna ou medida em erro.
 
 Plano aprovado em `GMS/Analises/Domingo_Sabado/PLANO.md` (item 2). O app, a lista Hora-Hora e a `fHoraHora` não mudam.
 
