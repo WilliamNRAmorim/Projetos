@@ -1691,3 +1691,4 @@ Leia o **Mestre inteiro** + as **últimas ~40 linhas** deste arquivo + o resulta
 2026-12-09 | FEITO | pg_plano_mangueira | — | MEL-275 | Anéis de tipo e arame maiores e espalhados (pedido do William: muito espaço vazio): faceta 116x92, raio 23-33, % 13 px, rótulo mais embaixo; arame com o mesmo espaçamento do tipo #F1
 2026-12-09 | FEITO | pg_plano_mangueira | — | MEL-275 | Anéis de tipo e arame no meio-termo (William: diminui): raio 20-29, faceta 116x80, % 12 px; largura espalhada mantida #F1
 2026-12-09 | REVERTIDO | pg_plano_mangueira | — | MEL-275 | Anéis de tipo e arame de volta ao tamanho original (William: volta ao normal); desfaz os 2 ajustes de tamanho de hoje #F1
+2026-12-09 | FEITO | pg_plano_mangueira | — | MEL-275 | Cartão Produzido: total SAP + em processo em cinza no canto de cima à direita ('total 58.982 m'), pedido do William #F1
