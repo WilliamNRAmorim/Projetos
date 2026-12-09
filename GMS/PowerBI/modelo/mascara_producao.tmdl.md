@@ -627,7 +627,7 @@ Linhas que entram na partição no lugar de `Final` (depois de `Agrupado = ...,`
 				Final
 ```
 
-## 9) Passo 7 (09/12/2026, PENDENTE do "Libero"): SAP com erro não derruba o refresh
+## 9) Passo 7 (09/12/2026, aplicado ~14:03 no TMDL view): SAP com erro não derruba o refresh
 Em 04/12 e 07/12 o refresh do (GMS) falhou com `The column 'Order' of the table wasn't found` (export da MB51 ou COOIS fora do layout). Com 4 falhas seguidas o serviço desligou o agendamento e o das 06:00 parou de rodar de 05/12 a 09/12 (religado em 09/12). Mudança: a `fProducaoSAP` é a mesma do Passo 4, só com `try ... otherwise` no fim. Efeito: export ruim deixa a Máscara SAP e o Produzido do Plano de mangueira vazios até o próximo export bom, em vez de deixar o BI inteiro parado. Colar no TMDL view, Apply e atualizar o modelo.
 ```
 createOrReplace
