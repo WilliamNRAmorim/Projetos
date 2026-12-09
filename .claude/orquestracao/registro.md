@@ -452,3 +452,4 @@ Uma linha por demanda: data | demanda | time e modelo de cada um | por quê | cu
 2026-12-09 | Montagem com 2 células: corrigida a linha 52 da MapeamentoSetor (nome de célula e tela inicial) pela API, com o sim do William | chefe (Opus 5.5) sozinho, navegador embutido | uma linha de lista, sem subagente | não medido
 2026-12-09 | Montagem: Voltar da seleção some também para computador com células limitadas (2 propriedades no .txt e no patch) | chefe (Opus 5.5) sozinho | troca de uma fórmula de visibilidade, sem regra de turno/parada | não medido
 2026-12-09 | Montagem: Navigate recusado no OnVisible da Hora-Hora; redirecionamento movido ao StartScreen | chefe (Opus 5.5) sozinho | 2 propriedades, sem regra de turno/parada | não medido
+2026-12-09 | Como deixar a MB51 pronta no SAP (variante de seleção com data dinâmica + layout padrão com as colunas do BI) | chefe (Opus 5.5) sozinho | pergunta curta, só orientação | não medido
