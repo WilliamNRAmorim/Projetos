@@ -1,11 +1,11 @@
-# Plano de mangueira x SAP no modelo (GMS): script TMDL da página `pg_plano_mangueira` — APLICADO no modelo vivo em 23/11/2026 (TMDL view, refresh 10:09)
+# Plano de mangueira x SAP no modelo (GMS): script TMDL da página `pg_plano_mangueira` — passos 1 a 3 APLICADOS no modelo vivo em 23/11/2026 (TMDL view, refresh 10:09); **passo 4 (em processo da cobertura em diante, 09/12/2026) escrito e NÃO aplicado**
 
 Só BI. Leva o plano mensal de mangueira do planejamento (planilha `Novembro-10.xlsm`, aba Dados) para o relatório oficial `GMS_Painel`, comparado com a produção do SAP que a página Máscara SAP já lê (`fProducaoSAP`). A página nova é `GMS_Painel.Report/definition/pages/pg_plano_mangueira`; as cinco medidas SVG (`HP · SVG ...`) estão no `reportExtensions.json`. Conferência dos números: `GMS/Analises/Plano_Mangueira/conferir.py`; prévia visual: `GMS/Analises/Plano_Mangueira/prototipo.html`. **Depende do `mascara_producao.tmdl.md` já aplicado** (usa `fProducaoSAP`, `dProdutoSAP`, `dMetaMensal`, `dCalendario[AnoMês]` e as medidas `SAP ...`).
 
 ## Antes de colar (ordem obrigatória)
 1. **Lista `GMS_PlanoMangueira`** (já criada, Id `34631d40-3ad8-4226-82d6-8d5f8fd1ce0a`, site `OperationsGuaratingueta`). Colunas pelo nome interno: `Title` (= Mangueira), `Mes` (**só data**, dia 1), `CStandard`, `Tipo`, `Arame` (texto) e `Volume` (número, metros do mês). 1 linha por mangueira e mês; o planejamento cola o bloco da planilha. Itens de novembro: `GMS/Analises/Plano_Mangueira/nov_2026_lista.csv`. Sem item no mês, a página mostra "Plano de <mês> não cadastrado".
 2. Credencial da lista: a mesma conta organizacional da `dMetaMensal` (privacidade Organizacional).
-3. Cole os **3 passos abaixo, um de cada vez**, na ordem, **Apply** em cada um (mesmas regras de digitação do Mascara: sem indentação extra, `Escape` depois de cada linha). Depois do passo 1, **atualize `dPlanoMangueira`**; depois do passo 2, atualize o modelo (a `dClasseMangueira` é calculada e só enche no refresh).
+3. Cole os **3 passos abaixo (o passo 4, da seção 6, só depois de aplicado o `inventario_processo.tmdl.md`), um de cada vez**, na ordem, **Apply** em cada um (mesmas regras de digitação do Mascara: sem indentação extra, `Escape` depois de cada linha). Depois do passo 1, **atualize `dPlanoMangueira`**; depois do passo 2, atualize o modelo (a `dClasseMangueira` é calculada e só enche no refresh).
 4. Conferir nomes livres antes: `EVALUATE INFO.TABLES()` não deve listar `dPlanoMangueira` nem `dClasseMangueira`; `EVALUATE INFO.MEASURES()` não deve ter nome começando por `HP ` nem `_HP ` (conferido no `Modelo_PBIP` offline em 19/11: livre).
 5. **Reabra o projeto** (`GMS_Painel.pbip`) depois de aplicar no modelo e antes de publicar: a página só abre sem erro depois que as medidas existem. O botão novo do menu aparece em todas as páginas e leva a uma página que depende dessas medidas.
 
@@ -37,6 +37,11 @@ Só BI. Leva o plano mensal de mangueira do planejamento (planilha `Novembro-10.
 | `HP Devia até Corte` | #,0 | Ritmo esperado × plano (página de detalhe). |
 | `HP Diferença` | #,0 | Plano do mês − produzido (quanto falta; coluna da tabela do detalhe). |
 | `HP Produzido no Dia` | #,0 | Produzido do SAP no dia do contexto, para a grade dia a dia (página de detalhe). |
+| `HP Em Processo` *(passo 4, não aplicada)* | #,0 | Metros em processo da Cobertura em diante (fInventarioOP) das mangueiras com linha no plano do mês; vazio com mês encerrado ou sem corte. |
+| `HP Produzido + Processo` *(passo 4)* | #,0.0 | `HP Produzido no Plano` + `HP Em Processo`. |
+| `HP % SAP` *(passo 4)* | 0.0% | Só o SAP no plano sobre o plano (tom escuro das barras). |
+| `HP % em Processo` *(passo 4)* | 0.0% | Em processo sobre o plano (tom claro). |
+| `HP % do Plano`, `HP Atraso`, `HP Para Fechar por dia`, `HP Diferença` | | **Passo 4 troca** o produzido por SAP + em processo (versões antigas na tabela acima valem até aplicar o passo 4). |
 | `_HP Dias Úteis`, `_HP Dias Restantes` | 0 | Ocultas: dias úteis da Mangueira (GMS_MetaMensal) e dias que faltam. |
 
 ## 1) Passo 1: tabela `dPlanoMangueira` (cole inteiro, depois Apply e atualize a tabela)
@@ -404,3 +409,139 @@ ORDER BY [Plano] DESC
 ## 5) Onde mexer depois
 - Plano do mês: **só na lista `GMS_PlanoMangueira`** (1 linha por mangueira e mês); vale no próximo refresh, sem republicar o relatório. Mangueira nova produzida antes de entrar na lista aparece como `Fora do plano`.
 - Dias úteis: na `GMS_MetaMensal` (linha da Mangueira), como na Máscara SAP.
+
+## 6) Passo 4: em processo da cobertura em diante (09/12/2026) — NÃO aplicado
+Decisão do William em 09/12/2026: o que já saiu da Trançadeira e está na Cobertura, Bandagem, Vulcanização, Debandagem ou Extr./Teste conta para o plano, em tom claro, junto com o SAP. **Depende do `inventario_processo.tmdl.md` aplicado** (`fInventarioOP`, `_IP Limite Dias`). Cole como o passo 3 (sem indentação extra, `Escape` depois de cada linha), Apply, atualize o modelo e reabra o `.pbip`. `createOrReplace` troca só as medidas citadas; as demais ficam.
+```
+createOrReplace
+
+	ref table Medidas
+
+		measure 'HP Em Processo' =
+					-- Metros em processo da Cobertura em diante (Cobertura, Bandagem, Vulcanização, Debandagem, Extr./Teste) da fInventarioOP, só das mangueiras com linha no plano do mês, parada há no máximo o limite de dias (vazio fica na conta; NÃO filtra Tem BOM). A chave do plano (UPPER/TRIM) é normalizada com a mesma cadeia da fInventarioOP[Chave] ("-0N" vira "-N"). Só no mês aberto: vazio com mês encerrado ou sem corte. Respeita C.Standard, Tipo, Arame e Mangueira pelas chaves da dClasseMangueira. · Plano mangueira x SAP
+					VAR __Ini = [_SAP Mês]
+					VAR __Corte = [SAP Data de Corte]
+					VAR __Lim = [_IP Limite Dias]
+					VAR __Chaves = CALCULATETABLE ( VALUES ( dClasseMangueira[Chave] ), dClasseMangueira[Mês] = __Ini, dClasseMangueira[Origem] = "Plano" )
+					VAR __ChavesN =
+					SELECTCOLUMNS (
+					__Chaves,
+					"Chave",
+					VAR __s0 = SUBSTITUTE ( UPPER ( dClasseMangueira[Chave] ), " ", "" )
+					VAR __s1 = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( __s0, "-00", "-0" ), "-00", "-0" ), "-00", "-0" )
+					VAR __s2 = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( __s1, "-01", "-1" ), "-02", "-2" ), "-03", "-3" )
+					VAR __s3 = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( __s2, "-04", "-4" ), "-05", "-5" ), "-06", "-6" )
+					RETURN
+					SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( __s3, "-07", "-7" ), "-08", "-8" ), "-09", "-9" )
+					)
+					RETURN
+					IF (
+					NOT ISBLANK ( __Corte ) && NOT [_SAP Mês Encerrado],
+					CALCULATE ( SUM ( fInventarioOP[Metros] ), TREATAS ( __ChavesN, fInventarioOP[Chave] ), fInventarioOP[Etapa] IN { "Cobertura", "Bandagem", "Vulcanização", "Debandagem", "Extr./Teste" }, fInventarioOP[Dias Parada] <= __Lim )
+					)
+			formatString: #,0
+			displayFolder: Plano Mangueira
+
+		measure 'HP Produzido + Processo' =
+					-- Produzido no plano (SAP) + em processo da cobertura em diante. · Plano mangueira x SAP
+					[HP Produzido no Plano] + [HP Em Processo]
+			formatString: #,0.0
+			displayFolder: Plano Mangueira
+
+		measure 'HP % SAP' =
+					-- Só o SAP no plano sobre o plano do mês (tom escuro das barras e anéis). · Plano mangueira x SAP
+					DIVIDE ( [HP Produzido no Plano], [HP Plano do Mês] )
+			formatString: 0.0%
+			displayFolder: Plano Mangueira
+
+		measure 'HP % em Processo' =
+					-- Em processo (cobertura em diante) sobre o plano do mês (tom claro). · Plano mangueira x SAP
+					DIVIDE ( [HP Em Processo], [HP Plano do Mês] )
+			formatString: 0.0%
+			displayFolder: Plano Mangueira
+
+		measure 'HP % do Plano' =
+					-- (SAP no plano + em processo da cobertura em diante) sobre o plano do mês. Mudou em 09/12/2026: antes era só o SAP (agora está em [HP % SAP]). · Plano mangueira x SAP
+					DIVIDE ( [HP Produzido + Processo], [HP Plano do Mês] )
+			formatString: 0.0%
+			displayFolder: Plano Mangueira
+
+		measure 'HP Atraso' =
+					-- (ritmo esperado x plano) - (SAP no plano + em processo): positivo = atrasado, negativo = adiantado. Vazio sem plano. · Plano mangueira x SAP
+					VAR __Plano = [HP Plano do Mês]
+					VAR __Ritmo = [HP % Ritmo Esperado]
+					RETURN
+					IF ( __Plano > 0 && NOT ISBLANK ( __Ritmo ), __Ritmo * __Plano - ( [HP Produzido + Processo] + 0 ) )
+			formatString: +#,0;-#,0;0
+			displayFolder: Plano Mangueira
+
+		measure 'HP Para Fechar por dia' =
+					-- Quanto por dia falta nos dias que faltam: (plano x planejado do mês ÷ plano total - (SAP no plano + em processo)) ÷ dias restantes. Vazio sem dias restantes ou com o mês fechado. Negativo = plano já atingido. · Plano mangueira x SAP
+					VAR __Mes = [_HP Planejado Mês]
+					VAR __Rest = [_HP Dias Restantes]
+					VAR __Alvo = IF ( __Mes > 0, [HP Plano do Mês] * DIVIDE ( __Mes, [_HP Plano Total] ), [HP Plano do Mês] )
+					RETURN
+					IF ( __Rest > 0 && NOT [_SAP Mês Encerrado], DIVIDE ( __Alvo - [HP Produzido + Processo], __Rest ) )
+			formatString: #,0.0
+			displayFolder: Plano Mangueira
+
+		measure 'HP Diferença' =
+					-- Plano do mês menos produzido (total, com fora do plano) menos em processo: quanto falta para fechar (negativo = já passou do plano). · Plano mangueira x SAP
+					[HP Plano do Mês] - [HP Produzido] - [HP Em Processo]
+			formatString: #,0;-#,0;0
+			displayFolder: Plano Mangueira
+
+```
+
+### Decisões do passo 4 (para o revisor)
+- **Em processo** = `fInventarioOP[Metros]` das etapas Cobertura, Bandagem, Vulcanização, Debandagem e Extr./Teste (Trançadeira fica fora), com `Dias Parada` <= `_IP Limite Dias` ou vazio (mesma comparação do `IP Metros`: vazio entra), **sem** filtro de `Tem BOM` (decisão do William: mangueira sem BOM também conta). Os Metros já vêm com o desconto da cabine.
+- **Só mangueira com linha no plano do mês** (`Origem = "Plano"`, `Mês = _SAP Mês`), casando pela chave normalizada. A `dClasseMangueira[Chave]` é só `UPPER ( TRIM ( ) )`; a `fInventarioOP[Chave]` também tira espaços e troca `-0N` por `-N` (plano `ec215-06L`, ficha `EC215-6L`). A normalização é feita dentro da medida (SELECTCOLUMNS + TREATAS), sem recriar tabela; o filtro de C.Standard, Tipo, Arame e Mangueira chega pelas chaves filtradas. Mangueira da ficha que não esteja no plano do mês não entra (nem como fora do plano).
+- **Só no mês aberto.** `_SAP Mês Encerrado` (último dia do mês da página já passou) ou sem `SAP Data de Corte` deixam o em processo vazio: inventário é foto de hoje e não vale para mês passado. Em mês fechado, % do plano = só SAP.
+- **Risco de dupla contagem.** (1) OP já apontada no SAP (101) cuja ficha ainda está aberta (Extr./Teste, ou aguardando fechar) entra no SAP e também no em processo. (2) A Cabine desconta os lances já inspecionados, mas o desconto depende do registro da inspeção; lance aprovado e ainda não lançado no SAP some do em processo e ainda não está no SAP (subconta, não dupla). Conferir por amostra (uma OP de Extr./Teste) antes de publicar; se a dupla contagem aparecer, tirar Extr./Teste da lista de etapas (uma linha na medida).
+- **% do plano muda de sentido:** agora é (SAP + em processo)/plano. O tom escuro das barras usa `HP % SAP`; o claro, `HP % em Processo`. O rótulo e a cor (vermelho/cinza) usam o total. Cartão Produzido continua mostrando o SAP em metros, com a linha "+X m em processo".
+- **Atraso, Para fechar por dia, Diferença e Mais atrasadas** usam SAP + em processo. `HP Diferença` subtrai o `HP Produzido` total (com fora do plano, como antes) e o em processo. `HP Devia até Corte` e o ritmo não mudam.
+- **Fora do escopo:** `HP · SVG Barras C.Standard`, `Anéis Tipo` e `Barras Arame` (reportExtensions) são alternativas SVG sem uso na página (os visuais são Deneb) e continuam só com o SAP.
+
+### Verificação do passo 4 (DAX query view, mês aberto)
+1. Em processo total do plano contra a conta pelo `IP Metros` (com BOM) + `IP Metros sem BOM` nas 5 etapas, para as mesmas mangueiras (a diferença esperada é 0):
+```
+EVALUATE
+VAR __Ini = DATE ( 2026, 12, 1 )
+VAR __Ch =
+    SELECTCOLUMNS (
+        FILTER ( dClasseMangueira, dClasseMangueira[Mês] = __Ini && dClasseMangueira[Origem] = "Plano" ),
+        "Chave",
+        VAR __s0 = SUBSTITUTE ( UPPER ( dClasseMangueira[Chave] ), " ", "" )
+        VAR __s1 = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( __s0, "-00", "-0" ), "-00", "-0" ), "-00", "-0" )
+        VAR __s2 = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( __s1, "-01", "-1" ), "-02", "-2" ), "-03", "-3" )
+        VAR __s3 = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( __s2, "-04", "-4" ), "-05", "-5" ), "-06", "-6" )
+        RETURN SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( __s3, "-07", "-7" ), "-08", "-8" ), "-09", "-9" )
+    )
+VAR __Ref =
+    CALCULATE (
+        [IP Metros] + [IP Metros sem BOM],
+        TREATAS ( __Ch, fInventarioOP[Chave] ),
+        fInventarioOP[Etapa] IN { "Cobertura", "Bandagem", "Vulcanização", "Debandagem", "Extr./Teste" }
+    )
+RETURN
+ROW ( "HP Em Processo", [HP Em Processo], "Referência IP", __Ref, "Diferença", [HP Em Processo] - __Ref )
+```
+   (Troque a data pelo mês aberto da página. Se `IP Metros sem BOM` for vazio, `+` trata como 0.) Mês encerrado: `[HP Em Processo]` deve vir vazio.
+1b. Dupla contagem na Cabine (ressalva do revisor, 09/12): o desconto da inspeção só vale para Extr./Teste **Em processo**. Esta consulta lista fichas em Extr./Teste **Aguardando** com lance já inspecionado (que podem estar no SAP e no em processo ao mesmo tempo). Esperado: 0 linhas. Se vier alguma, avisar o William: ou estender o desconto da Cabine a Aguardando no `inventario_processo.tmdl.md` (muda também a página de inventário) ou tirar `Extr./Teste` da lista de etapas da `HP Em Processo`.
+```
+EVALUATE
+FILTER (
+    ADDCOLUMNS (
+        FILTER ( fInventarioOP, fInventarioOP[Etapa] = "Extr./Teste" && fInventarioOP[Status] = "Aguardando" ),
+        "Inspecionado",
+            VAR __op = fInventarioOP[OP]
+            RETURN SUMX ( FILTER ( 'RegistrosInspeção', FORMAT ( 'RegistrosInspeção'[OP_ID], "0" ) = __op ), 'RegistrosInspeção'[Quantidade] )
+    ),
+    [Inspecionado] > 0
+)
+```
+   Subcontagem aceita como limitação: o que saiu da Cabine e foi lançado no SAP depois do corte (hoje) não aparece no SAP nem no em processo até o próximo corte.
+2. Por C.Standard: `SUMMARIZECOLUMNS ( dClasseMangueira[C.Standard], "SAP", [HP Produzido no Plano], "Em processo", [HP Em Processo], "% total", [HP % do Plano], "Atraso", [HP Atraso] )`; a soma do em processo por C.Standard deve igualar o total do passo 1 (as chaves não se repetem entre classes).
+3. `[HP % do Plano]` = `[HP % SAP]` + `[HP % em Processo]`.
+4. `EVALUATE FILTER ( INFO.MEASURES (), [Name] IN { "HP Em Processo", "HP Produzido + Processo", "HP % SAP", "HP % em Processo", "HP % do Plano", "HP Atraso", "HP Para Fechar por dia", "HP Diferença" } && [State] <> 1 )` deve voltar 0 linhas.
+5. Reabrir o `.pbip`, conferir os três gráficos (barra clara depois da escura), o cartão Produzido ("+X m em processo") e a coluna "Em processo" no detalhe; depois publicar.
