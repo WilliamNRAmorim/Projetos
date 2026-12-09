@@ -2,7 +2,7 @@
 
 Passos 1 a 3 do modelo vivo **aplicados e conferidos** em 23/11/2026 (ver histórico abaixo).
 
-## Passo 4 (09/12/2026): em processo da cobertura em diante — escrito, NÃO aplicado
+## Passo 4 (09/12/2026): em processo da cobertura em diante — APLICADO no modelo vivo em 09/12/2026 (refresh 9:05); falta só o William reabrir o .pbip no Desktop e publicar
 Decisão do William: SAP + em processo (Cobertura, Bandagem, Vulcanização, Debandagem, Extr./Teste, da `fInventarioOP`) conta para o % do plano, Atraso, Para fechar, Diferença e Mais atrasadas. Só mangueira com linha no plano do mês, só mês aberto.
 
 Feito em disco (não commitado):

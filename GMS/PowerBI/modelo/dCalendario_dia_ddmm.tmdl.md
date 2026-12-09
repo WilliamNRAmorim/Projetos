@@ -1,4 +1,4 @@
-# Coluna `dCalendario[Dia dd/mm/aa]` para o eixo do Volume diário — NÃO aplicado (escrito em 09/12/2026)
+# Coluna `dCalendario[Dia dd/mm/aa]` para o eixo do Volume diário — APLICADO no modelo vivo em 09/12/2026 pelo chefe (TMDL view, refresh 9:05; 1.095 rótulos = 1.095 datas, 01/01/25 = 2025-01-01)
 
 Só BI. O gráfico `g_processo` da página Fluxo · Volume diário (`pg_fluxo_3`) usa `dCalendario[Date]` como eixo categórico. A coluna não tem formato, e o eixo mistura formatos (ex.: `05/01/2026` ao lado de `01/06/2026` e `1/12/2026`, que são 06/01 e 12/01 no formato americano). A coluna nova dá um texto fixo `dd/mm/aa`, ordenado pela data.
 
