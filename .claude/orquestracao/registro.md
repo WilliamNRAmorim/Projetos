@@ -440,3 +440,4 @@ Uma linha por demanda: data | demanda | time e modelo de cada um | por quê | cu
 2026-12-09 | Volume diário: cartão com o total do período escolhido | chefe (Opus 5.5) sozinho | ajuste pequeno de layout, mesma medida do gráfico | custo não medido
 2026-12-09 | Volume diário: eixo em dd/mm/aa (coluna nova na dCalendario) | chefe (Opus 5.5) sozinho | ajuste pequeno, sem regra de negócio | custo não medido
 2026-12-09 | Arrumar Missing_References: aplicar coluna Dia dd/mm/aa e passo 4 do Plano de mangueira no modelo vivo, refresh e conferência | chefe (Opus 5.5) sozinho, navegador embutido | o relatório já pedia os campos; trabalho de digitação no TMDL view, sem subagente | custo não medido
+2026-12-09 | Plano de mangueira: cartões pretos e barra de rolagem nos anéis | chefe (Opus 5.5) sozinho | ajuste pequeno em 4 arquivos do relatório, sem subagente | custo não medido
