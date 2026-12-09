@@ -586,3 +586,69 @@ createOrReplace
 			formatString: #,0;-#,0;0
 			displayFolder: Plano Mangueira
 ```
+
+## 8) Passo 6: plano linear e em processo de volta no atraso (09/12/2026, tarde) — APLICADO no modelo vivo em 09/12/2026 (revisor: aprovado; conferido: ritmo 50,0%, devia 60.370, SAP 43.720 + em processo 15.262, % 48,9%, atraso +1.388, plano diário 8.624, 7 dias restantes, para fechar 8.823 m/dia, 0 medidas em erro)
+Regra ditada pelo William com a conta dele: 120.740 ÷ 14 dias úteis = 8.625 m/dia; × 7 dias (o "7 de 14" do título = datas com lançamento no SAP até o corte, sábado 05/12 incluso) = 60.375 m; SAP no plano 43.720 + em processo 15.262 = 58.982; atraso ≈ 1.393 m. Revoga o passo 5 (só SAP) e o ritmo pela GMS_PlanoDiario (decisão de 23/11) **só nesta página**; a Produção x meta não muda.
+- `_HP Dias Restantes` = dias úteis − `SAP Dias Contabilizados` (mínimo 0; mês encerrado 0). `_HP Dias Úteis` não muda (14 em dez).
+- `HP % Ritmo Esperado` = (dias úteis − restantes) ÷ dias úteis = dias contabilizados ÷ dias úteis (7/14 = 50%).
+- `HP Plano Diário` = plano ÷ dias úteis. `HP % do Plano`, `HP Atraso`, `HP Para Fechar por dia` e `HP Diferença` usam SAP no plano + em processo (como no passo 4).
+- Esperado no total (corte 08/12): ritmo 50,0%, devia 60.370 m, atraso ≈ +1.388 m, para fechar ≈ 8.823 m/dia (61.758 ÷ 7), % do plano 48,9%.
+```
+createOrReplace
+
+	ref table Medidas
+
+		measure '_HP Dias Restantes' =
+					-- Regra do William em 09/12/2026 (tarde): dias úteis do plano menos os dias já contabilizados no SAP (datas com lançamento até o corte, como o "7 de 14" do título). Mês encerrado = 0. · Plano mangueira x SAP
+					VAR __Uteis = [_HP Dias Úteis]
+					VAR __Dec = [SAP Dias Contabilizados] + 0
+					RETURN
+					IF ( NOT ISBLANK ( __Uteis ), IF ( [_SAP Mês Encerrado], 0, MAX ( 0, __Uteis - __Dec ) ) )
+			formatString: 0
+			displayFolder: Plano Mangueira
+			isHidden
+
+		measure 'HP % Ritmo Esperado' =
+					-- Regra do William em 09/12/2026 (tarde): dias contabilizados ÷ dias úteis (plano linear: plano ÷ dias úteis × dias corridos). Mês encerrado = 100%. · Plano mangueira x SAP
+					VAR __Uteis = [_HP Dias Úteis]
+					VAR __Rest = [_HP Dias Restantes]
+					RETURN
+					IF ( ISBLANK ( [SAP Data de Corte] ), BLANK (), IF ( [_SAP Mês Encerrado], 1, IF ( __Uteis > 0 && NOT ISBLANK ( __Rest ), MAX ( 0, MIN ( 1, DIVIDE ( __Uteis - __Rest, __Uteis ) ) ) ) ) )
+			formatString: 0.0%
+			displayFolder: Plano Mangueira
+
+		measure 'HP Plano Diário' =
+					-- Regra do William em 09/12/2026 (tarde): plano do mês ÷ dias úteis (8.625 m/dia em dez/2026). · Plano mangueira x SAP
+					DIVIDE ( [HP Plano do Mês], [_HP Dias Úteis] )
+			formatString: #,0
+			displayFolder: Plano Mangueira
+
+		measure 'HP % do Plano' =
+					-- Regra do William em 09/12/2026 (tarde): (SAP no plano + em processo da cobertura em diante) ÷ plano do mês. · Plano mangueira x SAP
+					DIVIDE ( [HP Produzido + Processo], [HP Plano do Mês] )
+			formatString: 0.0%
+			displayFolder: Plano Mangueira
+
+		measure 'HP Atraso' =
+					-- Regra do William em 09/12/2026 (tarde): plano ÷ dias úteis × dias contabilizados − (SAP no plano + em processo). Positivo = atrasado, negativo = adiantado. Vazio sem plano. · Plano mangueira x SAP
+					VAR __Plano = [HP Plano do Mês]
+					VAR __Ritmo = [HP % Ritmo Esperado]
+					RETURN
+					IF ( __Plano > 0 && NOT ISBLANK ( __Ritmo ), __Ritmo * __Plano - ( [HP Produzido + Processo] + 0 ) )
+			formatString: +#,0;-#,0;0
+			displayFolder: Plano Mangueira
+
+		measure 'HP Para Fechar por dia' =
+					-- Regra do William em 09/12/2026 (tarde): (plano − SAP no plano − em processo) ÷ dias que faltam. Vazio sem dias restantes ou com o mês fechado. Negativo = plano já atingido. · Plano mangueira x SAP
+					VAR __Rest = [_HP Dias Restantes]
+					RETURN
+					IF ( __Rest > 0 && NOT [_SAP Mês Encerrado], DIVIDE ( [HP Plano do Mês] - [HP Produzido + Processo], __Rest ) )
+			formatString: #,0.0
+			displayFolder: Plano Mangueira
+
+		measure 'HP Diferença' =
+					-- Regra do William em 09/12/2026 (tarde): plano do mês − produzido (total, com fora do plano) − em processo: quanto falta para fechar (negativo = já passou do plano). · Plano mangueira x SAP
+					[HP Plano do Mês] - [HP Produzido] - [HP Em Processo]
+			formatString: #,0;-#,0;0
+			displayFolder: Plano Mangueira
+```
