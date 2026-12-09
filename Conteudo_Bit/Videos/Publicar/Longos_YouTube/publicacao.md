@@ -134,3 +134,41 @@ CAPÍTULOS
 - 01 piloto: ficou como rascunho. Já existe "10 lendas brasileiras de terror: na casa, na mata e na água" programado para 10/12 com a mesma coletânea.
 
 Em todos: não é conteúdo para crianças; "Uso de IA" = Não (desenho feito por código e narração de ficção; nenhum dos 4 casos da pergunta se aplica).
+
+## 07 · A Vela das Almas (13:35)
+**Título:** A Vela das Almas: história de terror completa no sítio da avó (Quaresma)
+
+Na primeira sexta da Quaresma, a minha irmã espiou pela fresta da janela. Na manhã seguinte, havia um osso de gente sobre a mesa da cozinha. Ainda morno. Uma história completa de terror rural, em três sextas-feiras, num sítio do interior de Minas. Guarde a regra: quando a procissão das almas passar, ninguém olha.
+
+Você já ouviu falar da procissão das almas na sua cidade? Conta nos comentários. E se inscreve: todo dia tem conto novo nos Shorts.
+
+CAPÍTULOS
+0:00 Um osso na mesa da cozinha
+0:19 Três sextas de Quaresma
+2:06 A primeira sexta
+6:22 A segunda sexta
+9:48 A terceira sexta
+12:35 A manhã seguinte
+
+#terror #historiadeterror #contosdeterror #terrorbrasileiro #folclorebrasileiro
+
+## 08 · Plantão 24 Horas (10:58)
+**Título:** Plantão 24 horas: as regras da farmácia (história de terror completa)
+
+Faltava um minuto para as seis da manhã quando alguém bateu três vezes no vidro da farmácia. O papel no balcão dizia: abra só para quem bater duas vezes. Eu abri. Uma história completa de terror urbano: oito horas de plantão, quatro regras e uma quinta, que eu só li tarde demais.
+
+Qual regra você teria quebrado primeiro? Conta nos comentários. E se inscreve: todo dia tem conto novo nos Shorts.
+
+CAPÍTULOS
+0:00 Três batidas no vidro
+0:27 As regras do plantão
+1:09 A gaveta das caixas azuis
+1:46 Os clientes da madrugada
+3:31 A porta que não abre
+4:01 A cruz verde pisca
+5:32 O gravador
+6:33 A mulher de impermeável
+8:22 Cinco e cinquenta e nove
+10:10 Seis da manhã
+
+#terror #historiadeterror #contosdeterror #terrorbrasileiro #regrasdeterror
