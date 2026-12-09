@@ -89,7 +89,6 @@ Set(varTurnoTela, fx_TurnoLabelEm(varAgora));
 Set(varCelulaMontagem,
     Coalesce(varCelulaMontagem, If(CountRows(colCelulasPermitidas) = 1, First(colCelulasPermitidas).Celula))
 );
-If(IsBlank(varCelulaMontagem), Navigate(scr_selecaosetor_Montagem));
 Set(varProcM, false);
 Set(varPNAtivo, Blank());
 Set(varPopupFinalizar_M, false);
@@ -181,6 +180,50 @@ Conta só as células que o computador enxerga.
     },
     Text(_prod, "[$-en-US]0") & " de " & Text(CountRows(colCelulasPermitidas), "[$-en-US]0") & " produzindo" &
     If(_exc > 0, "  ·  " & Text(_exc, "[$-en-US]0") & " acima da meta", "")
+)
+```
+
+## 9. App > StartScreen (substituir inteiro)
+Atualizado em 09/12: o Studio não aceita `Navigate` no OnVisible ("would automatically always navigate away"), então o bloco 4 não manda mais para a seleção. Quem decide é o StartScreen: computador com `TelaSetor` = `scr_Montagem_HoraHora` só abre direto na Hora-Hora se exatamente uma célula da `Celula` bater com `fx_CelulasMontagem`; senão abre na seleção.
+```
+=With(
+    {
+        registroMapeamento: LookUp(
+            MapeamentoSetor,
+            EmailComputador = User().Email
+        )
+    },
+    If(
+        IsBlank(registroMapeamento) || registroMapeamento.AcessoRestrito <> true,
+        Menu_1,
+        Switch(
+            registroMapeamento.TelaSetor,
+            "scr_ExtrusoraMandril_1", scr_ExtrusoraMandril_1,
+            "scr_mandril_1", scr_mandril_1,
+            "scr_tubo_1", scr_tubo_1,
+            "scr_trançagem_1", scr_Trancagem_4,
+            "scr_Cobertura_1", scr_Cobertura_2,
+            "scr_Bandagem_1", scr_Bandagem_1,
+            "scr_Vulcanização_1", scr_Vulcanizacao_1,
+            "scr_debandagem_1", scr_Debandagem_2,
+            "scr_Finalização_1", scr_Finalização_1,
+            "scr_selecaosetor_1", scr_selecaosetor_1,
+            "scr_selecaosetor_Montagem", scr_selecaosetor_Montagem,
+            "scr_Montagem_HoraHora",
+                If(
+                    CountRows(
+                        Filter(
+                            fx_CelulasMontagem,
+                            Upper(Celula) in ForAll(Split(Coalesce(registroMapeamento.Celula, ""), ","), Upper(Trim(Value))).Value
+                        )
+                    ) = 1,
+                    scr_Montagem_HoraHora,
+                    scr_selecaosetor_Montagem
+                ),
+            "Menu_1", Menu_1,
+            Menu_1
+        )
+    )
 )
 ```
 
