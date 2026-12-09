@@ -77,8 +77,9 @@ ClearCollect(colMangEscTubo, colMangueiras, {NomeMangueira: fx_MangueiraOutra})
 ## 3. scr_selecaosetor_Montagem > btn_VoltarSelM > Visible e ico_VoltarSelM > Visible
 Os dois controles recebem a mesma fórmula (o ícone é o que o operador toca):
 ```
-=!varAcessoRestrito
+=!varAcessoRestrito && CountRows(colCelulasPermitidas) = CountRows(fx_CelulasMontagem)
 ```
+Atualizado em 09/12: computador com células limitadas na `Celula` também perde o Voltar para o menu, mesmo com `AcessoRestrito` = false. Só vê o Voltar quem não é restrito e enxerga as 12 células.
 
 ## 4. scr_Montagem_HoraHora > OnVisible (inteiro)
 ```

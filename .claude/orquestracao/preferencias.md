@@ -130,3 +130,4 @@ O chefe lê ao começar e acrescenta quando o William aceita ou recusa uma recom
 2026-12-08 | Montagem multicélula: aceitou a recomendada (falha aberta: cadastro sem nome válido mostra as 12 células, mesmo para restrito)
 2026-12-08 | C29 (lógica no Automate): aceitou a recomendada de alcance (camada C29, não "tudo" literal) e de adiar o rollup do dia, fazendo o piloto do Painel Montagem só por turno
 2026-12-09 | Em processo no Plano de mangueira: aceitou as 2 recomendadas (Cobertura em diante; somar no % e no atraso) e aprovou o plano de primeira
+2026-12-09 | Montagem 2 células: aceitou a recomendada de esconder o Voltar pela contagem de células (célula limitada prende na seleção mesmo sem AcessoRestrito)
