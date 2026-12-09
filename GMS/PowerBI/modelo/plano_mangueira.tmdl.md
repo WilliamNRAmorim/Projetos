@@ -545,3 +545,44 @@ FILTER (
 3. `[HP % do Plano]` = `[HP % SAP]` + `[HP % em Processo]`.
 4. `EVALUATE FILTER ( INFO.MEASURES (), [Name] IN { "HP Em Processo", "HP Produzido + Processo", "HP % SAP", "HP % em Processo", "HP % do Plano", "HP Atraso", "HP Para Fechar por dia", "HP Diferença" } && [State] <> 1 )` deve voltar 0 linhas.
 5. Reabrir o `.pbip`, conferir os três gráficos (barra clara depois da escura), o cartão Produzido ("+X m em processo") e a coluna "Em processo" no detalhe; depois publicar.
+
+
+## 7) Passo 5: atraso volta ao só SAP (09/12/2026) — APLICADO no modelo vivo em 09/12/2026 pelo chefe (TMDL view, Apply; medidas não pedem refresh)
+Pedido do William depois de ver "+7.238 m adiantado": o em processo é estoque de linha (sempre há material na Cobertura em diante, inclusive no dia 1º), então somá-lo ao realizado deixa o plano sempre adiantado. `HP % do Plano`, `HP Atraso`, `HP Para Fechar por dia` e `HP Diferença` voltam às fórmulas dos passos 1–3 (só SAP). `HP Em Processo`, `HP % SAP` e `HP % em Processo` ficam: o em processo aparece só em tom claro e como "+X m em processo (não conta no %)".
+Conferido (DAX query view, corte 08/12): SAP 43.720 m, % do plano 36,2%, ritmo 42,9%, devia até o corte 51.744 m, atraso +8.024 m (atrasado), para fechar 9.627 m/dia, diferença 74.020 m, 0 medidas em erro.
+```
+createOrReplace
+
+	ref table Medidas
+
+		measure 'HP % do Plano' =
+					-- Produzido no plano sobre o plano do mês. Volta ao só SAP em 09/12/2026 (pedido do William: o em processo é estoque de linha e não conta como feito; ele aparece só em [HP Em Processo] e [HP % em Processo]). · Plano mangueira x SAP
+					DIVIDE ( [HP Produzido no Plano], [HP Plano do Mês] )
+			formatString: 0.0%
+			displayFolder: Plano Mangueira
+
+		measure 'HP Atraso' =
+					-- (ritmo esperado - % do plano) x plano, igual à planilha: positivo = atrasado, negativo = adiantado. Vazio sem plano. Volta ao só SAP em 09/12/2026 (pedido do William: o em processo é estoque de linha e não conta como feito; ele aparece só em [HP Em Processo] e [HP % em Processo]). · Plano mangueira x SAP
+					VAR __Plano = [HP Plano do Mês]
+					VAR __Ritmo = [HP % Ritmo Esperado]
+					RETURN
+					IF ( __Plano > 0 && NOT ISBLANK ( __Ritmo ), __Ritmo * __Plano - ( [HP Produzido no Plano] + 0 ) )
+			formatString: +#,0;-#,0;0
+			displayFolder: Plano Mangueira
+
+		measure 'HP Para Fechar por dia' =
+						-- Quanto por dia falta produzir nos dias que faltam, igual à Produção x meta: (plano × planejado do mês ÷ plano total − produzido) ÷ dias restantes. Vazio sem dias restantes ou com o mês fechado. Negativo = plano já atingido. Volta ao só SAP em 09/12/2026 (pedido do William: o em processo é estoque de linha e não conta como feito; ele aparece só em [HP Em Processo] e [HP % em Processo]). · Plano mangueira x SAP
+						VAR __Mes = [_HP Planejado Mês]
+						VAR __Rest = [_HP Dias Restantes]
+						VAR __Alvo = IF ( __Mes > 0, [HP Plano do Mês] * DIVIDE ( __Mes, [_HP Plano Total] ), [HP Plano do Mês] )
+						RETURN
+						IF ( __Rest > 0 && NOT [_SAP Mês Encerrado], DIVIDE ( __Alvo - [HP Produzido no Plano], __Rest ) )
+			formatString: #,0.0
+			displayFolder: Plano Mangueira
+
+		measure 'HP Diferença' =
+						-- Plano do mês menos produzido: quanto falta para fechar o plano da mangueira (negativo = já passou do plano). Pedido do William, 23/11. Volta ao só SAP em 09/12/2026 (pedido do William: o em processo é estoque de linha e não conta como feito; ele aparece só em [HP Em Processo] e [HP % em Processo]). · Plano mangueira x SAP
+						[HP Plano do Mês] - [HP Produzido]
+			formatString: #,0;-#,0;0
+			displayFolder: Plano Mangueira
+```
