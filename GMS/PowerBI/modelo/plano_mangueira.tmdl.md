@@ -1,4 +1,4 @@
-# Plano de mangueira x SAP no modelo (GMS): script TMDL da página `pg_plano_mangueira` — passos 1 a 3 APLICADOS no modelo vivo em 23/11/2026 (TMDL view, refresh 10:09); **passo 4 (em processo da cobertura em diante, 09/12/2026) escrito e NÃO aplicado**
+# Plano de mangueira x SAP no modelo (GMS): script TMDL da página `pg_plano_mangueira` — passos 1 a 3 APLICADOS no modelo vivo em 23/11/2026 (TMDL view, refresh 10:09); passo 4 (em processo da cobertura em diante) APLICADO no modelo vivo em 09/12/2026 pelo chefe (TMDL view do serviço, refresh 9:05; conferido: em processo 14.881 m, SAP 43.720 m, 48,4% = 36,2% SAP + 12,2% em processo, atraso −6.667 (adiantado), para fechar 7.791 m/dia, 0 medidas e 0 colunas em erro, verificação 1b = 0)
 
 Só BI. Leva o plano mensal de mangueira do planejamento (planilha `Novembro-10.xlsm`, aba Dados) para o relatório oficial `GMS_Painel`, comparado com a produção do SAP que a página Máscara SAP já lê (`fProducaoSAP`). A página nova é `GMS_Painel.Report/definition/pages/pg_plano_mangueira`; as cinco medidas SVG (`HP · SVG ...`) estão no `reportExtensions.json`. Conferência dos números: `GMS/Analises/Plano_Mangueira/conferir.py`; prévia visual: `GMS/Analises/Plano_Mangueira/prototipo.html`. **Depende do `mascara_producao.tmdl.md` já aplicado** (usa `fProducaoSAP`, `dProdutoSAP`, `dMetaMensal`, `dCalendario[AnoMês]` e as medidas `SAP ...`).
 
@@ -410,7 +410,7 @@ ORDER BY [Plano] DESC
 - Plano do mês: **só na lista `GMS_PlanoMangueira`** (1 linha por mangueira e mês); vale no próximo refresh, sem republicar o relatório. Mangueira nova produzida antes de entrar na lista aparece como `Fora do plano`.
 - Dias úteis: na `GMS_MetaMensal` (linha da Mangueira), como na Máscara SAP.
 
-## 6) Passo 4: em processo da cobertura em diante (09/12/2026) — NÃO aplicado
+## 6) Passo 4: em processo da cobertura em diante (09/12/2026) — APLICADO no modelo vivo em 09/12/2026 pelo chefe (TMDL view do serviço, refresh 9:05; conferido: em processo 14.881 m, SAP 43.720 m, 48,4% = 36,2% SAP + 12,2% em processo, atraso −6.667 (adiantado), para fechar 7.791 m/dia, 0 medidas e 0 colunas em erro, verificação 1b = 0)
 Decisão do William em 09/12/2026: o que já saiu da Trançadeira e está na Cobertura, Bandagem, Vulcanização, Debandagem ou Extr./Teste conta para o plano, em tom claro, junto com o SAP. **Depende do `inventario_processo.tmdl.md` aplicado** (`fInventarioOP`, `_IP Limite Dias`). Cole como o passo 3 (sem indentação extra, `Escape` depois de cada linha), Apply, atualize o modelo e reabra o `.pbip`. `createOrReplace` troca só as medidas citadas; as demais ficam.
 ```
 createOrReplace
