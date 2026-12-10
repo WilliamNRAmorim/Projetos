@@ -453,3 +453,4 @@ Uma linha por demanda: data | demanda | time e modelo de cada um | por quê | cu
 2026-12-09 | Montagem: Voltar da seleção some também para computador com células limitadas (2 propriedades no .txt e no patch) | chefe (Opus 5.5) sozinho | troca de uma fórmula de visibilidade, sem regra de turno/parada | não medido
 2026-12-09 | Montagem: Navigate recusado no OnVisible da Hora-Hora; redirecionamento movido ao StartScreen | chefe (Opus 5.5) sozinho | 2 propriedades, sem regra de turno/parada | não medido
 2026-12-09 | Como deixar a MB51 pronta no SAP (variante de seleção com data dinâmica + layout padrão com as colunas do BI) | chefe (Opus 5.5) sozinho | pergunta curta, só orientação | não medido
+2026-12-10 | Conferência da relação de computadores da Montagem com a MapeamentoSetor: 7 de 7 batem (leitura da lista de 09/12; login do SharePoint expirou em 10/12) | chefe (Opus 5.5) sozinho | comparação direta, sem subagente | não medido
