@@ -1,0 +1,265 @@
+{
+ "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+ "contentVersion": "1.0.0.0",
+ "parameters": {
+  "$connections": {
+   "defaultValue": {},
+   "type": "Object"
+  },
+  "$authentication": {
+   "defaultValue": {},
+   "type": "SecureObject"
+  }
+ },
+ "triggers": {
+  "Recurrence": {
+   "type": "Recurrence",
+   "recurrence": {
+    "frequency": "Minute",
+    "interval": 10,
+    "startTime": "2026-12-11T00:00:00",
+    "timeZone": "E. South America Standard Time"
+   },
+   "runtimeConfiguration": {
+    "concurrency": {
+     "runs": 1
+    }
+   }
+  }
+ },
+ "actions": {
+  "Desde": {
+   "runAfter": {},
+   "type": "Compose",
+   "inputs": "@formatDateTime(addDays(convertFromUtc(utcNow(),'E. South America Standard Time'),-7),'yyyy-MM-dd')"
+  },
+  "Ler_Producao": {
+   "runAfter": {
+    "Desde": [
+     "Succeeded"
+    ]
+   },
+   "type": "OpenApiConnection",
+   "inputs": {
+    "host": {
+     "connectionName": "shared_sharepointonline",
+     "operationId": "HttpRequest",
+     "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+    },
+    "parameters": {
+     "dataset": "https://danfoss.sharepoint.com/sites/OperationsGuaratingueta",
+     "parameters/method": "GET",
+     "parameters/uri": "_api/web/lists(guid'd13a93aa-5b29-403f-b7d2-a6d2d1db781c')/items?$select=ID,field_1,field_2,field_3,field_6,field_9,field_10,field_13,DuracaoRealMin&$orderby=ID desc&$top=2000",
+     "parameters/headers": {
+      "Accept": "application/json;odata=nometadata"
+     }
+    },
+    "authentication": "@parameters('$authentication')"
+   }
+  },
+  "Ler_Paradas": {
+   "runAfter": {
+    "Desde": [
+     "Succeeded"
+    ]
+   },
+   "type": "OpenApiConnection",
+   "inputs": {
+    "host": {
+     "connectionName": "shared_sharepointonline",
+     "operationId": "HttpRequest",
+     "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+    },
+    "parameters": {
+     "dataset": "https://danfoss.sharepoint.com/sites/OperationsGuaratingueta",
+     "parameters/method": "GET",
+     "parameters/uri": "_api/web/lists(guid'189dc512-5a9c-4c4b-99c7-33379dea47a3')/items?$select=ID,field_1,field_2,field_3,field_5,field_6&$orderby=ID desc&$top=2000",
+     "parameters/headers": {
+      "Accept": "application/json;odata=nometadata"
+     }
+    },
+    "authentication": "@parameters('$authentication')"
+   }
+  },
+  "Ler_Resultados": {
+   "runAfter": {
+    "Desde": [
+     "Succeeded"
+    ]
+   },
+   "type": "OpenApiConnection",
+   "inputs": {
+    "host": {
+     "connectionName": "shared_sharepointonline",
+     "operationId": "HttpRequest",
+     "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+    },
+    "parameters": {
+     "dataset": "https://danfoss.sharepoint.com/sites/OperationsGuaratingueta",
+     "parameters/method": "GET",
+     "parameters/uri": "_api/web/lists(guid'c232af8c-baf2-4dbd-8ebb-9629f43dab4c')/items?$select=ID,Title,Fechadas,Pecas,SomaMeta,SomaReal,Acima,AcimaMin,SemMetaF,ParadaRealMin,ExcedidoMin&$filter=DataProd ge datetime'@{outputs('Desde')}T00:00:00Z'&$top=5000",
+     "parameters/headers": {
+      "Accept": "application/json;odata=nometadata"
+     }
+    },
+    "authentication": "@parameters('$authentication')"
+   }
+  },
+  "Producao": {
+   "runAfter": {
+    "Ler_Producao": [
+     "Succeeded"
+    ]
+   },
+   "type": "Select",
+   "inputs": {
+    "from": "@body('Ler_Producao')?['value']",
+    "select": {
+     "Data": "@item()?['field_1']",
+     "Turno": "@item()?['field_2']",
+     "Celula": "@item()?['field_3']",
+     "QtdOT": "@item()?['field_6']",
+     "QtdProduzida": "@item()?['field_9']",
+     "MetaHora": "@item()?['field_10']",
+     "Status": "@item()?['field_13']",
+     "DuracaoRealMin": "@item()?['DuracaoRealMin']"
+    }
+   }
+  },
+  "Paradas": {
+   "runAfter": {
+    "Ler_Paradas": [
+     "Succeeded"
+    ]
+   },
+   "type": "Select",
+   "inputs": {
+    "from": "@body('Ler_Paradas')?['value']",
+    "select": {
+     "Data": "@item()?['field_1']",
+     "Turno": "@item()?['field_2']",
+     "Celula": "@item()?['field_3']",
+     "Motivo": "@item()?['field_5']",
+     "TempoParadoMin": "@item()?['field_6']"
+    }
+   }
+  },
+  "Run_script": {
+   "runAfter": {
+    "Producao": [
+     "Succeeded"
+    ],
+    "Paradas": [
+     "Succeeded"
+    ],
+    "Ler_Resultados": [
+     "Succeeded"
+    ]
+   },
+   "type": "OpenApiConnection",
+   "inputs": {
+    "host": {
+     "connectionName": "shared_excelonlinebusiness",
+     "operationId": "RunScriptProd",
+     "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+    },
+    "parameters": {
+     "source": "me",
+     "drive": "b!yYBWhmm00U6tQWwDp_5Ovi04nn4hBlVFi8JcF_dyvxwCcM3Pn42dSZ-4jiuWaFbm",
+     "file": "015E3M6Z63W36GKADF2JDLAEUBXWVBKFF5",
+     "scriptId": "ms-officescript%3A%2F%2Fonedrive_business_itemlink%2F015E3M6Z5EJF75E3CK3RCJFILOGXMSMZNS",
+     "ScriptParameters/producaoJson": "@{string(body('Producao'))}",
+     "ScriptParameters/paradasJson": "@{string(body('Paradas'))}",
+     "ScriptParameters/celulasJson": "[\"AUW\", \"FF1\", \"FF2\", \"HIGH\", \"FIRE\", \"AGCO\", \"BUNDLE\", \"PRENSAS\", \"CORTE-FF\", \"CORTE-HIGH/FIRE\", \"CORTE-AUW\", \"CORTE-AGCO\"]",
+     "ScriptParameters/existentesJson": "@{string(body('Ler_Resultados')?['value'])}",
+     "ScriptParameters/desde": "@{outputs('Desde')}"
+    },
+    "authentication": "@parameters('$authentication')"
+   }
+  },
+  "Trava": {
+   "runAfter": {
+    "Run_script": [
+     "Succeeded"
+    ]
+   },
+   "type": "Compose",
+   "inputs": "@div(1,if(and(equals(json(body('Run_script')?['result'])?['ok'],true),or(less(length(body('Ler_Producao')?['value']),2000),less(coalesce(last(body('Ler_Producao')?['value'])?['field_1'],''),outputs('Desde'))),or(less(length(body('Ler_Paradas')?['value']),2000),less(coalesce(last(body('Ler_Paradas')?['value'])?['field_1'],''),outputs('Desde')))),1,0))"
+  },
+  "Gravar": {
+   "runAfter": {
+    "Trava": [
+     "Succeeded"
+    ]
+   },
+   "type": "Foreach",
+   "foreach": "@json(body('Run_script')?['result'])?['linhas']",
+   "operationOptions": "Sequential",
+   "actions": {
+    "Gravar_linha": {
+     "runAfter": {},
+     "type": "OpenApiConnection",
+     "inputs": {
+      "host": {
+       "connectionName": "shared_sharepointonline",
+       "operationId": "HttpRequest",
+       "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+      },
+      "parameters": {
+       "dataset": "https://danfoss.sharepoint.com/sites/OperationsGuaratingueta",
+       "parameters/method": "POST",
+       "parameters/uri": "_api/web/lists(guid'c232af8c-baf2-4dbd-8ebb-9629f43dab4c')/items@{if(equals(items('Gravar')?['id'],0),'',concat('(',items('Gravar')?['id'],')'))}",
+       "parameters/headers": {
+        "X-HTTP-Method": "@{if(equals(items('Gravar')?['id'],0),'POST','MERGE')}",
+        "IF-MATCH": "*",
+        "Accept": "application/json;odata=nometadata",
+        "Content-Type": "application/json;odata=nometadata"
+       },
+       "parameters/body": "@{string(removeProperty(setProperty(setProperty(items('Gravar'),'DataProd',concat(items('Gravar')?['DataProd'],'T12:00:00Z')),'CalculadoEm',utcNow()),'id'))}"
+      },
+      "authentication": "@parameters('$authentication')"
+     }
+    }
+   }
+  },
+  "Avisar": {
+   "runAfter": {
+    "Gravar": [
+     "Failed",
+     "Skipped",
+     "TimedOut"
+    ]
+   },
+   "type": "If",
+   "expression": {
+    "less": [
+     "@int(formatDateTime(utcNow(),'mm'))",
+     10
+    ]
+   },
+   "else": {
+    "actions": {}
+   },
+   "actions": {
+    "E-mail_de_falha": {
+     "runAfter": {},
+     "type": "OpenApiConnection",
+     "inputs": {
+      "host": {
+       "connectionName": "shared_office365",
+       "operationId": "SendEmailV2",
+       "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+      },
+      "parameters": {
+       "emailMessage/To": "william.amorim@danfoss.com",
+       "emailMessage/Subject": "GMS_Resultados_Painel_Sync falhou",
+       "emailMessage/Body": "<p>O fluxo GMS_Resultados_Painel_Sync falhou e o Painel Montagem pode mostrar turno fechado desatualizado.</p><p>Erro do script: @{coalesce(json(coalesce(body('Run_script')?['result'],'{}'))?['erro'],'nenhum; veja o passo com erro no historico do fluxo')}</p>",
+       "emailMessage/Importance": "Normal"
+      },
+      "authentication": "@parameters('$authentication')"
+     }
+    }
+   }
+  }
+ }
+}

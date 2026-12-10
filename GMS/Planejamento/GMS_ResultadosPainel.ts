@@ -1,6 +1,6 @@
 /**
  * GMS_ResultadosPainel  v1.1.0  (10/12/2026)  C29 Fase 1 - agregado fechado do Painel Montagem
- * Office Script - NAO mexe no workbook. Recebe 3 strings JSON e devolve UMA string JSON. Quem grava e o fluxo (lista Resultados_Painel).
+ * Office Script - NAO mexe no workbook. Recebe 5 strings e devolve UMA string JSON. Quem grava e o fluxo (lista Resultados_Painel).
  *   producaoJson: OTs de Producao_Montagem (Celula, QtdOT, MetaHora, InicioEm, FimEm, Status, Data, Turno, QtdProduzida, DuracaoRealMin)
  *   paradasJson : Paradas_Montagem (Celula, Motivo, TempoParadoMin, Data, Turno)
  *   celulasJson : array de strings com as celulas validas (fx_CelulasMontagem)
