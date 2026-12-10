@@ -2,6 +2,8 @@
 
 Ref: C29 Fase 1 (`Planejamento/C29_Fase1_PainelMontagem.md`). Tela: `scr_PainelMontagem_1`. **Nao cole antes de a lista e o fluxo existirem e de voce conferir os numeros (ver "Antes de colar").**
 
+> **NAO COLAR ESTA VERSAO (revisao de 10/12).** Faltam as correcoes P1, P3, P4 e P5 de `Planejamento/Fluxo_ResultadosPainel_Sync.md`.
+
 ## O que muda (so 2 propriedades, nenhum layout)
 
 | Controle | Propriedade | O que muda |

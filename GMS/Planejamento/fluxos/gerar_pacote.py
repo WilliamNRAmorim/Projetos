@@ -52,7 +52,8 @@ definicao = {"$schema": "https://schema.management.azure.com/providers/Microsoft
 F = "8f0c2d5e-6b1a-4c37-9e42-c29000000286"
 CONS = {"shared_sharepointonline": ("SharePoint", "a1", "b1"), "shared_excelonlinebusiness": ("Excel Online (Business)", "a2", "b2"), "shared_office365": ("Office 365 Outlook", "a3", "b3")}
 rid = lambda x: f"{x}000000-0000-4000-8000-c29000000286"
-res = {F.replace("8f", "9f", 1): {"type": "Microsoft.Flow/flows", "suggestedCreationType": "New", "creationType": "Existing, New, Update", "details": {"displayName": NOME},
+res = {F: {  # a chave do manifesto TEM de ser o nome da pasta do fluxo; diferente, a importacao fica parada em Running
+       "type": "Microsoft.Flow/flows", "suggestedCreationType": "New", "creationType": "Existing, New, Update", "details": {"displayName": NOME},
        "configurableBy": "User", "hierarchy": "Root", "dependsOn": [rid(x) for c in CONS.values() for x in c[1:]]}}
 for k, (n, a, b) in CONS.items():
     res[rid(a)] = {"id": API + k, "name": k, "type": "Microsoft.PowerApps/apis", "suggestedCreationType": "Existing", "details": {"displayName": n}, "configurableBy": "System", "hierarchy": "Child", "dependsOn": []}
