@@ -20,7 +20,7 @@ OK = {"Desde": ["Succeeded"]}
 cobre = lambda a: f"or(less(length(body('{a}')?['value']),{TOPO}),less(coalesce(last(body('{a}')?['value'])?['field_1'],''),outputs('Desde')))"
 METR = "Fechadas,Pecas,SomaMeta,SomaReal,Acima,AcimaMin,SemMetaF,ParadaRealMin,ExcedidoMin"
 acoes = {
- "Desde": {"runAfter": {}, "type": "Compose", "inputs": "@formatDateTime(addDays(convertFromUtc(utcNow(),'E. South America Standard Time'),-7),'yyyy-MM-dd')"},
+ "Desde": {"runAfter": {}, "type": "Compose", "inputs": "@formatDateTime(addDays(convertFromUtc(utcNow(),'E. South America Standard Time'),-32),'yyyy-MM-dd')"},
  "Ler_Producao": ler(f"_api/web/lists(guid'{PROD}')/items?$select=ID,field_1,field_2,field_3,field_6,field_9,field_10,field_13,DuracaoRealMin&$orderby=ID desc&$top={TOPO}", OK),
  "Ler_Paradas": ler(f"_api/web/lists(guid'{PARA}')/items?$select=ID,field_1,field_2,field_3,field_5,field_6&$orderby=ID desc&$top={TOPO}", OK),
  "Ler_Resultados": ler(f"_api/web/lists(guid'{RESU}')/items?$select=ID,Title,{METR}&$filter=DataProd ge datetime'@{{outputs('Desde')}}T00:00:00Z'&$top=5000", OK),
@@ -39,11 +39,19 @@ acoes = {
         "parameters/uri": f"_api/web/lists(guid'{RESU}')/items@{{if(equals(items('Gravar')?['id'],0),'',concat('(',items('Gravar')?['id'],')'))}}",
         "parameters/headers": {"X-HTTP-Method": "@{if(equals(items('Gravar')?['id'],0),'POST','MERGE')}", "IF-MATCH": "*", "Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata"},
         "parameters/body": "@{string(removeProperty(setProperty(setProperty(items('Gravar'),'DataProd',concat(items('Gravar')?['DataProd'],'T12:00:00Z')),'CalculadoEm',utcNow()),'id'))}"}, {})}},
- # no maximo 1 aviso por hora enquanto a falha durar
- "Avisar": {"runAfter": {"Gravar": ["Failed", "Skipped", "TimedOut"]}, "type": "If", "expression": {"less": ["@int(formatDateTime(utcNow(),'mm'))", 10]}, "else": {"actions": {}},
+ # sinal de vida: 1 linha (Title MON|PULSO, sem DataProd) regravada a cada ciclo bom; a tela volta ao calculo vivo se ela envelhecer
+ "Ler_Pulso": ler(f"_api/web/lists(guid'{RESU}')/items?$select=ID&$filter=Title eq 'MON|PULSO'&$top=1", {"Gravar": ["Succeeded"]}),
+ "Pulso": acao("shared_sharepointonline", "HttpRequest", {"dataset": SITE, "parameters/method": "POST",
+        "parameters/uri": f"_api/web/lists(guid'{RESU}')/items@{{if(empty(body('Ler_Pulso')?['value']),'',concat('(',first(body('Ler_Pulso')?['value'])?['ID'],')'))}}",
+        "parameters/headers": {"X-HTTP-Method": "@{if(empty(body('Ler_Pulso')?['value']),'POST','MERGE')}", "IF-MATCH": "*", "Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata"},
+        "parameters/body": '{"Title":"MON|PULSO","CalculadoEm":"@{utcNow()}"}'}, {"Ler_Pulso": ["Succeeded"]}),
+ # no maximo 1 aviso por hora enquanto a falha durar; minuto do INICIO da rodada, senao falha demorada nunca avisa
+ "Avisar": {"runAfter": {"Pulso": ["Failed", "Skipped", "TimedOut"]}, "type": "If", "expression": {"less": ["@int(formatDateTime(coalesce(trigger()?['startTime'],utcNow()),'mm'))", 10]}, "else": {"actions": {}},
     "actions": {"E-mail_de_falha": acao("shared_office365", "SendEmailV2", {"emailMessage/To": "william.amorim@danfoss.com", "emailMessage/Subject": NOME + " falhou",
         "emailMessage/Body": "<p>O fluxo " + NOME + " falhou e o Painel Montagem pode mostrar turno fechado desatualizado.</p><p>Erro do script: @{coalesce(json(coalesce(body('Run_script')?['result'],'{}'))?['erro'],'nenhum; veja o passo com erro no historico do fluxo')}</p>",
         "emailMessage/Importance": "Normal"}, {})}},
+ # sem isto a rodada que falhou apareceria como Succeeded no historico
+ "Marcar_falha": {"runAfter": {"Avisar": ["Succeeded", "Failed", "TimedOut"]}, "type": "Terminate", "inputs": {"runStatus": "Failed", "runError": {"message": "Resultados_Painel nao foi atualizada; veja o passo com erro"}}},
 }
 definicao = {"$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#", "contentVersion": "1.0.0.0",
  "parameters": {"$connections": {"defaultValue": {}, "type": "Object"}, "$authentication": {"defaultValue": {}, "type": "SecureObject"}},

@@ -31,7 +31,7 @@
   "Desde": {
    "runAfter": {},
    "type": "Compose",
-   "inputs": "@formatDateTime(addDays(convertFromUtc(utcNow(),'E. South America Standard Time'),-7),'yyyy-MM-dd')"
+   "inputs": "@formatDateTime(addDays(convertFromUtc(utcNow(),'E. South America Standard Time'),-32),'yyyy-MM-dd')"
   },
   "Ler_Producao": {
    "runAfter": {
@@ -222,9 +222,61 @@
     }
    }
   },
-  "Avisar": {
+  "Ler_Pulso": {
    "runAfter": {
     "Gravar": [
+     "Succeeded"
+    ]
+   },
+   "type": "OpenApiConnection",
+   "inputs": {
+    "host": {
+     "connectionName": "shared_sharepointonline",
+     "operationId": "HttpRequest",
+     "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+    },
+    "parameters": {
+     "dataset": "https://danfoss.sharepoint.com/sites/OperationsGuaratingueta",
+     "parameters/method": "GET",
+     "parameters/uri": "_api/web/lists(guid'c232af8c-baf2-4dbd-8ebb-9629f43dab4c')/items?$select=ID&$filter=Title eq 'MON|PULSO'&$top=1",
+     "parameters/headers": {
+      "Accept": "application/json;odata=nometadata"
+     }
+    },
+    "authentication": "@parameters('$authentication')"
+   }
+  },
+  "Pulso": {
+   "runAfter": {
+    "Ler_Pulso": [
+     "Succeeded"
+    ]
+   },
+   "type": "OpenApiConnection",
+   "inputs": {
+    "host": {
+     "connectionName": "shared_sharepointonline",
+     "operationId": "HttpRequest",
+     "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+    },
+    "parameters": {
+     "dataset": "https://danfoss.sharepoint.com/sites/OperationsGuaratingueta",
+     "parameters/method": "POST",
+     "parameters/uri": "_api/web/lists(guid'c232af8c-baf2-4dbd-8ebb-9629f43dab4c')/items@{if(empty(body('Ler_Pulso')?['value']),'',concat('(',first(body('Ler_Pulso')?['value'])?['ID'],')'))}",
+     "parameters/headers": {
+      "X-HTTP-Method": "@{if(empty(body('Ler_Pulso')?['value']),'POST','MERGE')}",
+      "IF-MATCH": "*",
+      "Accept": "application/json;odata=nometadata",
+      "Content-Type": "application/json;odata=nometadata"
+     },
+     "parameters/body": "{\"Title\":\"MON|PULSO\",\"CalculadoEm\":\"@{utcNow()}\"}"
+    },
+    "authentication": "@parameters('$authentication')"
+   }
+  },
+  "Avisar": {
+   "runAfter": {
+    "Pulso": [
      "Failed",
      "Skipped",
      "TimedOut"
@@ -233,7 +285,7 @@
    "type": "If",
    "expression": {
     "less": [
-     "@int(formatDateTime(utcNow(),'mm'))",
+     "@int(formatDateTime(coalesce(trigger()?['startTime'],utcNow()),'mm'))",
      10
     ]
    },
@@ -258,6 +310,22 @@
       },
       "authentication": "@parameters('$authentication')"
      }
+    }
+   }
+  },
+  "Marcar_falha": {
+   "runAfter": {
+    "Avisar": [
+     "Succeeded",
+     "Failed",
+     "TimedOut"
+    ]
+   },
+   "type": "Terminate",
+   "inputs": {
+    "runStatus": "Failed",
+    "runError": {
+     "message": "Resultados_Painel nao foi atualizada; veja o passo com erro"
     }
    }
   }

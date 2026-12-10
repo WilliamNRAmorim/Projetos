@@ -1,6 +1,6 @@
 # GMS_Resultados_Painel_Sync (C29 Fase 1, Montagem, MEL-286)
 
-**Estado em 10/12/2026: lista, Office Script e planilha-motor criados; fluxo importado e DESLIGADO, nunca rodou.**
+**Estado em 10/12/2026: lista, Office Script e planilha-motor criados; fluxo importado, corrigido (P2, P3 do lado do fluxo e L1) e DESLIGADO, nunca rodou.** O Power Automate não deixa rodar nem teste com o fluxo desligado: é preciso ligar, rodar uma vez e desligar (o agendamento só começa em 11/12 00:00).
 Regra de negócio e colunas: `C29_Fase1_PainelMontagem.md`. Script: `GMS_ResultadosPainel.ts` v1.1.0.
 Definição completa do fluxo: `fluxos/GMS_Resultados_Painel_Sync.definition.json` (gerada por `fluxos/gerar_pacote.py`, que também monta o .zip de importação).
 
@@ -18,31 +18,33 @@ Conferência com dado real (10/12, sem gravar): script x segunda conta independe
 |---|---|---|---|
 | Gravação | todas as linhas a cada ciclo | só as novas ou alteradas | 12 células × 3 dias × 3 turnos a cada 3 min = até ~52 mil gravações/dia; estoura o limite da licença |
 | Cadência | 3 min | 10 min | a tela só lê turno fechado; ~1.400 ações/dia em vez de ~4.800 |
-| Janela | D−2..D | D−7..D | OT iniciada na sexta e finalizada na segunda tem `Data` = sexta; com D−2 a linha ficaria errada para sempre, e a tela usa a lista quando a linha existe |
+| Janela | D−2..D | D−32..D | OT iniciada na sexta e finalizada na segunda tem `Data` = sexta; com D−2 a linha ficaria errada para sempre, e a tela usa a lista quando a linha existe |
 | OT reaberta ou movida | linha antiga ficava com o valor velho | volta zerada | sem isso o painel mostraria peça que não existe |
 
 ## Revisão de 10/12 (`revisor`): pode ligar após uma rodada manual; NÃO publicar a tela ainda
-| # | Onde | Problema | Correção proposta (falta o "sim" do William) |
+| # | Onde | Problema | Correção |
 |---|---|---|---|
 | P1 | tela | turno recém-fechado: a lista atrasa até 10 min e a OT fechada no fim do turno some do total | dia produtivo atual fica sempre no cálculo vivo |
-| P2 | fluxo | OT finalizada ou corrigida depois de D−7 nunca entra numa linha que já existe, e a tela navega 31 dias | janela D−32 |
-| P3 | fluxo + tela | sem mudança não há gravação, então ninguém percebe o fluxo parado | linha de pulso a cada ciclo; pulso com mais de 30 min = cálculo vivo |
+| P2 | fluxo | OT finalizada ou corrigida depois de D−7 nunca entra numa linha que já existe, e a tela navega 31 dias | janela D−32 (FEITO no fluxo) |
+| P3 | fluxo + tela | sem mudança não há gravação, então ninguém percebe o fluxo parado | linha `MON\|PULSO` com `CalculadoEm` a cada ciclo (FEITO no fluxo); pulso com mais de 30 min = cálculo vivo |
 | P4 | tela | 12 consultas à rede a cada 30 s; erro de rede pode não cair no cálculo vivo | carregar o dia numa coleção, com `IfError` |
 | P5 | tela | ficha lê a lista também em VIVO e DIA, e pode divergir do card | condicionar ao modo |
-| L1 | fluxo | o aviso usa o minuto do fim da execução; falha demorada pode nunca avisar | usar a hora de início do gatilho |
+| L1 | fluxo | o aviso usa o minuto do fim da execução; falha demorada pode nunca avisar | hora de início do gatilho; rodada com erro termina como Failed (FEITO) |
+| P6 | tela | o patch não alivia o app: AO VIVO e histórico seguem baixando até 2.000 OTs + 2.000 paradas (AO VIVO a cada 2 min) e refazendo toda a conta | dia anterior em turno fechado lê só a lista, sem baixar as origens; medir antes de mexer no AO VIVO |
 
 Na rodada manual: conferir que o POST cria a linha e que a segunda rodada grava perto de 0.
 
 ## Passos
 1. **Recurrence**: 10 min, fuso `E. South America Standard Time`, concorrência 1.
-2. **Compose** `desde`: `formatDateTime(addDays(convertFromUtc(utcNow(),'E. South America Standard Time'),-7),'yyyy-MM-dd')`.
+2. **Compose** `desde`: `formatDateTime(addDays(convertFromUtc(utcNow(),'E. South America Standard Time'),-32),'yyyy-MM-dd')`.
 3. **HTTP SharePoint** (GET, só as colunas usadas): últimas 2.000 linhas por ID de `Producao_Montagem` e `Paradas_Montagem`
    (sem filtro por `Data`: a coluna não é indexada e a lista passa de 5.000 em breve) e `Resultados_Painel` com `DataProd ge desde`.
    Dois **Select** trocam `field_N` pelos nomes do script.
 4. **Run script** `GMS_ResultadosPainel_v110`: as 3 leituras em `string(...)`, as 12 células de `fx_CelulasMontagem` e `desde`.
 5. **Compose (trava)**: erra de propósito se `ok` não for true ou se as 2.000 linhas não alcançarem o início da janela.
 6. **Apply to each** em `linhas` (sequencial), HTTP SharePoint: `id` 0 = POST; senão MERGE com IF-MATCH `*`. Nunca DELETE.
-7. **E-mail** só para o William quando o laço falhar, expirar ou for pulado, com o `erro` do script; no máximo 1 aviso por hora.
+7. **Ler_Pulso / Pulso**: cria ou regrava a linha `MON|PULSO` (sem `DataProd`) ao fim de cada ciclo bom.
+8. **E-mail** só para o William quando o laço ou o pulso falhar, expirar ou for pulado, com o `erro` do script; no máximo 1 aviso por hora.
 
 Nasce **desligado**. Antes de ligar: rodar uma vez à mão e conferir a lista com o painel vivo no mesmo turno fechado.
 Enquanto o fluxo estiver parado, as linhas já gravadas envelhecem e a tela continua lendo: se desligar, esvaziar a lista
