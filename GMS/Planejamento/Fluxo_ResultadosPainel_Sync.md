@@ -1,6 +1,6 @@
 # GMS_Resultados_Painel_Sync (C29 Fase 1, Montagem, MEL-286)
 
-**Estado em 10/12/2026: lista, Office Script e planilha-motor criados; fluxo importado, corrigido (P2, P3 do lado do fluxo e L1) e DESLIGADO, nunca rodou.** O Power Automate não deixa rodar nem teste com o fluxo desligado: é preciso ligar, rodar uma vez e desligar (o agendamento só começa em 11/12 00:00).
+**Estado em 10/12/2026: testado e DESLIGADO.** Com o "sim" do William foi ligado só para o teste: 1ª rodada 2 min 39 s, 242 linhas criadas (08/11 a 10/12); 2ª rodada 5 s, 0 linhas regravadas, só o pulso. Lista x conta independente nas origens: 0 diferença nas 242 linhas, sem repetidos. Não testados na prática: atualização de linha de produção já existente (só a do pulso), linha zerada e e-mail de falha. Teste manual exige o fluxo ligado.
 Regra de negócio e colunas: `C29_Fase1_PainelMontagem.md`. Script: `GMS_ResultadosPainel.ts` v1.1.0.
 Definição completa do fluxo: `fluxos/GMS_Resultados_Painel_Sync.definition.json` (gerada por `fluxos/gerar_pacote.py`, que também monta o .zip de importação).
 
