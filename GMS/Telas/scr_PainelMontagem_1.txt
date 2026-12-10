@@ -133,7 +133,9 @@ Screens:
                               _ini:    fx_PeriodoIniEm(_dia, _per, ctxHoraMon),
                               _fim:    fx_PeriodoFimEm(_dia, _per, ctxHoraMon),
                               _iniDia: fx_PeriodoIniEm(_dia, "DIA", 1),
-                              _vh:     ctxModoMon = "VIVO" || ctxModoMon = "HORA"
+                              _vh:     ctxModoMon = "VIVO" || ctxModoMon = "HORA",
+                              // C29 Fase 1: TURNO FECHADO = modo 1/2/3 e nao e o turno corrente do dia produtivo atual. VIVO, HORA, DIA e turno corrente seguem 100% vivos.
+                              _fechado: !_vivo && _per <> "HORA" && _per <> "DIA" && !(_dia = fx_DataRefEm(ctxAgoraMon) && fx_TurnoNum(_per) = fx_TurnoEm(ctxAgoraMon))
                           },
                           With(
                               {
@@ -152,6 +154,8 @@ Screens:
                                               fx_CelulasMontagem As _c,
                                               With(
                                                   {
+                                                      // C29 Fase 1: linha do agregado (celula x dia x turno). Blank fora do turno fechado ou se a linha nao existir: cai no calculo vivo.
+                                                      _r: If(_fechado, LookUp(Resultados_Painel, Title = "MON|" & Upper(Trim(_c.Celula)) & "|" & Text(_dia, "[$-en-US]yyyy-mm-dd") & "|" & Text(fx_TurnoNum(_per), "[$-en-US]0"))),
                                                       // OTs ABERTAS: ao vivo = Status EmAndamento; hora H = InicioEm <= H e FimEm vazio ou depois de H.
                                                       _ab: Sort(
                                                           Filter(
@@ -230,16 +234,17 @@ Screens:
                                                               With(
                                                                   {
                                                                       _real: fx_RealMontagemMin(_f.InicioEm, _desc, _ref),
-                                                                      _nF:   CountRows(_fe),
-                                                                      _sM:   Sum(Filter(_fe, MetaMin > 0), MetaMin),
-                                                                      _sR:   Sum(Filter(_fe, MetaMin > 0), DuracaoRealMin),
-                                                                      _ac:   CountRows(Filter(_fe As _x, fx_ExcedeuMeta(_x.DuracaoRealMin, _x.MetaMin))),
-                                                                      _acM:  Sum(Filter(_fe As _y, fx_ExcedeuMeta(_y.DuracaoRealMin, _y.MetaMin)), DuracaoRealMin - MetaMin),
-                                                                      _smF:  CountRows(Filter(_fe, MetaMin <= 0)),
-                                                                      _pc:   Sum(_fe, QtdProduzida),
+                                                                      // C29 Fase 1: turno fechado le Resultados_Painel (_r); sem linha (_r vazio) ou turno corrente = calculo vivo de sempre.
+                                                                      _nF:   Coalesce(_r.Fechadas, CountRows(_fe)),
+                                                                      _sM:   Coalesce(_r.SomaMeta, Sum(Filter(_fe, MetaMin > 0), MetaMin)),
+                                                                      _sR:   Coalesce(_r.SomaReal, Sum(Filter(_fe, MetaMin > 0), DuracaoRealMin)),
+                                                                      _ac:   Coalesce(_r.Acima, CountRows(Filter(_fe As _x, fx_ExcedeuMeta(_x.DuracaoRealMin, _x.MetaMin)))),
+                                                                      _acM:  Coalesce(_r.AcimaMin, Sum(Filter(_fe As _y, fx_ExcedeuMeta(_y.DuracaoRealMin, _y.MetaMin)), DuracaoRealMin - MetaMin)),
+                                                                      _smF:  Coalesce(_r.SemMetaF, CountRows(Filter(_fe, MetaMin <= 0))),
+                                                                      _pc:   Coalesce(_r.Pecas, Sum(_fe, QtdProduzida)),
                                                                       // PARADA REAL e TEMPO EXCEDIDO: duas somas separadas, nunca somadas entre si.
-                                                                      _par:  Sum(Filter(_pa As _q, fx_ParadaRealMontagem(_q.Motivo)), TempoParadoMin),
-                                                                      _te:   Sum(Filter(_pa, Motivo = fx_MotivoTempoExcedido), TempoParadoMin),
+                                                                      _par:  Coalesce(_r.ParadaRealMin, Sum(Filter(_pa As _q, fx_ParadaRealMontagem(_q.Motivo)), TempoParadoMin)),
+                                                                      _te:   Coalesce(_r.ExcedidoMin, Sum(Filter(_pa, Motivo = fx_MotivoTempoExcedido), TempoParadoMin)),
                                                                       _atv:  (!IsBlank(_ult) && _ult >= _iniT) ||
                                                                              CountRows(
                                                                                  Filter(
@@ -531,6 +536,11 @@ Screens:
                                   Table({ T: 1 }, { T: 2 }, { T: 3 }) As _t,
                                   With(
                                       {
+                                          // C29 Fase 1: turno fechado (nao e o turno corrente do dia produtivo atual) le Resultados_Painel; sem linha = calculo vivo.
+                                          _r: If(
+                                              !(_dia = fx_DataRefEm(ctxAgoraMon) && _t.T = fx_TurnoEm(ctxAgoraMon)),
+                                              LookUp(Resultados_Painel, Title = "MON|" & _cel & "|" & Text(_dia, "[$-en-US]yyyy-mm-dd") & "|" & Text(_t.T, "[$-en-US]0"))
+                                          ),
                                           _f: AddColumns(
                                               Filter(
                                                   colProdMon As _b2,
@@ -543,13 +553,13 @@ Screens:
                                       },
                                       With(
                                           {
-                                              _sM: Sum(Filter(_f, MetaMin > 0), MetaMin),
-                                              _sR: Sum(Filter(_f, MetaMin > 0), DuracaoRealMin)
+                                              _sM: Coalesce(_r.SomaMeta, Sum(Filter(_f, MetaMin > 0), MetaMin)),
+                                              _sR: Coalesce(_r.SomaReal, Sum(Filter(_f, MetaMin > 0), DuracaoRealMin))
                                           },
                                           {
                                               T:     _t.T,
-                                              NF:    CountRows(_f),
-                                              Pecas: Sum(_f, QtdProduzida),
+                                              NF:    Coalesce(_r.Fechadas, CountRows(_f)),
+                                              Pecas: Coalesce(_r.Pecas, Sum(_f, QtdProduzida)),
                                               Eff:   If(_sR > 0, _sM / _sR * 100, Blank())
                                           }
                                       )
@@ -1612,8 +1622,8 @@ Screens:
             Size: =fx_FontePainelRotulo
             Text: =If(ctxCarregouMon, Text(CountRows(colAndonMon), "[$-en-US]0"), "")
             Visible: =ctxCarregouMon
-            Width: =44
-            X: =1296
+            Width: =51
+            X: =1288
             Y: =190
       - lbl_AndonVazioMon:
           Control: Label@2.5.1
@@ -1986,11 +1996,11 @@ Screens:
             Color: =If(LookUp(colEstMon As _e, _e.Celula = ctxFichaMon).Excede, fx_CorPainelTextoAlerta, fx_CorPainelTexto)
             Font: =fx_FonteFamilia
             FontWeight: =FontWeight.Bold
-            Height: =30
+            Height: =36
             OnSelect: |-
               =UpdateContext({ ctxFichaToqueMon: Now() })
             PaddingLeft: =0
-            Size: =fx_FontePainelApoio
+            Size: =15
             Text: |-
               =With(
                   { _s: LookUp(colEstMon As _e, _e.Celula = ctxFichaMon) },
@@ -2003,7 +2013,7 @@ Screens:
                   )
               )
             Visible: =ctxFichaAbertaMon
-            Width: =520
+            Width: =531
             X: =137
             Y: =260
       - lbl_FichaParRotMon:
@@ -2119,24 +2129,6 @@ Screens:
             Width: =400
             X: =137
             Y: =296
-      - lbl_FichaFechMaisMon:
-          Control: Label@2.5.1
-          Properties:
-            Align: =Align.Right
-            BorderColor: =fx_CorPainelBorda
-            Color: =fx_CorPainelTextoRotulo
-            Font: =fx_FonteFamilia
-            FontWeight: =FontWeight.Bold
-            Height: =30
-            OnSelect: |-
-              =UpdateContext({ ctxFichaToqueMon: Now() })
-            PaddingLeft: =0
-            Size: =fx_FontePainelApoio
-            Text: =If(CountRows(colFichaFechMon) > 6, "+" & Text(CountRows(colFichaFechMon) - 6, "[$-en-US]0") & " mais", "")
-            Visible: =ctxFichaAbertaMon
-            Width: =190
-            X: =547
-            Y: =296
       - gal_FichaFechMon:
           Control: Gallery@2.15.0
           Variant: Vertical
@@ -2144,10 +2136,9 @@ Screens:
             BorderColor: =fx_CorPainelBorda
             Fill: =Color.Transparent
             Height: =264
-            Items: =FirstN(Sort(colFichaFechMon, FimEm, SortOrder.Descending), 6)
+            Items: =FirstN(Sort(colFichaFechMon, FimEm, SortOrder.Descending),50)
             OnSelect: |-
               =UpdateContext({ ctxFichaToqueMon: Now() })
-            ShowScrollbar: =false
             TemplateFill: =Color.Transparent
             TemplatePadding: =0
             TemplateSize: =44
@@ -2183,11 +2174,10 @@ Screens:
                   FontWeight: =FontWeight.Bold
                   OnSelect: =Select(Parent)
                   PaddingLeft: =0
-                  Size: =fx_FontePainelApoio
+                  Size: =14
                   Text: ="OT " & Text(ThisItem.OT, "[$-en-US]0") & " · " & ThisItem.PN
-                  Width: =250
+                  Width: =292
                   Wrap: =false
-                  X: =10
                   Y: =2
             - lbl_FichaFechPcMon:
                 Control: Label@2.5.1
@@ -2199,11 +2189,11 @@ Screens:
                   FontWeight: =FontWeight.Semibold
                   OnSelect: =Select(Parent)
                   PaddingLeft: =0
-                  Size: =fx_FontePainelApoio
+                  Size: =15
                   Text: =If(IsBlank(ThisItem.QtdProduzida), "—", Text(ThisItem.QtdProduzida, "[$-en-US]0") & " pç")
-                  Width: =86
+                  Width: =76
                   Wrap: =false
-                  X: =262
+                  X: =280
                   Y: =2
             - lbl_FichaFechRMMon:
                 Control: Label@2.5.1
@@ -2215,11 +2205,11 @@ Screens:
                   FontWeight: =FontWeight.Semibold
                   OnSelect: =Select(Parent)
                   PaddingLeft: =0
-                  Size: =16
+                  Size: =15
                   Text: =Text(ThisItem.DuracaoRealMin, "[$-en-US]0") & " / " & If(ThisItem.MetaMin > 0, Text(ThisItem.MetaMin, "[$-en-US]0"), "—") & " min"
-                  Width: =140
+                  Width: =124
                   Wrap: =false
-                  X: =350
+                  X: =368
                   Y: =2
             - lbl_FichaFechPctMon:
                 Control: Label@2.5.1
@@ -2270,23 +2260,6 @@ Screens:
             Width: =375
             X: =761
             Y: =296
-      - lbl_FichaParMaisMon:
-          Control: Label@2.5.1
-          Properties:
-            Align: =Align.Right
-            BorderColor: =fx_CorPainelBorda
-            Color: =fx_CorPainelTextoRotulo
-            Font: =fx_FonteFamilia
-            FontWeight: =FontWeight.Bold
-            Height: =30
-            OnSelect: |-
-              =UpdateContext({ ctxFichaToqueMon: Now() })
-            PaddingLeft: =0
-            Size: =fx_FontePainelApoio
-            Text: =If(CountRows(colFichaParMon) > 6, "+" & Text(CountRows(colFichaParMon) - 6, "[$-en-US]0") & " mais", "")
-            Visible: =ctxFichaAbertaMon
-            X: =1079
-            Y: =296
       - gal_FichaParMon:
           Control: Gallery@2.15.0
           Variant: Vertical
@@ -2294,10 +2267,9 @@ Screens:
             BorderColor: =fx_CorPainelBorda
             Fill: =Color.Transparent
             Height: =264
-            Items: =FirstN(Sort(colFichaParMon, TempoParadoMin, SortOrder.Descending), 6)
+            Items: =FirstN(Sort(colFichaParMon, TempoParadoMin, SortOrder.Descending), 50)
             OnSelect: |-
               =UpdateContext({ ctxFichaToqueMon: Now() })
-            ShowScrollbar: =false
             TemplateFill: =Color.Transparent
             TemplatePadding: =0
             TemplateSize: =44
@@ -2333,9 +2305,9 @@ Screens:
                   FontWeight: =FontWeight.Bold
                   OnSelect: =Select(Parent)
                   PaddingLeft: =0
-                  Size: =fx_FontePainelApoio
+                  Size: =15
                   Text: =ThisItem.Rot
-                  Width: =214
+                  Width: =189
                   Wrap: =false
                   X: =10
                   Y: =2
@@ -2349,11 +2321,11 @@ Screens:
                   FontWeight: =FontWeight.Bold
                   OnSelect: =Select(Parent)
                   PaddingLeft: =0
-                  Size: =fx_FontePainelApoio
+                  Size: =15
                   Text: =ThisItem.Tag
-                  Width: =112
+                  Width: =119
                   Wrap: =false
-                  X: =226
+                  X: =218
                   Y: =2
             - lbl_FichaParMinMon:
                 Control: Label@2.5.1
@@ -2466,7 +2438,7 @@ Screens:
                   Color: =If(ThisItem.NF = 0, fx_CorPainelTextoRotulo, IsBlank(ThisItem.Eff), fx_CorPainelTexto, ThisItem.Eff >= 100, fx_CorPainelTextoOK, fx_CorPainelTextoAlerta)
                   Font: =fx_FonteFamilia
                   FontWeight: =FontWeight.Bold
-                  Height: =34
+                  Height: =38
                   OnSelect: =Select(Parent)
                   PaddingLeft: =0
                   Size: =fx_FontePainelRotulo
