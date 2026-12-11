@@ -817,7 +817,7 @@ Screens:
           Control: Classic/TextInput@2.3.2
           Properties:
             AccessibleLabel: ="Metragem extrudada neste carretel"
-            BorderColor: =If(ctxProduzindoExt && Coalesce(fx_Num(Self.Text), 0) <= 0, fx_CorErro, fx_CorBorda)
+            BorderColor: =If(ctxProduzindoExt && (Coalesce(fx_Num(Self.Text), 0) <= 0 || (!IsBlank(fx_CapacidadeMandril(ctxRegExt.cod_mandril)) && fx_Num(Self.Text) > fx_CapacidadeMandril(ctxRegExt.cod_mandril))), fx_CorErro, fx_CorBorda)
             Default: =Text(ctxRegExt.quantidade)
             DelayOutput: =true
             DisplayMode: =If(ctxProduzindoExt && !ctxProcExt, DisplayMode.Edit, DisplayMode.Disabled)
@@ -1303,7 +1303,10 @@ Screens:
                       _quem: cmb_OperadorExt_1.Selected.Nome
                   },
                   With(
-                      { _car: LookUp(CarreteisMandril, Title = _r.Title) },
+                      {
+                          _car: LookUp(CarreteisMandril, Title = _r.Title),
+                          _cap: fx_CapacidadeMandril(_r.cod_mandril)
+                      },
                       If(
                           IsBlank(_r.ID),
                           Notify("Esta extrusão não existe mais no servidor. A tela foi recarregada.", NotificationType.Error, 8000);
@@ -1318,6 +1321,13 @@ Screens:
                           UpdateContext({ctxProcExt: false}),
                           !IsBlank(_op) && !IsMatch(_op, "\d+"),
                           Notify("A OP da extrusão aceita só números.", NotificationType.Warning, 6000);
+                          UpdateContext({ctxProcExt: false}),
+                          !IsBlank(_cap) && _q > _cap,
+                          Notify(
+                              "Carretel de bitola " & Text(_r.Bitola) & " cabe no máximo " & fx_MetrosUn(_cap) & ". Confira a metragem.",
+                              NotificationType.Warning,
+                              8000
+                          );
                           UpdateContext({ctxProcExt: false}),
                           Patch(
                               ControleExtrusora_estrutura,
@@ -1419,7 +1429,8 @@ Screens:
                   {
                       _r: LookUp(ControleExtrusora_estrutura, ID = ctxRegExt.ID),
                       _q: fx_Num(inp_QtdExt_1.Text),
-                      _op: Trim(inp_OpExt.Text)
+                      _op: Trim(inp_OpExt.Text),
+                      _cap: fx_CapacidadeMandril(ctxRegExt.cod_mandril)
                   },
                   If(
                       IsBlank(_r.ID) || !IsBlank(_r.data_hora_final),
@@ -1432,6 +1443,13 @@ Screens:
                       UpdateContext({ctxProcExt: false}),
                       !IsBlank(_op) && !IsMatch(_op, "\d+"),
                       Notify("A OP da extrusão aceita só números.", NotificationType.Warning, 6000);
+                      UpdateContext({ctxProcExt: false}),
+                      !IsBlank(_cap) && _q > _cap,
+                      Notify(
+                          "Carretel de bitola " & Text(_r.Bitola) & " cabe no máximo " & fx_MetrosUn(_cap) & ". Confira a metragem.",
+                          NotificationType.Warning,
+                          8000
+                      );
                       UpdateContext({ctxProcExt: false}),
                       Patch(
                           ControleExtrusora_estrutura,
@@ -1829,7 +1847,7 @@ Screens:
             Font: =fx_FonteFamilia
             Height: =26
             Size: =fx_FonteApoio
-            Text: ="Versão 0.2.2"
+            Text: ="Versão 0.2.3"
             Width: =183
             X: =1168
             Y: =710

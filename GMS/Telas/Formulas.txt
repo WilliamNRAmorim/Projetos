@@ -1,5 +1,6 @@
 // =============================================================================
-//  GMS · App.Formulas · v3.0.23 · 2026-12-04
+//  GMS · App.Formulas · v3.0.24 · 2026-12-04
+//  [v3.0.24] = v3.0.23 + fx_CapacidadeMandril (MEL-283): capacidade do carretel de mandril por PN. Só aditiva.
 //  [v3.0.23] = v3.0.22 + §20 Kanban de Mandril (MEL-283): fx_KanbanMandril, fx_KanbanMandCheioPct,
 //  fx_CorVaga* e fx_CorVagaMandril, fx_MandrilDeFerro. Só aditiva.
 //  [v3.0.22] = v3.0.19 publicada + fx_TipoTempo e fx_TempoMinPc (MEL-132, tempos por tipo da célula).
@@ -2042,3 +2043,12 @@ fx_CorVagaMandril(cor: Text): Color =
 // PN que enche carretel de ferro (lista_carreteis) em vez de CM. Lido das vagas Ferro acima.
 fx_MandrilDeFerro(pn: Text): Boolean =
     pn in Filter(fx_KanbanMandril, Ferro).PartNumber;
+
+// [v3.0.24 · 04/12/2026 · MEL-283] Capacidade do carretel de mandril do PN = maior vaga desse PN no Kanban.
+// Em branco quando o PN não tem vaga na prateleira: aí nenhuma tela trava a metragem.
+fx_CapacidadeMandril(pn: Text): Number =
+    If(
+        IsEmpty(Filter(fx_KanbanMandril, PartNumber = pn)),
+        Blank(),
+        Max(Filter(fx_KanbanMandril, PartNumber = pn), Capacidade)
+    );

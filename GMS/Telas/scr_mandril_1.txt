@@ -8,6 +8,8 @@ Screens:
             ctxAgora: Now(),
             ctxModalSetupMand: false,
             ctxModalCarretelMand: false,
+            ctxModal2CarrMand: false,
+            ctx2CarrMandIdC1: Blank(),
             ctxDesmoldanteMand: "",
             ctxModalTurnoMand: false,
             ctxModalCorrigirMand: false,
@@ -1475,12 +1477,19 @@ Screens:
             OnSelect: |-
               =Set(varProcessando, true);
               Refresh(ficha_producao);
+              Refresh(CarreteisMandril);
               With(
                   {
                       _r: LookUp(ficha_producao, ID = varFichaAtiva.ID),
                       _agora: Now(),
                       _consumo: fx_Num(inp_QtdMand_2.Text),
-                      _cod: Coalesce(varMandrilSelecionado.PartNumber, varFichaAtiva.cod_mandril)
+                      _cod: Coalesce(varMandrilSelecionado.PartNumber, varFichaAtiva.cod_mandril),
+                      // Carretel de entrada achado pela OP (sobrevive a reabrir o app); varCarretelMpMand só como reserva.
+                      _carrMP: If(
+                          IsBlank(LookUp(CarreteisMandril, Status = "Em uso" && OP_solda = Text(varFichaAtiva.ID)).ID),
+                          LookUp(CarreteisMandril, Title = varCarretelMpMand),
+                          LookUp(CarreteisMandril, Status = "Em uso" && OP_solda = Text(varFichaAtiva.ID))
+                      )
                   },
                   With(
                       {
@@ -1488,7 +1497,12 @@ Screens:
                           _carretelSaida: varFichaAtiva.'Carretel Saida',
                           _idFicha: varFichaAtiva.ID,
                           _turno: fx_TurnoEm(_agora),
-                          _carrMP: LookUp(CarreteisMandril, Title = varCarretelMpMand),
+                          _resto: If(
+                              IsBlank(_carrMP.ID),
+                              0,
+                              Max(0, _consumo - Coalesce(_carrMP.quantidade_metros, 0))
+                          ),
+                          _car2: LookUp(CarreteisMandril, ID = cmb_2CarrMand_2.Selected.ID),
                           _diam: IfError(
                               Value(Substitute(Upper(Coalesce(_cod, "")), "FM", "")) / 1000,
                               Blank()
@@ -1504,7 +1518,8 @@ Screens:
                                   IsBlank(_carrMP),
                                   0,
                                   Max(0, Coalesce(_carrMP.quantidade_metros, 0) - _consumo)
-                              )
+                              ),
+                              _sobra2: Coalesce(_car2.quantidade_metros, 0) - _resto
                           },
                           If(
                               IsBlank(_r.ID),
@@ -1521,6 +1536,24 @@ Screens:
                               Set(varProcessando, false),
                               !fx_MetragemOk(_consumo),
                               Notify("Informe a quantidade soldada (maior que zero) antes de enviar para o Tubo.", NotificationType.Warning, 8000);
+                              Set(varProcessando, false),
+                              _resto > 0 && IsBlank(_car2.ID),
+                              ClearCollect(colCarreteisMpMand, CarreteisMandril);
+                              UpdateContext({ctxModal2CarrMand: true, ctx2CarrMandIdC1: _carrMP.ID});
+                              Set(varProcessando, false),
+                              _resto > 0 && (_car2.Status <> "Cheio" || _car2.cod_mandril <> _cod || _car2.ID = _carrMP.ID),
+                              ClearCollect(colCarreteisMpMand, CarreteisMandril);
+                              Notify("O 2º carretel não está mais disponível. Escolha outro.", NotificationType.Warning, 8000);
+                              Set(varProcessando, false),
+                              _resto > 0 && _sobra2 < 0,
+                              Notify(
+                                  "A metragem passou dos dois carretéis (soldado " & fx_MetrosUn(_consumo) &
+                                  "; " & _carrMP.Title & " tem " & fx_MetrosUn(_carrMP.quantidade_metros) &
+                                  " e " & _car2.Title & " tem " & fx_MetrosUn(_car2.quantidade_metros) &
+                                  "). Confira a quantidade soldada.",
+                                  NotificationType.Warning,
+                                  8000
+                              );
                               Set(varProcessando, false),
                               Patch(
                                   ficha_producao,
@@ -1585,7 +1618,7 @@ Screens:
                                           turno: _turno,
                                           bitola: _bitola,
                                           metros: _consumo - _ja,
-                                          sobra: _sobra,
+                                          sobra: If(_resto > 0, Max(0, _sobra2), _sobra),
                                           carretel: _carretelSaida,
                                           recurso: _posto,
                                           operador: cmb_OperadorMand_2.Selected.Nome
@@ -1660,6 +1693,66 @@ Screens:
                                           )
                                       )
                                   );
+                                  // 2º carretel (a OP passou do carretel 1): vira Vazio e devolve o ferro, ou volta Cheio com a sobra.
+                                  If(
+                                      _resto > 0 && !IsBlank(_car2.ID),
+                                      If(
+                                          _sobra2 <= 0,
+                                          Patch(
+                                              CarreteisMandril,
+                                              _car2,
+                                              {
+                                                  Status: "Vazio",
+                                                  quantidade_metros: Blank(),
+                                                  cod_mandril: Blank(),
+                                                  Bitola: Blank(),
+                                                  OP_extrusora: Blank(),
+                                                  operador_extrusora: Blank(),
+                                                  OP_solda: Text(_idFicha),
+                                                  data_consumo: _agora
+                                              }
+                                          ),
+                                          Patch(
+                                              CarreteisMandril,
+                                              _car2,
+                                              {
+                                                  Status: "Cheio",
+                                                  quantidade_metros: _sobra2,
+                                                  OP_solda: Text(_idFicha),
+                                                  data_consumo: _agora
+                                              }
+                                          )
+                                      );
+                                      If(
+                                          !IsEmpty(Errors(CarreteisMandril)),
+                                          Notify(
+                                              "OP enviada, mas a baixa do 2º carretel " & _car2.Title & " NÃO gravou: " &
+                                              First(Errors(CarreteisMandril)).Message,
+                                              NotificationType.Error,
+                                              10000
+                                          ),
+                                          If(
+                                              _sobra2 <= 0 && !IsBlank(_car2.carretel_processo),
+                                              With(
+                                                  { _p2: LookUp(lista_carreteis, Title = _car2.carretel_processo) },
+                                                  If(
+                                                      !IsBlank(_p2.ID) && _p2.op = "MANDRIL",
+                                                      Patch(lista_carreteis, _p2, {op: Blank(), etapa_processo: Blank()});
+                                                      If(
+                                                          !IsEmpty(Errors(lista_carreteis)),
+                                                          Notify(
+                                                              "OP enviada, mas o carretel de ferro " & _car2.carretel_processo &
+                                                              " continua travado: " & First(Errors(lista_carreteis)).Message &
+                                                              ". Libere em Liberar carretel.",
+                                                              NotificationType.Error,
+                                                              12000
+                                                          )
+                                                      )
+                                                  )
+                                              )
+                                          )
+                                      )
+                                  );
                                   Patch(
                                       colPostosMandril,
                                       LookUp(colPostosMandril, Posto = _posto),
@@ -1673,6 +1766,8 @@ Screens:
                                   );
                                   Set(varUltimoLote3, Trim(inp_LoteMand_2.Text));
                                   Set(varCarretelMpMand, "");
+                                  UpdateContext({ctxModal2CarrMand: false, ctx2CarrMandIdC1: Blank()});
+                                  Reset(cmb_2CarrMand_2);
                                   Set(varProduzindo, false);
                                   Set(varFichaAtiva, Blank());
                                   Select(btn_CarregarPostoMand_2);
@@ -2138,7 +2233,7 @@ Screens:
             Font: =fx_FonteFamilia
             Height: =26
             Size: =fx_FonteApoio
-            Text: ="Versão 0.6.0"
+            Text: ="Versão 0.7.0"
             Width: =183
             X: =1168
             Y: =710
@@ -4105,3 +4200,197 @@ Screens:
             Width: =1
             X: =1364
             Y: =764
+      - cntr_2CarrMand_2:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =fx_CorOverlay
+            Height: =768
+            Visible: =ctxModal2CarrMand
+            Width: =1366
+          Children:
+            - btn_Bg2CarrMand_2:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Fill: =Color.Transparent
+                  Font: =fx_FonteFamilia
+                  Height: =768
+                  HoverFill: =Color.Transparent
+                  PressedFill: =Color.Transparent
+                  Text: =""
+                  Width: =1366
+            - btn_Card2CarrMand_2:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =fx_CorBorda
+                  BorderThickness: =1
+                  DisplayMode: =DisplayMode.View
+                  Fill: =fx_CorSuperficie
+                  Font: =fx_FonteFamilia
+                  Height: =330
+                  HoverFill: =fx_CorSuperficie
+                  PressedFill: =fx_CorSuperficie
+                  RadiusBottomLeft: =fx_RaioG
+                  RadiusBottomRight: =fx_RaioG
+                  RadiusTopLeft: =fx_RaioG
+                  RadiusTopRight: =fx_RaioG
+                  Text: =""
+                  Width: =760
+                  X: =303
+                  Y: =174
+            - lbl_Titulo2CarrMand_2:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTexto
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =34
+                  Size: =fx_FonteTitulo
+                  Text: ="Passou do carretel " & LookUp(colCarreteisMpMand, ID = ctx2CarrMandIdC1).Title
+                  Width: =700
+                  X: =333
+                  Y: =198
+            - lbl_Sub2CarrMand_2:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorTextoSuave
+                  Font: =fx_FonteFamilia
+                  Height: =72
+                  Size: =fx_FonteCorpo
+                  Text: |-
+                    =With(
+                        {
+                            _c1: LookUp(colCarreteisMpMand, ID = ctx2CarrMandIdC1),
+                            _s: fx_Num(inp_QtdMand_2.Text)
+                        },
+                        "Metragem soldada " & fx_MetrosUn(_s) & ". O carretel " & _c1.Title &
+                        " tinha " & fx_MetrosUn(_c1.quantidade_metros) & ". Faltam " &
+                        fx_MetrosUn(Max(0, _s - _c1.quantidade_metros)) &
+                        " — escolha o 2º carretel (cheio, do mesmo mandril)."
+                    )
+                  Width: =700
+                  X: =333
+                  Y: =240
+            - lbl_Rot2CarrMand_2:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =fx_CorRotulo
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  Height: =18
+                  PaddingLeft: =0
+                  Size: =fx_FonteApoio
+                  Text: ="2º CARRETEL (MAIS ANTIGO PRIMEIRO) *"
+                  Width: =700
+                  X: =333
+                  Y: =334
+            - cmb_2CarrMand_2:
+                Control: Classic/ComboBox@2.4.0
+                Properties:
+                  AccessibleLabel: ="Segundo carretel de mandril a consumir"
+                  BorderColor: =fx_CorBorda
+                  ChevronBackground: =Color.Transparent
+                  ChevronFill: =fx_CorRotulo
+                  ChevronHoverBackground: =fx_CorFundo
+                  ChevronHoverFill: =fx_CorRotulo
+                  DisplayFields: =["Rotulo"]
+                  Font: =fx_FonteFamilia
+                  Height: =fx_AlturaCampo
+                  HoverFill: =fx_CorInfoSuave
+                  InputTextPlaceholder: ="Escolha o 2º carretel..."
+                  Items: |-
+                    =AddColumns(
+                        Sort(
+                            Filter(
+                                colCarreteisMpMand,
+                                Status = "Cheio",
+                                cod_mandril = Coalesce(varMandrilSelecionado.PartNumber, varFichaAtiva.cod_mandril),
+                                ID <> ctx2CarrMandIdC1
+                            ),
+                            data_enchimento,
+                            SortOrder.Ascending
+                        ),
+                        Rotulo,
+                        Title & " · " & fx_MetrosUn(quantidade_metros)
+                    )
+                  PressedColor: =fx_CorSuperficie
+                  PressedFill: =fx_CorInfo
+                  SearchFields: =["Rotulo"]
+                  SelectMultiple: =false
+                  SelectionColor: =fx_CorInfo
+                  SelectionFill: =fx_CorInfoSuave
+                  Size: =fx_FonteCorpo
+                  Width: =440
+                  X: =333
+                  Y: =356
+            - lbl_Status2CarrMand_2:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =If(IsBlank(cmb_2CarrMand_2.Selected.ID), fx_CorAlerta, fx_CorOK)
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Semibold
+                  Height: =44
+                  Size: =fx_FonteCorpo
+                  Text: |-
+                    =If(
+                        IsBlank(cmb_2CarrMand_2.Selected.ID),
+                        "Escolha um carretel cheio.",
+                        "Saldo neste carretel: " & fx_MetrosUn(cmb_2CarrMand_2.Selected.quantidade_metros)
+                    )
+                  Width: =240
+                  X: =793
+                  Y: =356
+            - btn_Cancelar2CarrMand_2:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =fx_CorBorda
+                  BorderThickness: =1
+                  Color: =fx_CorTextoSuave
+                  Fill: =fx_CorSuperficie
+                  Font: =fx_FonteFamilia
+                  Height: =fx_AlturaAcaoS
+                  HoverFill: =fx_CorFundo
+                  OnSelect: |-
+                    =Reset(cmb_2CarrMand_2);
+                    UpdateContext({ctxModal2CarrMand: false, ctx2CarrMandIdC1: Blank()})
+                  PressedFill: =fx_CorFundo
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteCorpo
+                  Text: ="Cancelar"
+                  Width: =180
+                  X: =593
+                  Y: =430
+            - btn_Confirmar2CarrMand_2:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =Color.Transparent
+                  BorderThickness: =0
+                  Color: =fx_CorSuperficie
+                  DisabledFill: =fx_CorBorda
+                  DisplayMode: |-
+                    =If(
+                        !varProcessando && !IsBlank(cmb_2CarrMand_2.Selected.ID),
+                        DisplayMode.Edit,
+                        DisplayMode.Disabled
+                    )
+                  Fill: =fx_CorOK
+                  Font: =fx_FonteFamilia
+                  FontWeight: =FontWeight.Bold
+                  Height: =fx_AlturaAcaoS
+                  HoverFill: =ColorFade(fx_CorOK, -20%)
+                  OnSelect: =Select(btn_EnviarMand_2)
+                  PressedFill: =ColorFade(fx_CorOK, -30%)
+                  RadiusBottomLeft: =fx_RaioS
+                  RadiusBottomRight: =fx_RaioS
+                  RadiusTopLeft: =fx_RaioS
+                  RadiusTopRight: =fx_RaioS
+                  Size: =fx_FonteCorpo
+                  Text: ="Confirmar e enviar"
+                  Width: =240
+                  X: =793
+                  Y: =430
