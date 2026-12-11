@@ -1,0 +1,7 @@
+# Pendentes: 28 fichas de janeiro sem extração e ficha 2611 (06/11/2026), proposta sem gravar
+## 27 fichas de janeiro (793, 816, 824, 846, 871, 888, 897, 906, 916, 925, 927, 929, 932, 966, 980, 994, 997, 1005, 1007, 1012, 1015, 1017, 1100, 1109, 1121, 1123, 1125)
+Todas param na vulcanização (debandagem e extração vazias ou 0). 27 das 28 têm a OP lançada no SAP em janeiro (boa produção), então a debandagem e a extração aconteceram e não foram registradas; 11 têm o fim da vulcanização no mesmo minuto (01-21 19:18 a 19:47; 01-15 20:04 e 20:05), sinal de fechamento em lote.
+Proposta por ficha: debandagem = quantidade da vulcanização; extração = vulcanização x 0,97 (12,6 mil m no total); fim da debandagem = fim da vulcanização + 271 min; fim da extração = fim da debandagem + 175 min (substitui 04:00:00Z onde havia); operadores da debandagem e da extração estimados pelo turno do horário (marca na observação da trançagem). 54 quantidades, 54 datas, 54 operadores.
+Fora: ficha 1047 (a OP 27599322 não tem lançamento no SAP em janeiro a março: provável sucata ou fora do SAP).
+## Ficha 2611 (outubro/maio, FC735-10, OP 29049022)
+A extração 536,7 é exatamente o SAP da OP em maio. Mandril, tubo, trançagem, cobertura, bandagem, vulcanização e debandagem (460/460/700/770/770/770/770) não fecham com ela. Proposta pelo SAP: mandril 544, tubo 544, trançagem 541, cobertura 537, bandagem 537, vulcanização 537, debandagem 537 (cadeia anterior = seguinte + refugo; todos abaixo de 1,2x o lote 460).

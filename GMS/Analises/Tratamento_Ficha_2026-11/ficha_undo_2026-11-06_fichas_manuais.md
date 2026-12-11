@@ -1,0 +1,2 @@
+# Desfazer: 30 fichas criadas à mão em outubro (06/11/2026), aprovado "Sim, aprovar"
+Datas deslocadas em dias inteiros em todos os campos de data da ficha (307 campos em 10 fichas). Para desfazer, somar o inverso dos dias: 4034 +9; 4035 +13; 4037 +13; 4038 -7; 4043 -5; 4044 +71; 4045 -4; 4019 -4; 4054 +7; 4085 +6. A marca na observação da trançagem das 30 fichas (4018 a 4089) pode ser removida do texto.

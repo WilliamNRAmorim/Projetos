@@ -1,0 +1,4 @@
+# Janeiro e fevereiro/2026: segunda rodada (05/11/2026), sem gravar
+Mesma regra de março e abril (quantidade em cadeia com tolerância 1,5x o lote; etapas com data de fim e quantidade vazia estimadas pela anterior; operadores estimados por etapa e turno do horário real do fim; marca na observação da trançagem com os originais). As fichas reconstruídas não entram.
+## Janeiro (292 originais): Q 4 campos; E 209 campos (tr 42, cob 42, band 50, vulc 75; 100,4 mil m); Op 1.503 células (29 parciais + 1.474 estimadas); sem data para estimar o operador: 17 células. Previsão: operadores 35,2% -> 99,2%; qtd coerente 98,6% -> 99,3%; ficha 100% saudável 0% -> 93,5%.
+## Fevereiro (295 originais): Q 9 campos; E 130 campos (tr 41, cob 36, band 36, vulc 16, tubo 1; 67,5 mil m); Op 1.441 células (42 parciais + 1.399 estimadas); sem data: 3 células. Previsão: operadores 39,2% -> 99,9%; qtd coerente 97,3% -> 97,6%; ficha 100% saudável 0% -> 96,6%.

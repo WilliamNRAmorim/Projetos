@@ -1,0 +1,3 @@
+# Desfazer: janeiro e fevereiro/2026, segunda rodada (05/11/2026), aprovado "Sim, os dois"
+Gravados: lote E (quantidades estimadas em etapas com data de fim e quantidade vazia; valor antigo vazio ou 0; desfazer = limpar o campo ou restaurar a versão anterior do item) e lote Op (operadores estimados pelo turno; os originais ficam na observação da trançagem de cada ficha: "Originais: ...").
+NÃO gravados (ficaram para decisão do William por já estarem pendentes): lote Q de janeiro (830 f6 530->882; 830 f14 520->882; 830 f22 520->880; 944 f14 7000->700) e de fevereiro (1173 f14 4400->325; 1211 f14 5300->530; 1214 f6 1->700; 1315 f22 5->802; 1327 f22 2->250; 1438 f22 4->700; 1470 f33 100->1015; 1484 f33 20->500; 1499 f33 20->650). As fichas dessas 13 ficaram sem o lote E.

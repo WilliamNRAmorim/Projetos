@@ -1,0 +1,11 @@
+# Pendências finais (06/11/2026), proposta sem gravar
+## 1) Datas de fim ausentes (20 fichas de janeiro, 2 de fevereiro com extração sem data, 1 de fevereiro com bandagem sem data)
+Fonte da data: inspeção da cabine quando a OP tem (873, 1327, 1357); senão a data do 1º lançamento no SAP, às 12:00, desde que seja pelo menos 60 min depois do fim da última etapa; senão fim da última etapa + 175 min (regra R4). Ficha 1457: bandagem = fim da cobertura + 57 min.
+873 -> 01-14 22:10 (inspeção); 885 -> 01-14 12:00; 889 -> 01-14 12:00; 891 -> 01-13 22:35; 894 -> 01-14 12:00; 896 -> 01-14 12:00; 899 -> 01-14 12:00; 967 -> 01-20 12:00; 972 -> 01-20 15:40; 976 -> 01-23 12:00; 995 -> 01-23 12:00; 1003 -> 01-23 08:53; 1009 -> 01-23 12:00; 1010 -> 01-23 12:00; 1021 -> 01-23 12:00; 1023 -> 01-23 20:08; 1030 -> 01-23 20:03; 1066 -> 01-28 11:26; 1130 -> 01-31 12:00; 1135 -> 01-31 20:33; 1327 -> 02-17 10:15 (inspeção); 1357 -> 02-21 10:58 (inspeção); 1457 bandagem -> 02-26 09:13 (horários locais).
+Mais 15 operadores da extração estimados pelo turno do horário e, nas fichas 873, 885, 889, 891, 894, 896 e 899, a quantidade da extração (45 m, digitação) passa a 0,97 x a última etapa (679; 485; 485; 388; 389,9; 388; 727,5).
+## 2) Fichas 2735 e 4036
+4036 (OP 29276154, criada 16/10) copia datas e operadores da 2735 (OP 29115544, criada 08/06). O SAP lançou as duas OPs em 15/06 (29115544 com 723,1 m e 29276154 com 499,8 m = a extração da 4036). A 2735 está certa. A 4036 não: proposta pela cadeia do SAP: mandril 515, tubo 515, trançagem 507, cobertura 500, bandagem 500, vulcanização 500, debandagem 500 (extração 499,8). Datas e operadores copiados ficam, marcados como estimativa.
+## 3) Ficha 1047 (OP 27599322, que não existe no SAP)
+Título "OP-1047" (manual), GH781-12, 400 m, vulcanização terminou em 28/01 21:03. Candidata: OP 27528690 (GH781-12, 400,0 m exatos, lançada no SAP em 30/01), hoje uma ficha reconstruída (4322). Proposta: OP da 1047 passa a 27528690; completar debandagem 400 e extração 388, fim da debandagem 29/01 01:34 e da extração 30/01 12:00, operadores estimados; apagar a reconstruída 4322 (evita duplicar).
+## 4) Outubro e novembro
+Outubro: só 1 OP do SAP sem ficha (30482097, 66,8 m, não vale ficha); ficha 4094: operador "Luis Augusto Alves Oliveira" (teste) -> estimado por turno. Novembro: todas as 5 OPs do SAP até 03/11 já têm ficha.
