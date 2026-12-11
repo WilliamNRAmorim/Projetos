@@ -1,0 +1,856 @@
+Screens:
+  Transbordo:
+    Properties:
+      LoadingSpinnerColor: =RGBA(56, 96, 178, 1)
+    Children:
+      - Rectangle1_6:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Fill: =RGBA(227, 1, 15, 1)
+            Height: =57
+            Width: =1366
+      - Label2_7:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Color: =RGBA(255, 255, 255, 1)
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Bold
+            Height: =57
+            Size: =22
+            Text: ="Transbordo W03"
+            Width: =683
+            X: =327
+      - Image2_5:
+          Control: Image@2.2.3
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Height: =57
+            Image: =danfoss
+            Width: =107
+            X: =1259
+      - Icon1_4:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Color: =RGBA(255, 255, 255, 1)
+            Height: =42
+            Icon: =Icon.BackArrow
+            OnSelect: =Back()
+            Width: =42
+            X: =10
+            Y: =7
+      - ctnr_novo_recebimento_1:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(245, 245, 245, 1)
+            Height: =711
+            Width: =1366
+            Y: =57
+          Children:
+            - Label7_16:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Palete"
+                  X: =10
+            - Label7_17:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Local"
+                  X: =364
+            - Label7_22:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Buscar material"
+                  Width: =191
+                  X: =1118
+            - txt_id_palete_1:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(149, 149, 149, 1)
+                  BorderThickness: =1
+                  Default: =
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  OnChange: =SetFocus(txt_local_descarga_1)
+                  X: =10
+                  Y: =19
+            - txt_local_descarga_1:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(149, 149, 149, 1)
+                  BorderThickness: =1
+                  Default: =
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =270
+                  X: =364
+                  Y: =19
+            - txt_busca_material_1:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(221, 79, 14, 1)
+                  BorderThickness: =1
+                  Default: =
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =191
+                  X: =1118
+                  Y: =19
+            - btn_gravar_produto_10:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =110
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(227, 1, 15, 1), -20%)
+                  OnSelect: |-
+                    =If(
+                        IsBlank(txt_id_palete_1.Text) ||
+                        IsBlank(txt_local_descarga_1.Text) ||
+                        IsBlank(txt_produto_1.Text) ||
+                        IsBlank(txt_quantidade_1.Text),
+                        Notify(
+                            "Preenchimento incompleto! Todos os campos devem ser informados.",
+                            NotificationType.Error,
+                            4000
+                        ),
+
+                        // Manter so numeros, ponto e virgula
+                        Set(
+                            qtd,
+                            Concat(
+                                Split(txt_quantidade_1.Text, ""),
+                                If(IsNumeric(Value) || Value = "," || Value = ".", Value, "")
+                            )
+                        );
+                        // Aceita ponto e virgula: com os dois juntos (1.234,5), o ultimo e o decimal
+                        Set(
+                            qtd,
+                            If(
+                                "," in qtd && "." in qtd,
+                                If(
+                                    IsMatch(qtd, "[0-9]{1,3}(\.[0-9]{3})+,[0-9]+", MatchOptions.Complete),
+                                    Substitute(Substitute(qtd, ".", ""), ",", "."),
+                                    IsMatch(qtd, "[0-9]{1,3}(,[0-9]{3})+\.[0-9]+", MatchOptions.Complete),
+                                    Substitute(qtd, ",", ""),
+                                    qtd
+                                ),
+                                Substitute(qtd, ",", ".")
+                            )
+                        );
+
+                        If(
+                            !IsMatch(qtd, "[0-9]+(\.[0-9]{1,3})?", MatchOptions.Complete),
+                            Notify(
+                                "Quantidade invalida. Use 100, 7.5, 7,5 ou 245,93 (ate 3 casas).",
+                                NotificationType.Error,
+                                4000
+                            ),
+
+                            // Tirar o P da etiqueta
+                            Set(
+                                produto_ajustado,
+                                Upper(
+                                    If(
+                                        Left(Upper(txt_produto_1.Text), 1) = "P",
+                                        Mid(txt_produto_1.Text, 2),
+                                        txt_produto_1.Text
+                                    )
+                                )
+                            );
+
+                            Set(
+                                varRegistroTransbordo,
+                                IfError(
+                                    Patch(
+                                        Transbordo_W03,
+                                        Defaults(Transbordo_W03),
+                                        {
+                                            Produto: produto_ajustado,
+                                            Quantidade: Value(qtd, "en-US"),
+                                            Palete: txt_id_palete_1.Text,
+                                            Local: txt_local_descarga_1.Text
+                                        }
+                                    ),
+                                    Blank()
+                                )
+                            );
+
+                            If(
+                                IsBlank(varRegistroTransbordo.ID),
+                                Notify("Erro ao gravar o produto. Tente novamente.", NotificationType.Error, 4000),
+
+                                // Acrescentar so o registro novo, sem recarregar 2000 linhas
+                                Collect(filtro_transb, varRegistroTransbordo);
+                                Reset(txt_produto_1);
+                                Reset(txt_quantidade_1);
+                                Set(qtd, Blank());
+                                SetFocus(txt_produto_1);
+                                Set(playAudio, true);
+                                Reset(Audio1)
+                            )
+                        )
+                    )
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Gravar produto"
+                  Width: =119
+                  X: =668
+                  Y: =19
+            - btn_proximo_palete_1:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(50, 86, 160, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =110
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(50, 86, 160, 1), -20%)
+                  OnSelect: |-
+                    =//Reset(txt_local_descarga);
+                    Reset(txt_id_palete_1);
+                    Reset(txt_produto_1);
+                    Reset(txt_quantidade_1);
+                    Reset(txt_busca_material_1);
+                    Reset(txt_local_descarga_1);
+                    SetFocus(txt_id_palete_1);
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Novo palete"
+                  Width: =119
+                  X: =816
+                  Y: =19
+            - Label7_25:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Produto"
+                  X: =10
+                  Y: =70
+            - Label7_26:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Quantidade"
+                  X: =364
+                  Y: =70
+            - txt_produto_1:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(149, 149, 149, 1)
+                  BorderThickness: =1
+                  Default: =
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  OnChange: =SetFocus(txt_quantidade_1)
+                  X: =10
+                  Y: =89
+            - txt_quantidade_1:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(149, 149, 149, 1)
+                  BorderThickness: =1
+                  Default: =""
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  OnChange: =Select(btn_gravar_produto_10)
+                  Width: =270
+                  X: =364
+                  Y: =89
+            - Label6_38:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Color: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Palete"
+                  Width: =115
+                  X: =10
+                  Y: =141
+            - Label6_39:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Color: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Produto"
+                  Width: =205
+                  X: =125
+                  Y: =141
+            - Label6_42:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Color: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Quantidade"
+                  Width: =304
+                  X: =330
+                  Y: =141
+            - Gallery2_2:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  BorderColor: =RGBA(255, 0, 0, 1)
+                  BorderThickness: =1
+                  Height: =532
+                  Items: "=Sort(filtro_transb, Value(Palete), SortOrder.Descending)\r\n    \r\n/*If(\r\n    IsBlank(txt_busca_material_1.Text)\r\n,\r\n    Sort(Transbordo_W03, ID, SortOrder.Descending)\r\n,\r\n    Sort(\r\n        Filter(\r\n            Transbordo_W03,\r\n            Produto = txt_busca_material_1.Text,\r\n            Lower(txt_busca_material_1.Text) in Lower(Produto)\r\n        ),\r\n        ID, SortOrder.Descending)\r\n)*/\r\n\r\n/*\r\nIf(\r\n    IsBlank(txt_busca_material_1.Text) && IsBlank(txt_busca_palete_2.Text),\r\n    Sort(Transbordo_W03, ID, SortOrder.Descending),\r\n    Sort(\r\n        Filter(\r\n            Transbordo_W03,\r\n            (IsBlank(txt_busca_material_1.Text) || Lower(txt_busca_material_1.Text) in Lower(Produto)) &&\r\n            (IsBlank(txt_busca_palete_2.Text) || Lower(txt_busca_palete_2.Text) in Lower(Palete))\r\n        ),\r\n        ID, SortOrder.Descending\r\n    )\r\n)*/\r\n"
+                  TemplateSize: =33
+                  Width: =624
+                  X: =10
+                  Y: =169
+                Children:
+                  - Label4_14:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Text: =ThisItem.Palete
+                        Width: =109
+                  - Label4_16:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Text: =ThisItem.Produto
+                        Tooltip: =ThisItem.Created & " por " & ThisItem.'Created By'.DisplayName
+                        Width: =187
+                        X: =109
+                  - Label4_17:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Text: =ThisItem.Quantidade
+                        Width: =146
+                        X: =314
+                  - Icon4_1:
+                      Control: Classic/Icon@2.5.0
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Color: =RGBA(39, 113, 194, 1)
+                        Height: =23
+                        Icon: =Icon.Draw
+                        OnSelect: |-
+                          =Set(id_item, ThisItem.ID);
+                          Set(vis_edita_item_1, true);
+                        Width: =23
+                        X: =537
+                  - Icon2_1:
+                      Control: Classic/Icon@2.5.0
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Color: =RGBA(255, 0, 0, 1)
+                        Height: =23
+                        Icon: =Icon.Blocked
+                        OnSelect: |-
+                          =Set(id, ThisItem.ID);
+
+                          Set(vis_ctnr_excluir_1, true)
+                        Width: =26
+                        X: =574
+            - Label7_24:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Buscar palete"
+                  Width: =137
+                  X: =1118
+                  Y: =70
+            - txt_busca_palete_2:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(221, 79, 14, 1)
+                  BorderThickness: =1
+                  Default: =
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =191
+                  X: =1118
+                  Y: =89
+            - Button6:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(56, 96, 178, 1)
+                  Font: =Font.'Open Sans'
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                  OnSelect: |-
+                    =// Buscar tambem o que outros aparelhos gravaram
+                    Refresh(Transbordo_W03);
+
+                    If(
+                       IsBlank(txt_busca_material_1.Text) && IsBlank(txt_busca_palete_2.Text)
+                    ,
+                        ClearCollect(
+                            filtro_transb,
+                            FirstN(
+                                Sort(
+                                    Transbordo_W03,
+                                    ID,
+                                    SortOrder.Descending
+                                ),
+                                2000
+                            )
+                        );
+                    ,
+
+                        ClearCollect(
+                            filtro_transb,
+                            Filter(
+                                Transbordo_W03,
+                                (IsBlank(txt_busca_material_1.Text) || Produto = txt_busca_material_1.Text) &&
+                                (IsBlank(txt_busca_palete_2.Text) || Palete = txt_busca_palete_2.Text)
+                                //(IsBlank(txt_busca_palete_2.Text) || txt_busca_palete_2.Text) in Palete))
+                            )
+                        );
+                    )
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Procurar"
+                  Width: =191
+                  X: =1118
+                  Y: =141
+            - Audio1:
+                Control: Audio@2.3.1
+                Properties:
+                  AutoStart: =playAudio
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Fill: =RGBA(56, 96, 178, 1)
+                  Media: ='car-horn-beep-beep-two-beeps-honk-honk-6188'
+                  OnEnd: =Set(playAudio, false);
+                  Start: =playAudio
+                  Visible: =false
+                  X: =867
+                  Y: =636
+            - Button10:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(56, 96, 178, 1)
+                  Font: =Font.'Open Sans'
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                  OnSelect: |-
+                    =Set(playAudio, true);
+                    Reset(Audio1);
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Visible: =false
+                  X: =984
+                  Y: =583
+      - ctnr_edita_registro_1:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(241, 244, 249, 0.9)
+            Height: =768
+            Visible: =vis_edita_item_1
+            Width: =1366
+          Children:
+            - Gallery3_1:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  BorderColor: =RGBA(255, 0, 0, 1)
+                  BorderThickness: =2
+                  Fill: =RGBA(241, 244, 249, 1)
+                  Items: |-
+                    =//Filter(col_transbordo, ID = id_item)
+                    Filter(Transbordo_W03, ID = id_item)
+                  ShowScrollbar: =false
+                  TemplateSize: =545
+                  Width: =1087
+                  X: =156
+                  Y: =104
+                Children:
+                  - Label7_15:
+                      Control: Label@2.5.1
+                      Properties:
+                        Align: =Align.Center
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Fill: =RGBA(202, 202, 202, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =53
+                        OnSelect: =Select(Parent)
+                        Size: =18
+                        Text: ="Editar dados do registro"
+                        Width: =1077
+                  - Label11_8:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =33
+                        OnSelect: =Select(Parent)
+                        Text: ="Palete"
+                        X: =184
+                        Y: =161
+                  - Label11_9:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =33
+                        OnSelect: =Select(Parent)
+                        Text: ="Local de descarga"
+                        Width: =200
+                        X: =558
+                        Y: =161
+                  - txt_novo_palete_1:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        BorderColor: =RGBA(202, 202, 202, 1)
+                        Default: =ThisItem.Palete
+                        Font: =Font.'Open Sans'
+                        Height: =50
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
+                        OnSelect: =Select(Parent)
+                        Size: =15
+                        X: =184
+                        Y: =194
+                  - txt_novo_local_1:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        BorderColor: =RGBA(202, 202, 202, 1)
+                        Default: =ThisItem.Local
+                        Font: =Font.'Open Sans'
+                        Height: =50
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
+                        OnSelect: =Select(Parent)
+                        Size: =15
+                        X: =558
+                        Y: =194
+                  - Label11_10:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =33
+                        OnSelect: =Select(Parent)
+                        Text: ="Produto"
+                        X: =184
+                        Y: =263
+                  - Label11_11:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =33
+                        OnSelect: =Select(Parent)
+                        Text: ="Quantidade"
+                        X: =558
+                        Y: =263
+                  - txt_novo_produto_1:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        BorderColor: =RGBA(202, 202, 202, 1)
+                        Default: =ThisItem.Produto
+                        Font: =Font.'Open Sans'
+                        Height: =50
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
+                        OnSelect: =Select(Parent)
+                        Size: =15
+                        X: =184
+                        Y: =296
+                  - txt_nova_qtd_1:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        BorderColor: =RGBA(202, 202, 202, 1)
+                        Default: =ThisItem.Quantidade
+                        Font: =Font.'Open Sans'
+                        Height: =50
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
+                        OnSelect: =Select(Parent)
+                        Size: =15
+                        X: =558
+                        Y: =296
+                  - btn_gravar_recebimento_5:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =ColorFade(Self.Fill, -15%)
+                        Color: =RGBA(255, 255, 255, 1)
+                        DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                        Fill: =RGBA(54, 176, 75, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =66
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =ColorFade(RGBA(54, 176, 75, 1), -20%)
+                        OnSelect: |-
+                          =If(
+                              IsBlank(txt_novo_palete_1.Text) ||
+                              IsBlank(txt_novo_local_1.Text) ||
+                              IsBlank(txt_novo_produto_1.Text) ||
+                              IsBlank(txt_nova_qtd_1.Text),
+                              Notify(
+                                  "Preenchimento incompleto! Todos os campos devem ser informados.",
+                                  NotificationType.Error,
+                                  4000
+                              ),
+
+                              // Manter so numeros, ponto e virgula
+                              Set(
+                                  qtd,
+                                  Concat(
+                                      Split(txt_nova_qtd_1.Text, ""),
+                                      If(IsNumeric(Value) || Value = "," || Value = ".", Value, "")
+                                  )
+                              );
+                              // Aceita ponto e virgula: com os dois juntos (1.234,5), o ultimo e o decimal
+                              Set(
+                                  qtd,
+                                  If(
+                                      "," in qtd && "." in qtd,
+                                      If(
+                                          IsMatch(qtd, "[0-9]{1,3}(\.[0-9]{3})+,[0-9]+", MatchOptions.Complete),
+                                          Substitute(Substitute(qtd, ".", ""), ",", "."),
+                                          IsMatch(qtd, "[0-9]{1,3}(,[0-9]{3})+\.[0-9]+", MatchOptions.Complete),
+                                          Substitute(qtd, ",", ""),
+                                          qtd
+                                      ),
+                                      Substitute(qtd, ",", ".")
+                                  )
+                              );
+
+                              If(
+                                  !IsMatch(qtd, "[0-9]+(\.[0-9]{1,3})?", MatchOptions.Complete),
+                                  Notify(
+                                      "Quantidade invalida. Use 100, 7.5, 7,5 ou 245,93 (ate 3 casas).",
+                                      NotificationType.Error,
+                                      4000
+                                  ),
+
+                                  // Tirar o P da etiqueta
+                                  Set(
+                                      produto_ajustado,
+                                      Upper(
+                                          If(
+                                              Left(Upper(txt_novo_produto_1.Text), 1) = "P",
+                                              Mid(txt_novo_produto_1.Text, 2),
+                                              txt_novo_produto_1.Text
+                                          )
+                                      )
+                                  );
+
+                                  Set(
+                                      varRegistroTransbordo,
+                                      IfError(
+                                          Patch(
+                                              Transbordo_W03,
+                                              LookUp(Transbordo_W03, ID = id_item),
+                                              {
+                                                  Produto: produto_ajustado,
+                                                  Quantidade: Value(qtd, "en-US"),
+                                                  Palete: txt_novo_palete_1.Text,
+                                                  Local: txt_novo_local_1.Text
+                                              }
+                                          ),
+                                          Blank()
+                                      )
+                                  );
+
+                                  If(
+                                      IsBlank(varRegistroTransbordo.ID),
+                                      Notify("Erro ao salvar a alteracao. Tente novamente.", NotificationType.Error, 4000),
+
+                                      // Trocar so este registro na tela, sem recarregar 2000 linhas
+                                      RemoveIf(filtro_transb, ID = id_item);
+                                      Collect(filtro_transb, varRegistroTransbordo);
+                                      Set(qtd, Blank());
+                                      Set(vis_edita_item_1, false)
+                                  )
+                              )
+                          )
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =Self.Fill
+                        PressedFill: =Self.Color
+                        Text: ="Salvar"
+                        Width: =315
+                        X: =189
+                        Y: =416
+                  - btn_gravar_produto_8:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =ColorFade(Self.Fill, -15%)
+                        Color: =RGBA(255, 255, 255, 1)
+                        DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                        Fill: =RGBA(227, 1, 15, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =66
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =ColorFade(RGBA(227, 1, 15, 1), -20%)
+                        OnSelect: =Set(vis_edita_item_1,false)
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =Self.Fill
+                        PressedFill: =Self.Color
+                        Text: ="Cancelar"
+                        Width: =320
+                        X: =558
+                        Y: =416
+      - ctnr_confirma_exclusao_1:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(237, 237, 237, 0.9)
+            Height: =768
+            Visible: =vis_ctnr_excluir_1
+            Width: =1366
+          Children:
+            - Button4_3:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  DisplayMode: =DisplayMode.Disabled
+                  Fill: =RGBA(56, 96, 178, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =290
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: =
+                  Width: =759
+                  X: =303
+                  Y: =255
+            - Label8_5:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Center
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =55
+                  Size: =20
+                  Text: ="Confirmar exclusão?"
+                  Width: =759
+                  X: =303
+                  Y: =255
+            - btn_excluir_produto_3:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =79
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(227, 1, 15, 1), -20%)
+                  OnSelect: |-
+                    =IfError(
+                        Remove(
+                            Transbordo_W03,
+                            LookUp(Transbordo_W03, ID = id)
+                        ),
+                        Notify("Erro ao excluir o registro.", NotificationType.Error, 4000),
+
+                        // Tirar so este registro da tela, sem recarregar 2000 linhas
+                        RemoveIf(filtro_transb, ID = id);
+                        Set(vis_ctnr_excluir_1, false);
+                        Notify("Registro excluído com sucesso!", NotificationType.Success, 2000)
+                    )
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Excluir"
+                  Width: =260
+                  X: =400
+                  Y: =379
+            - btn_cancela_exclusao_3:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(54, 176, 75, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =79
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(54, 176, 75, 1), -20%)
+                  OnSelect: =Set(vis_ctnr_excluir_1, false)
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Cancelar"
+                  Width: =260
+                  X: =705
+                  Y: =379

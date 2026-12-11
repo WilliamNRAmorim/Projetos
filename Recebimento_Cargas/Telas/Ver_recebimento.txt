@@ -1,0 +1,2363 @@
+Screens:
+  Ver_recebimento:
+    Properties:
+      LoadingSpinnerColor: =RGBA(56, 96, 178, 1)
+      OnVisible: |-
+        =Reset(txtBuscaDN);
+        Reset(txtBuscaPalete);
+        Reset(txtBuscaLocalDescarga);
+        Reset(txtBuscaHU);
+        Reset(txtBuscaProduto);
+        Reset(txtBuscaProcesso);
+        Clear(filtro)
+    Children:
+      - Rectangle1_2:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Fill: =RGBA(227, 1, 15, 1)
+            Height: =57
+            Width: =1366
+      - Image2_2:
+          Control: Image@2.2.3
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Height: =57
+            Image: =danfoss
+            Width: =107
+            X: =1259
+      - Label2_2:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Color: =RGBA(255, 255, 255, 1)
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Bold
+            Height: =57
+            Size: =22
+            Text: ="Buscar recebimentos"
+            Width: =683
+            X: =327
+      - Icon1_1:
+          Control: Classic/Icon@2.5.0
+          Properties:
+            BorderColor: =RGBA(0, 18, 107, 1)
+            Color: =RGBA(255, 255, 255, 1)
+            Height: =42
+            Icon: =Icon.BackArrow
+            OnSelect: |-
+              =Set(vis_ctnr_transbordo, false);
+              If(
+                  vis_lista_processo_busca = true
+              ,
+                  Set(vis_lista_processo_busca, false)
+              ,
+                  Back()
+              )
+            Width: =42
+            X: =10
+            Y: =7
+      - ctnr_dados_recebimentos:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(245, 245, 245, 1)
+            Height: =711
+            Width: =1366
+            Y: =57
+          Children:
+            - txtBuscaDN:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =
+                  Font: =Font.'Open Sans'
+                  Format: =TextFormat.Number
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =281
+                  X: =10
+                  Y: =23
+            - txtBuscaPalete:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =281
+                  X: =323
+                  Y: =23
+            - txtBuscaLocalDescarga:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =281
+                  X: =638
+                  Y: =23
+            - txtBuscaProduto:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =281
+                  X: =323
+                  Y: =90
+            - txtBuscaProcesso:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =281
+                  X: =638
+                  Y: =88
+            - txtBuscaHU:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =281
+                  X: =10
+                  Y: =90
+            - btn_gravar_produto_1:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(227, 1, 15, 1), -20%)
+                  OnSelect: |-
+                    =// CONSULTAR RECEBIMENTOS - APLICATIVO ORIGINAL
+                    // Comparacao por Processo + Material + DN
+                    // Preserva todos os filtros de pesquisa
+
+                    // 1. Identificar processo pesquisado
+                    Set(
+                        processo,
+                        Upper(Trim(txtBuscaProcesso.Text))
+                    );
+
+                    Reset(Checkbox1);
+
+                    // 2. Limpar resultados anteriores
+                    Clear(col_res_comparacao);
+                    Clear(col_bipagem_agrupada);
+                    Clear(col_dados_processo);
+                    Clear(col_bipagem_produtos);
+
+                    // 3. Atualizar dados originais
+                    Concurrent(
+                        Refresh(controle_recebimento),
+                        Refresh(dados_processos)
+                    );
+
+                    // 4. Calcular comparacao quando houver processo
+                    If(
+                        !IsBlank(processo),
+
+                        // Carregar bipagens do processo
+                        Concurrent(
+                            ClearCollect(
+                                col_bipagem_produtos,
+                                ForAll(
+                                    Filter(
+                                        controle_recebimento,
+                                        Title = processo
+                                    ) As Registro,
+                                    {
+                                        ID: Registro.ID,
+                                        Produto: Registro.produto,
+                                        DN: Registro.delivery_note,
+                                        Quantidade: Registro.quantidade,
+                                        Palete: Registro.id_palete,
+                                        Local_descarga: Registro.local_descarga,
+                                        HU: Registro.hu,
+                                        Planta: Registro.planta_,
+                                        Seq: Registro.sequencia
+                                    }
+                                )
+                            ),
+                            ClearCollect(
+                                col_planejamento_normalizado,
+                                ForAll(
+                                    Filter(
+                                        dados_processos,
+                                        Processo = processo
+                                    ) As Item,
+                                    {
+                                        Material: Upper(Trim(Item.Material)),
+                                        DN: If(
+                                            IsBlank(Trim(Coalesce(Item.DN, ""))) ||
+                                            Trim(Coalesce(Item.DN, "")) = "0",
+                                            "0",
+                                            Upper(Trim(Item.DN))
+                                        ),
+                                        Quantidade: Item.Quantidade
+                                    }
+                                )
+                            )
+                        );
+
+                        // 5. Normalizar materiais e DNs bipados
+                        ClearCollect(
+                            col_bipagem_normalizada,
+                            ForAll(
+                                col_bipagem_produtos As Item,
+                                {
+                                    Produto: Upper(Trim(Item.Produto)),
+                                    DN: If(
+                                        IsBlank(Trim(Coalesce(Item.DN, ""))) ||
+                                        Trim(Coalesce(Item.DN, "")) = "0",
+                                        "0",
+                                        Upper(Trim(Item.DN))
+                                    ),
+                                    Quantidade: Item.Quantidade
+                                }
+                            )
+                        );
+
+                        // 6. Agrupar bipagens por Material + DN
+                        ClearCollect(
+                            col_bipagem_agrupada,
+                            AddColumns(
+                                GroupBy(
+                                    col_bipagem_normalizada,
+                                    Produto,
+                                    DN,
+                                    Grupo_material
+                                ),
+                                Total,
+                                Sum(Grupo_material, Quantidade)
+                            )
+                        );
+
+                        // 7. Carregar planejamento do processo
+                        // (carregado em paralelo com as bipagens, acima)
+
+                        // 8. Agrupar planejamento por Material + DN
+                        ClearCollect(
+                            col_dados_processo,
+                            AddColumns(
+                                GroupBy(
+                                    col_planejamento_normalizado,
+                                    Material,
+                                    DN,
+                                    Grupo_material
+                                ),
+                                Total,
+                                Sum(Grupo_material, Quantidade)
+                            )
+                        );
+
+                        // 9. Reunir combinacoes planejadas e bipadas
+                        ClearCollect(
+                            col_materiais_e_dn_unificados,
+                            ShowColumns(
+                                col_dados_processo,
+                                Material,
+                                DN
+                            )
+                        );
+
+                        Collect(
+                            col_materiais_e_dn_unificados,
+                            RenameColumns(
+                                ShowColumns(
+                                    col_bipagem_agrupada,
+                                    Produto,
+                                    DN
+                                ),
+                                Produto,
+                                Material
+                            )
+                        );
+
+                        // 10. Eliminar combinacoes repetidas
+                        ClearCollect(
+                            col_itens_unicos,
+                            DropColumns(
+                                GroupBy(
+                                    col_materiais_e_dn_unificados,
+                                    Material,
+                                    DN,
+                                    Grupo
+                                ),
+                                Grupo
+                            )
+                        );
+
+                        // 11. Comparar cada Material + DN
+                        ForAll(
+                            col_itens_unicos As ItemUnico,
+
+                            With(
+                                {
+                                    planejada: Coalesce(
+                                        Sum(
+                                            Filter(
+                                                col_dados_processo As Planejamento,
+                                                Planejamento.Material = ItemUnico.Material &&
+                                                Planejamento.DN = ItemUnico.DN
+                                            ),
+                                            Total
+                                        ),
+                                        0
+                                    ),
+
+                                    bipada: Coalesce(
+                                        Sum(
+                                            Filter(
+                                                col_bipagem_agrupada As Bipagem,
+                                                Bipagem.Produto = ItemUnico.Material &&
+                                                Bipagem.DN = ItemUnico.DN
+                                            ),
+                                            Total
+                                        ),
+                                        0
+                                    )
+                                },
+
+                                Collect(
+                                    col_res_comparacao,
+                                    {
+                                        Processo: processo,
+                                        Material: ItemUnico.Material,
+                                        DN: ItemUnico.DN,
+                                        Qtd_planejada: planejada,
+                                        Qtd_bipada: bipada,
+                                        Diff: Round(bipada - planejada, 3),
+
+                                        Status: If(
+                                            Round(bipada - planejada, 3) = 0,
+                                            "Ok",
+                                            bipada > planejada,
+                                            "Físico maior",
+                                            "NF maior"
+                                        ),
+
+                                        Status_geral: If(
+                                            Round(bipada - planejada, 3) = 0,
+                                            "Ok",
+                                            "Divergente"
+                                        )
+                                    }
+                                )
+                            )
+                        )
+                    );
+
+                    // 12. Montar resultado respeitando filtros originais
+                    ClearCollect(
+                        filtro,
+                        AddColumns(
+                            Filter(
+                                controle_recebimento,
+
+                                IsBlank(txtBuscaDN.Text) ||
+                                    delivery_note = txtBuscaDN.Text,
+
+                                IsBlank(txtBuscaPalete.Text) ||
+                                    id_palete = txtBuscaPalete.Text,
+
+                                IsBlank(txtBuscaLocalDescarga.Text) ||
+                                    local_descarga = txtBuscaLocalDescarga.Text,
+
+                                IsBlank(txtBuscaHU.Text) ||
+                                    hu = txtBuscaHU.Text,
+
+                                IsBlank(txtBuscaProduto.Text) ||
+                                    produto = txtBuscaProduto.Text,
+
+                                IsBlank(processo) ||
+                                    Title = processo
+                            ) As Registro,
+
+                            Status,
+
+                            LookUp(
+                                col_res_comparacao As Comparacao,
+
+                                Comparacao.Processo = Registro.Title &&
+                                Comparacao.Material = Upper(Trim(Registro.produto)) &&
+
+                                Comparacao.DN =
+                                    If(
+                                        IsBlank(Trim(Coalesce(Registro.delivery_note, ""))) ||
+                                        Trim(Coalesce(Registro.delivery_note, "")) = "0",
+                                        "0",
+                                        Upper(Trim(Registro.delivery_note))
+                                    ),
+
+                                Comparacao.Status
+                            )
+                        )
+                    );
+
+                    // 13. Confirmar pesquisa
+                    Notify(
+                        "Pesquisa concluida.",
+                        NotificationType.Success,
+                        2000
+                    )
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Procurar"
+                  Width: =144
+                  X: =953
+                  Y: =90
+            - Gallery2_1:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  BorderColor: =RGBA(255, 0, 0, 1)
+                  BorderThickness: =1
+                  Height: =484
+                  Items: |-
+                    =If(
+                        Checkbox2.Value,
+                        Filter(filtro, comentario <> "0"),
+                        filtro
+                    )
+                  TemplateSize: =33
+                  Width: =1345
+                  X: =10
+                  Y: =182
+                Children:
+                  - Label4_6:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        Size: =10
+                        Text: =ThisItem.Title
+                        Width: =131
+                        X: =59
+                  - Label4_7:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =If(ThisItem.status_transbordo > 0, ThisItem.id_palete & "  ⛔️", ThisItem.id_palete)
+                        Tooltip: =If(ThisItem.status_transbordo > 0, "Produto transbordado", "")
+                        Width: =68
+                        X: =383
+                  - Label4_8:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.local_descarga
+                        Width: =137
+                        X: =460
+                  - Label4_9:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =If(!IsBlank(ThisItem.comentario), "⚠️") & ThisItem.produto
+                        Tooltip: =ThisItem.comentario
+                        Width: =178
+                        X: =590
+                  - Label4_10:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.quantidade
+                        Width: =104
+                        X: =768
+                  - Label4_11:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        Size: =10
+                        Text: =ThisItem.hu
+                        Width: =146
+                        X: =987
+                  - Label4_12:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.delivery_note
+                        Width: =120
+                        X: =190
+                  - Icon3:
+                      Control: Classic/Icon@2.5.0
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Color: =RGBA(0, 18, 107, 1)
+                        Height: =23
+                        Icon: =Icon.View
+                        OnSelect: |-
+                          =Set(processo, ThisItem.Title);
+                          Select(btn_procurar_processo_lista_1);
+                          //Navigate(Lista_processos, ScreenTransition.Fade);
+                          Set(vis_lista_processo_busca, true);
+                          Set(modo_vis_lista, false)
+                        Width: =23
+                        X: =1286
+                  - Icon5:
+                      Control: Classic/Icon@2.5.0
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Color: =RGBA(0, 18, 107, 1)
+                        Height: =23
+                        Icon: =Icon.Enhance
+                        OnSelect: |-
+                          =Set(id_item, ThisItem.ID);
+                          Set(vis_edita_item_2, true)
+                        Width: =23
+                        X: =1249
+                  - Label16:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.planta_
+                        Width: =65
+                        X: =310
+                  - Label4_13:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.comentario
+                        Width: =104
+                        X: =872
+                  - Checkbox1_1:
+                      Control: Classic/CheckBox@2.1.0
+                      Properties:
+                        BorderColor: =RGBA(255, 255, 255, 1)
+                        CheckboxBorderColor: =RGBA(202, 202, 202, 1)
+                        CheckboxSize: =30
+                        CheckmarkFill: =RGBA(0, 0, 0, 1)
+                        Default: =If(Checkbox1.Value = true, true, false)
+                        Font: =Font.'Open Sans'
+                        Height: =25
+                        HoverColor: =RGBA(0, 18, 107, 1)
+                        Text: =
+                        Width: =30
+                        X: =3
+                        Y: =3
+            - Label6_7:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="DN"
+                  Width: =118
+                  X: =205
+                  Y: =154
+            - Label6_8:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Palete"
+                  Width: =77
+                  X: =398
+                  Y: =154
+            - Label6_9:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Local descarga"
+                  Width: =135
+                  X: =474
+                  Y: =154
+            - Label6_10:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Produto"
+                  Width: =172
+                  X: =610
+                  Y: =154
+            - Label6_11:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Qtd"
+                  Width: =100
+                  X: =783
+                  Y: =154
+            - Label6_12:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="HU"
+                  Width: =350
+                  X: =1005
+                  Y: =154
+            - Label7_6:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="DN"
+                  X: =10
+                  Y: =4
+            - Label7_7:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Palete"
+                  X: =323
+                  Y: =4
+            - Label7_8:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Local descarga"
+                  X: =638
+                  Y: =4
+            - Label7_9:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Produto"
+                  X: =325
+                  Y: =71
+            - Label7_10:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Processo"
+                  X: =640
+                  Y: =71
+            - Label7_11:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="HU"
+                  X: =10
+                  Y: =71
+            - Label6_13:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Processo"
+                  Width: =132
+                  X: =73
+                  Y: =154
+            - btn_gravar_produto_3:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(0, 121, 187, 1)
+                  Font: =Font.'Open Sans'
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(0, 121, 187, 1), -20%)
+                  OnSelect: |-
+                    =Reset(txtBuscaDN);
+                    Reset(txtBuscaPalete);
+                    Reset(txtBuscaLocalDescarga);
+                    Reset(txtBuscaHU);
+                    Reset(txtBuscaProduto);
+                    Reset(txtBuscaProcesso);
+                    Clear(filtro)
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Limpar"
+                  Width: =144
+                  X: =953
+                  Y: =23
+            - Image1:
+                Control: Image@2.2.3
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Height: =40
+                  Image: =download
+                  OnSelect: |-
+                    =Set(
+                        varJSONRes,
+                        JSON(
+                            ShowColumns(
+                                filtro,
+                                Title,
+                                delivery_note,
+                                id_palete,
+                                local_descarga,
+                                produto,
+                                quantidade,
+                                hu,
+                                Status
+                            ),
+                            JSONFormat.IndentFour
+                        )
+                    );
+
+                    If(IsBlank(processo), Set(processo, "Diversos"));
+
+                    Set(
+                        varCSVFile,
+                        'PowerAppV2->ParseJSON,CreateCSVtable'.Run(varJSONRes, processo).linkoutput
+                    );
+
+                    Download(varCSVFile);
+                  Tooltip: ="Download dos dados"
+                  Visible: =If(CountRows(filtro)>0,true,false)
+                  Width: =40
+                  X: =1315
+                  Y: =23
+            - Label17:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Planta"
+                  Width: =74
+                  X: =323
+                  Y: =154
+            - btn_transbordar:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(127, 178, 57, 1)
+                  Font: =Font.'Open Sans'
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: |+
+                    =ColorFade(RGBA(127, 178, 57, 1), -20%)
+                  OnSelect: |-
+                    =ClearCollect(
+                        ColecaoProdutosTransbordo,
+                        ForAll(
+                            Filter(
+                            Gallery2_1.AllItems,
+                            IsBlank(ThisRecord.status_transbordo)
+                            ),
+                            {
+                                id_palete: Value(ThisRecord.ID),
+                                produto: ThisRecord.produto,
+                                quantidade: ThisRecord.quantidade
+                            }
+                        )
+                    );
+                    Set(operacao, "transbordo");
+                    Set(vis_ctnr_transbordo, true)
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Transbordar"
+                  Visible: =If(CountRows(filtro)>0,true,false)
+                  Width: =144
+                  X: =1145
+                  Y: =23
+            - Label6_33:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Qtd atual"
+                  Width: =122
+                  X: =883
+                  Y: =154
+            - Label6_34:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: =
+                  Width: =63
+                  X: =10
+                  Y: =154
+            - Checkbox1:
+                Control: Classic/CheckBox@2.1.0
+                Properties:
+                  BorderColor: =RGBA(255, 255, 255, 1)
+                  CheckboxBorderColor: =RGBA(202, 202, 202, 1)
+                  CheckboxSize: =30
+                  CheckmarkFill: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =30
+                  HoverColor: =RGBA(0, 18, 107, 1)
+                  Text: =
+                  Width: =30
+                  X: =17
+                  Y: =152
+            - btn_transbordar_1:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(250, 155, 112, 1)
+                  Font: =Font.'Open Sans'
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: |
+                    =ColorFade(RGBA(250, 155, 112, 1), -20%)
+                  OnSelect: |-
+                    =ClearCollect(
+                        ColecaoProdutosTransbordo,
+                        ForAll(
+                            Filter(
+                            Gallery2_1.AllItems,
+                            //IsBlank(ThisRecord.status_transbordo),
+                            Checkbox1_1.Value = true
+                            ),
+                            {
+                                id_palete: Value(ThisRecord.ID),
+                                produto: ThisRecord.produto,
+                                quantidade: ThisRecord.quantidade
+                            }
+                        )
+                    );
+                    Set(operacao, "zerar");
+                    Set(vis_ctnr_transbordo, true)
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Zerar Qtd"
+                  Visible: =If(CountRows(filtro)>0,true,false)
+                  Width: =144
+                  X: =1145
+                  Y: =90
+            - Checkbox2:
+                Control: Classic/CheckBox@2.1.0
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  CheckboxBorderColor: =RGBA(0, 18, 107, 1)
+                  CheckboxSize: =30
+                  CheckmarkFill: =RGBA(0, 0, 0, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =30
+                  HoverColor: =RGBA(0, 18, 107, 1)
+                  Text: =
+                  Width: =30
+                  X: =975
+                  Y: =152
+      - ctnr_lista_processos_1:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(245, 245, 245, 1)
+            Height: =711
+            Visible: =vis_lista_processo_busca
+            Width: =1366
+            Y: =57
+          Children:
+            - Label7_18:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Processo"
+                  X: =10
+                  Y: =4
+            - txtBuscaProcesso_6:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =processo
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =206
+                  X: =10
+                  Y: =23
+            - btn_procurar_processo_lista_1:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(227, 1, 15, 1), -20%)
+                  OnSelect: |-
+                    =// PESQUISA DO HISTORICO - APLICATIVO ORIGINAL
+                    // Comparacao por Material + DN
+                    // Atualiza os dados do processo pesquisado
+                    // Permite consultar processos finalizados
+                    // Nao altera registros no SharePoint
+
+                    // 1. Identificar o processo
+                    Set(
+                        processo,
+                        Upper(Trim(txtBuscaProcesso_6.Text))
+                    );
+
+                    // 2. Limpar os resultados da pesquisa anterior
+                    Clear(col_res_comparacao);
+                    Clear(col_materiais_e_dn_unificados);
+                    Clear(col_itens_unicos);
+                    Clear(col_bipagem_produtos);
+                    Clear(col_bipagem_agrupada);
+                    Clear(col_dados_processo);
+
+                    // 3. Verificar se o processo foi informado
+                    If(
+                        IsBlank(processo),
+
+                        Notify(
+                            "Informe o numero do processo para consultar o historico.",
+                            NotificationType.Warning,
+                            4000
+                        ),
+
+                        // 4. Atualizar as listas originais
+                        Concurrent(
+                            Refresh(lista_processos_1),
+                            Refresh(controle_recebimento),
+                            Refresh(dados_processos)
+                        );
+
+                        // 5. Localizar o processo
+                        Set(
+                            varProcessoHistorico,
+                            LookUp(
+                                lista_processos_1,
+                                Processo = processo
+                            )
+                        );
+
+                        If(
+                            IsBlank(varProcessoHistorico.ID),
+
+                            Set(status_processo, Blank());
+                            Set(finalizacao, Blank());
+                            Set(finalizado_por, Blank());
+
+                            Notify(
+                                "Processo nao encontrado na lista de processos.",
+                                NotificationType.Error,
+                                4000
+                            ),
+
+                            // 6. Guardar informacoes da finalizacao
+                            Set(
+                                status_processo,
+                                varProcessoHistorico.Status
+                            );
+
+                            Set(
+                                finalizacao,
+                                varProcessoHistorico.data_hora_conclusao
+                            );
+
+                            Set(
+                                finalizado_por,
+                                varProcessoHistorico.usuario_conclusao
+                            );
+
+                            // 7. Carregar bipagens do processo pesquisado
+                            Concurrent(
+                                ClearCollect(
+                                    col_bipagem_produtos,
+                                    ForAll(
+                                        Filter(
+                                            controle_recebimento,
+                                            Title = processo
+                                        ) As Registro,
+                                        {
+                                            ID: Registro.ID,
+                                            Produto: Registro.produto,
+                                            DN: Registro.delivery_note,
+                                            Quantidade: Registro.quantidade,
+                                            Palete: Registro.id_palete,
+                                            Local_descarga: Registro.local_descarga,
+                                            HU: Registro.hu,
+                                            Planta: Registro.planta_,
+                                            Seq: Registro.sequencia
+                                        }
+                                    )
+                                ),
+                                ClearCollect(
+                                    col_planejamento_normalizado,
+                                    ForAll(
+                                        Filter(
+                                            dados_processos,
+                                            Processo = processo
+                                        ) As Item,
+                                        {
+                                            Material: Upper(Trim(Item.Material)),
+
+                                            DN: If(
+                                                IsBlank(Trim(Coalesce(Item.DN, ""))) ||
+                                                Trim(Coalesce(Item.DN, "")) = "0",
+                                                "0",
+                                                Upper(Trim(Item.DN))
+                                            ),
+
+                                            Quantidade: Item.Quantidade
+                                        }
+                                    )
+                                )
+                            );
+
+                            // 8. Normalizar material e DN das bipagens
+                            ClearCollect(
+                                col_bipagem_normalizada,
+                                ForAll(
+                                    col_bipagem_produtos As Item,
+                                    {
+                                        Produto: Upper(Trim(Item.Produto)),
+
+                                        DN: If(
+                                            IsBlank(Trim(Coalesce(Item.DN, ""))) ||
+                                            Trim(Coalesce(Item.DN, "")) = "0",
+                                            "0",
+                                            Upper(Trim(Item.DN))
+                                        ),
+
+                                        Quantidade: Item.Quantidade
+                                    }
+                                )
+                            );
+
+                            // 9. Somar bipagens por Material + DN
+                            ClearCollect(
+                                col_bipagem_agrupada,
+                                AddColumns(
+                                    GroupBy(
+                                        col_bipagem_normalizada,
+                                        Produto,
+                                        DN,
+                                        Grupo_material
+                                    ),
+                                    Total,
+                                    Sum(
+                                        Grupo_material,
+                                        Quantidade
+                                    )
+                                )
+                            );
+
+                            // 10. Carregar planejamento do processo
+                            // (carregado em paralelo com as bipagens, acima)
+
+                            // 11. Somar planejamento por Material + DN
+                            ClearCollect(
+                                col_dados_processo,
+                                AddColumns(
+                                    GroupBy(
+                                        col_planejamento_normalizado,
+                                        Material,
+                                        DN,
+                                        Grupo_material
+                                    ),
+                                    Total,
+                                    Sum(
+                                        Grupo_material,
+                                        Quantidade
+                                    )
+                                )
+                            );
+
+                            // 12. Verificar se existe planejamento
+                            If(
+                                CountRows(col_dados_processo) = 0,
+
+                                Notify(
+                                    "Nenhum planejamento encontrado para este processo.",
+                                    NotificationType.Warning,
+                                    4000
+                                ),
+
+                                // 13. Reunir os pares do planejamento
+                                ClearCollect(
+                                    col_materiais_e_dn_unificados,
+                                    ShowColumns(
+                                        col_dados_processo,
+                                        Material,
+                                        DN
+                                    )
+                                );
+
+                                // 14. Incluir materiais e DNs bipados
+                                Collect(
+                                    col_materiais_e_dn_unificados,
+                                    RenameColumns(
+                                        ShowColumns(
+                                            col_bipagem_agrupada,
+                                            Produto,
+                                            DN
+                                        ),
+                                        Produto,
+                                        Material
+                                    )
+                                );
+
+                                // 15. Eliminar combinacoes repetidas
+                                ClearCollect(
+                                    col_itens_unicos,
+                                    DropColumns(
+                                        GroupBy(
+                                            col_materiais_e_dn_unificados,
+                                            Material,
+                                            DN,
+                                            Grupo
+                                        ),
+                                        Grupo
+                                    )
+                                );
+
+                                // 16. Gerar comparacao de cada Material + DN
+                                ForAll(
+                                    col_itens_unicos As ItemUnico,
+
+                                    With(
+                                        {
+                                            planejada: Coalesce(
+                                                Sum(
+                                                    Filter(
+                                                        col_dados_processo As Planejamento,
+                                                        Planejamento.Material = ItemUnico.Material &&
+                                                        Planejamento.DN = ItemUnico.DN
+                                                    ),
+                                                    Total
+                                                ),
+                                                0
+                                            ),
+
+                                            bipada: Coalesce(
+                                                Sum(
+                                                    Filter(
+                                                        col_bipagem_agrupada As Bipagem,
+                                                        Bipagem.Produto = ItemUnico.Material &&
+                                                        Bipagem.DN = ItemUnico.DN
+                                                    ),
+                                                    Total
+                                                ),
+                                                0
+                                            )
+                                        },
+
+                                        Collect(
+                                            col_res_comparacao,
+                                            {
+                                                Processo: processo,
+                                                Material: ItemUnico.Material,
+                                                DN: ItemUnico.DN,
+
+                                                Qtd_planejada: planejada,
+                                                Qtd_bipada: bipada,
+
+                                                Diff: Round(
+                                                    bipada - planejada,
+                                                    3
+                                                ),
+
+                                                Status: If(
+                                                    Round(bipada - planejada, 3) = 0,
+                                                    "Ok",
+                                                    bipada > planejada,
+                                                    "Físico maior",
+                                                    "NF maior"
+                                                ),
+
+                                                Status_geral: If(
+                                                    Round(bipada - planejada, 3) = 0,
+                                                    "Ok",
+                                                    "Divergente"
+                                                )
+                                            }
+                                        )
+                                    )
+                                )
+                            )
+                        )
+                    )
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Procurar"
+                  Width: =144
+                  X: =235
+                  Y: =23
+            - Label6_26:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Material"
+                  Width: =167
+                  X: =9
+                  Y: =112
+            - Label6_27:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Qtd planejada"
+                  Width: =190
+                  X: =176
+                  Y: =112
+            - Label6_28:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Qtd bipada"
+                  Width: =155
+                  X: =366
+                  Y: =112
+            - Label6_29:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Diff"
+                  Width: =179
+                  X: =521
+                  Y: =112
+            - Label6_30:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Status"
+                  Width: =185
+                  X: =700
+                  Y: =112
+            - Label6_31:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="Status geral"
+                  X: =885
+                  Y: =112
+            - Label6_32:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  Fill: =RGBA(227, 1, 15, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =28
+                  Text: ="DN"
+                  Width: =320
+                  X: =1035
+                  Y: =112
+            - Gallery2_3:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  BorderColor: =RGBA(255, 0, 0, 1)
+                  BorderThickness: =1
+                  Height: =559
+                  Items: |+
+                    =/*If(
+                        IsBlank(combo_status_vis.Selected.Value)
+                    ,
+                        col_res_comparacao
+                    ,
+                        Filter(col_res_comparacao, combo_status_vis.Selected.Value in Status)
+                    );*/
+
+
+
+                    Filter(
+                        col_res_comparacao,
+                        If(
+                            IsBlank(combo_status_vis.Selected.Value) && IsBlank(combo_status_geral_vis.Selected.Value) && IsBlank(combo_material_vis.Selected.Value),
+                            true,
+                            (IsBlank(combo_status_vis.Selected.Value) || Status = combo_status_vis.Selected.Value) &&
+                            (IsBlank(combo_status_geral_vis.Selected.Value) || Status_geral = combo_status_geral_vis.Selected.Value) &&
+                            (IsBlank(combo_material_vis.Selected.Value) || Material = combo_material_vis.Selected.Value)
+                        )
+                    )
+                  TemplateSize: =33
+                  Width: =1345
+                  X: =10
+                  Y: =140
+                Children:
+                  - Label4_19:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.Material
+                        Width: =159
+                  - Label4_20:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: |-
+                          =Text(
+                              ThisItem.Qtd_planejada,
+                              "[$-en-US]0.000",
+                              "pt-BR"
+                          )
+                        Width: =198
+                        X: =159
+                  - Label4_21:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: |-
+                          =Text(
+                              ThisItem.Qtd_bipada,
+                              "[$-en-US]0.000",
+                              "pt-BR"
+                          )
+                        Width: =155
+                        X: =357
+                  - Label4_22:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: |-
+                          =Text(
+                              ThisItem.Diff,
+                              "[$-en-US]0.000",
+                              "pt-BR"
+                          )
+                        Width: =176
+                        X: =513
+                  - Label4_23:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.Status
+                        Width: =188
+                        X: =689
+                  - Label4_24:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.Status_geral
+                        Width: =142
+                        X: =878
+                  - Label4_25:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.DN
+                        Width: =290
+                        X: =1020
+            - Label7_19:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Status"
+                  X: =423
+                  Y: =4
+            - txtBuscaProcesso_7:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =status_processo
+                  DisplayMode: =DisplayMode.View
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =190
+                  X: =423
+                  Y: =23
+            - Label7_20:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Finalizado em"
+                  X: =637
+                  Y: =4
+            - txtBuscaProcesso_8:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =finalizacao
+                  DisplayMode: =DisplayMode.View
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =281
+                  X: =637
+                  Y: =23
+            - Label7_21:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Finalizado por"
+                  X: =947
+                  Y: =4
+            - txtBuscaProcesso_9:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =finalizado_por
+                  DisplayMode: =DisplayMode.View
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =287
+                  X: =947
+                  Y: =23
+            - Image3:
+                Control: Image@2.2.3
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Height: =40
+                  Image: =download
+                  OnSelect: |-
+                    =Set(
+                        varJSONRes,
+                        JSON(
+                            ShowColumns(
+                                col_res_comparacao,
+                                Material,
+                                Qtd_planejada,
+                                Qtd_bipada,
+                                Diff,
+                                Status,
+                                Status_geral
+                            ),
+                            JSONFormat.IndentFour
+                        )
+                    );
+
+                    Set(
+                        varCSVFile,
+                        ExportToEmail.Run(varJSONRes, processo).linkoutput
+                    );
+
+                    Download(varCSVFile)
+                  Width: =40
+                  X: =1315
+                  Y: =23
+            - combo_status_vis:
+                Control: Classic/ComboBox@2.4.0
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  ChevronBackground: =RGBA(227, 1, 15, 1)
+                  ChevronFill: =RGBA(255, 255, 255, 1)
+                  ChevronHoverBackground: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                  ChevronHoverFill: =RGBA(255, 255, 255, 1)
+                  DisplayFields: =["Value"]
+                  Font: =Font.'Open Sans'
+                  Height: =30
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  InputTextPlaceholder: ="Status"
+                  Items: =["Ok", "Físico maior", "NF maior"]
+                  PressedColor: =RGBA(255, 255, 255, 1)
+                  PressedFill: =RGBA(0, 18, 107, 1)
+                  SearchFields: =["Value"]
+                  SelectMultiple: =false
+                  SelectionColor: =RGBA(255, 255, 255, 1)
+                  SelectionFill: =RGBA(227, 1, 15, 1)
+                  Size: =10
+                  Width: =185
+                  X: =700
+                  Y: =82
+            - combo_status_geral_vis:
+                Control: Classic/ComboBox@2.4.0
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  ChevronBackground: =RGBA(227, 1, 15, 1)
+                  ChevronFill: =RGBA(255, 255, 255, 1)
+                  ChevronHoverBackground: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                  ChevronHoverFill: =RGBA(255, 255, 255, 1)
+                  DisplayFields: =["Value"]
+                  Font: =Font.'Open Sans'
+                  Height: =30
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  InputTextPlaceholder: ="Status geral"
+                  Items: =["Ok", "Divergente"]
+                  PressedColor: =RGBA(255, 255, 255, 1)
+                  PressedFill: =RGBA(0, 18, 107, 1)
+                  SearchFields: =["Value"]
+                  SelectMultiple: =false
+                  SelectionColor: =RGBA(255, 255, 255, 1)
+                  SelectionFill: =RGBA(227, 1, 15, 1)
+                  Size: =10
+                  Width: =150
+                  X: =885
+                  Y: =82
+            - combo_material_vis:
+                Control: Classic/ComboBox@2.4.0
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  ChevronBackground: =RGBA(227, 1, 15, 1)
+                  ChevronFill: =RGBA(255, 255, 255, 1)
+                  ChevronHoverBackground: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                  ChevronHoverFill: =RGBA(255, 255, 255, 1)
+                  DisplayFields: =["Value"]
+                  Font: =Font.'Open Sans'
+                  Height: =30
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  InputTextPlaceholder: ="Material"
+                  Items: =Distinct(col_res_comparacao, Material)
+                  PressedColor: =RGBA(255, 255, 255, 1)
+                  PressedFill: =RGBA(0, 18, 107, 1)
+                  SearchFields: =["Value"]
+                  SelectMultiple: =false
+                  SelectionColor: =RGBA(255, 255, 255, 1)
+                  SelectionFill: =RGBA(227, 1, 15, 1)
+                  Size: =10
+                  Width: =166
+                  X: =10
+                  Y: =82
+      - ctnr_edita_registro_2:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(241, 244, 249, 0.9)
+            Height: =768
+            Visible: =vis_edita_item_2
+            Width: =1366
+          Children:
+            - Gallery3_2:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  BorderColor: =RGBA(255, 0, 0, 1)
+                  BorderThickness: =2
+                  Fill: =RGBA(241, 244, 249, 1)
+                  Height: =603
+                  Items: =Filter(filtro, ID = id_item)
+                  ShowScrollbar: =false
+                  TemplateSize: =588
+                  Width: =1087
+                  X: =156
+                  Y: =104
+                Children:
+                  - txt_nova_dn_2:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        BorderColor: =RGBA(202, 202, 202, 1)
+                        Default: =ThisItem.delivery_note
+                        DisplayMode: =DisplayMode.View
+                        Font: =Font.'Open Sans'
+                        Height: =50
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
+                        OnSelect: =Select(Parent)
+                        Size: =15
+                        X: =184
+                        Y: =103
+                  - txt_nova_hu_2:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        BorderColor: =RGBA(202, 202, 202, 1)
+                        Default: =ThisItem.hu
+                        DisplayMode: =DisplayMode.View
+                        Font: =Font.'Open Sans'
+                        Height: =50
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
+                        OnSelect: =Select(Parent)
+                        Size: =15
+                        X: =558
+                        Y: =103
+                  - txt_novo_palete_2:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        BorderColor: =RGBA(202, 202, 202, 1)
+                        Default: =ThisItem.local_descarga
+                        DisplayMode: =DisplayMode.View
+                        Font: =Font.'Open Sans'
+                        Height: =50
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
+                        OnSelect: =Select(Parent)
+                        Size: =15
+                        X: =184
+                        Y: =191
+                  - txt_novo_local_2:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        BorderColor: =RGBA(202, 202, 202, 1)
+                        Default: =ThisItem.id_palete
+                        DisplayMode: =DisplayMode.View
+                        Font: =Font.'Open Sans'
+                        Height: =50
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
+                        OnSelect: =Select(Parent)
+                        Size: =15
+                        X: =558
+                        Y: =191
+                  - txt_novo_produto_2:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        BorderColor: =RGBA(202, 202, 202, 1)
+                        Default: =ThisItem.produto
+                        DisplayMode: =DisplayMode.View
+                        Font: =Font.'Open Sans'
+                        Height: =50
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
+                        OnSelect: =Select(Parent)
+                        Size: =15
+                        X: =184
+                        Y: =277
+                  - txt_nova_qtd_2:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        BorderColor: =RGBA(202, 202, 202, 1)
+                        Default: =ThisItem.quantidade
+                        DisplayMode: =DisplayMode.View
+                        Font: =Font.'Open Sans'
+                        Height: =50
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
+                        OnSelect: =Select(Parent)
+                        Size: =15
+                        X: =558
+                        Y: =277
+                  - btn_gravar_recebimento_4:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =ColorFade(Self.Fill, -15%)
+                        Color: =RGBA(255, 255, 255, 1)
+                        DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                        Fill: =RGBA(54, 176, 75, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =66
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =ColorFade(RGBA(54, 176, 75, 1), -20%)
+                        OnSelect: |-
+                          =If(
+                              !IsBlank(txt_novo_palete_2.Text) &&
+                              !IsBlank(txt_novo_local_2.Text) &&
+                              !IsBlank(txt_novo_produto_2.Text) &&
+                              !IsBlank(txt_nova_qtd_2.Text) &&
+                              !IsBlank(txt_nova_hu_2.Text) &&
+                              !IsBlank(txt_nova_dn_2.Text)
+                          ,
+                              Set(
+                                  dn_ajustada,
+                                  Right(txt_nova_dn_2.Text, 10)
+                              );
+
+                              Set(qtd,
+                                  Text(
+                                      Concat(
+                                          Split(txt_nova_qtd_2.Text, ""),
+                                          If(
+                                              IsNumeric(Value) || Value = "," || Value = ".",
+                                              Value,
+                                              ""
+                                          )
+                                      )
+                                  )
+                              );
+
+                              Set(produto_ajustado,
+                                  If(
+                                      Left(Upper(txt_novo_produto_2.Text), 1) = Upper("P")// &&
+                                      //Mid(Upper(txt_produto.Text),2,1) <> Upper("P")
+                                  ,
+                                      Mid(txt_novo_produto_2.Text, 2, Len(txt_novo_produto_2.Text) -1)
+                                  ,
+                                      txt_novo_produto_2.Text
+                                  )
+                              );
+
+                              Set(hu_ajustada, Right(txt_nova_hu_2.Text, 16));
+
+                              If(
+                                  IsBlank(LookUp(dados_processos, Material = produto_ajustado))
+                              ,
+                                  Notify("O produto " & produto_ajustado & " não consta no processo. Deseja corrigir?", NotificationType.Warning);
+                                  Set(vis_verifica_produto, true);
+                                  Set(foco, "edita_item")
+                              ,
+
+                                  Patch(controle_recebimento, LookUp(controle_recebimento, ID = id_item),
+                                      {
+                                          //Title: Upper(processo),
+                                          //produto: Upper(produto_ajustado),
+                                          //quantidade: Value(qtd),
+                                          //id_palete: txt_novo_palete_2.Text,
+                                          //delivery_note: dn_ajustada,
+                                          //local_descarga: txt_novo_local_2.Text,
+                                          //hu: hu_ajustada,
+                                          comentario: txt_edita_comentarios_2.Text
+                                      }
+                                  );
+
+                                  /*
+                                  Patch(col_bipagem_produtos, LookUp(col_bipagem_produtos, ID = id_item),
+                                      {
+                                          //ID: last_id,
+                                          DN: dn_ajustada,
+                                          Palete: txt_novo_palete_2.Text,
+                                          Local_descarga: txt_novo_local_2.Text,
+                                          Produto: Upper(produto_ajustado),
+                                          Quantidade: Value(qtd),
+                                          HU: hu_ajustada
+                                          //Seq: CountRows(col_bipagem_produtos) + 1
+                                      }
+                                  );
+                                  */
+
+                                  ClearCollect(
+                                      filtro,
+                                      Filter(
+                                          controle_recebimento,// produto = txtBuscaProduto.Text
+
+                                          ( IsBlank(txtBuscaDN.Text) || delivery_note = txtBuscaDN.Text),
+                                          ( IsBlank(txtBuscaPalete.Text) || id_palete = txtBuscaPalete.Text),
+                                          ( IsBlank(txtBuscaLocalDescarga.Text) || local_descarga = txtBuscaLocalDescarga.Text),
+                                          ( IsBlank(txtBuscaHU.Text) || hu = txtBuscaHU.Text),
+                                          ( IsBlank(txtBuscaProduto.Text) || produto = txtBuscaProduto.Text),
+                                          ( IsBlank(txtBuscaProcesso.Text) || Title = txtBuscaProcesso.Text ) // Assumindo coluna 'Processo'
+                                      )
+                                  );          
+
+                                  Set(vis_edita_item_2,false);
+                                  Notify("Registro atualizado", NotificationType.Success, 2000);
+                              )
+                          ,
+                              Notify("Não é possível gravar com campos em branco", NotificationType.Error)
+                          )
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =Self.Fill
+                        PressedFill: =Self.Color
+                        Text: ="Salvar"
+                        Width: =315
+                        X: =184
+                        Y: =500
+                  - btn_gravar_produto_6:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =ColorFade(Self.Fill, -15%)
+                        Color: =RGBA(255, 255, 255, 1)
+                        DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                        Fill: =RGBA(227, 1, 15, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =66
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =ColorFade(RGBA(227, 1, 15, 1), -20%)
+                        OnSelect: =Set(vis_edita_item_2,false)
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =Self.Fill
+                        PressedFill: =Self.Color
+                        Text: ="Cancelar"
+                        Width: =320
+                        X: =558
+                        Y: =500
+                  - Label7_23:
+                      Control: Label@2.5.1
+                      Properties:
+                        Align: =Align.Center
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Fill: =RGBA(202, 202, 202, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =53
+                        OnSelect: =Select(Parent)
+                        Size: =18
+                        Text: ="Editar registro " & ThisItem.ID
+                        Width: =1077
+                  - Label11_6:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =33
+                        OnSelect: =Select(Parent)
+                        Text: ="DN"
+                        X: =184
+                        Y: =70
+                  - Label11_7:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =33
+                        OnSelect: =Select(Parent)
+                        Text: ="HU"
+                        X: =558
+                        Y: =70
+                  - Label11_12:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =33
+                        OnSelect: =Select(Parent)
+                        Text: ="Local"
+                        X: =184
+                        Y: =158
+                  - Label11_13:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =33
+                        OnSelect: =Select(Parent)
+                        Text: ="Palete"
+                        Width: =200
+                        X: =558
+                        Y: =158
+                  - Label11_14:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =33
+                        OnSelect: =Select(Parent)
+                        Text: ="Produto"
+                        X: =184
+                        Y: =244
+                  - Label11_15:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =33
+                        OnSelect: =Select(Parent)
+                        Text: ="Quantidade"
+                        X: =558
+                        Y: =244
+                  - txt_edita_comentarios_2:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        BorderColor: =RGBA(202, 202, 202, 1)
+                        Default: =ThisItem.comentario
+                        Font: =Font.'Open Sans'
+                        Height: =43
+                        HoverBorderColor: =RGBA(0, 18, 107, 1)
+                        HoverFill: =RGBA(186, 202, 226, 1)
+                        Mode: =TextMode.MultiLine
+                        OnSelect: =Select(Parent)
+                        X: =184
+                        Y: =359
+                  - Label14:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =23
+                        OnSelect: =Select(Parent)
+                        Text: ="Qtd atual"
+                        X: =184
+                        Y: =336
+      - ctnr_transbordar:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(241, 244, 249, 0.9)
+            Height: =711
+            Visible: =vis_ctnr_transbordo
+            Width: =1366
+            Y: =57
+          Children:
+            - Button9:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  DisplayMode: =DisplayMode.Disabled
+                  Fill: =RGBA(56, 96, 178, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =680
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(56, 96, 178, 1), -20%)
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: =
+                  Width: =867
+                  X: =224
+                  Y: =10
+            - Gallery5:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  BorderThickness: =1
+                  Height: =530
+                  Items: =ColecaoProdutosTransbordo
+                  TemplateSize: =34
+                  Width: =819
+                  X: =245
+                  Y: =148
+                Children:
+                  - Label18:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =24
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.produto
+                        Width: =269
+                        X: =42
+                  - Label18_1:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =24
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.quantidade
+                        Width: =269
+                        X: =311
+                  - chk__selecionar_transb:
+                      Control: Classic/CheckBox@2.1.0
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        CheckboxBorderColor: =RGBA(0, 18, 107, 1)
+                        CheckboxSize: =30
+                        CheckmarkFill: =RGBA(0, 0, 0, 1)
+                        Default: =If(chk_selecionar_tudo.Value = true, true, false)
+                        Font: =Font.'Open Sans'
+                        Height: =24
+                        HoverColor: =RGBA(0, 18, 107, 1)
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =
+                        Width: =42
+                  - Label18_2:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 18, 107, 1)
+                        Font: =Font.'Open Sans'
+                        Height: =24
+                        OnSelect: =Select(Parent)
+                        Size: =10
+                        Text: =ThisItem.id_palete
+                        Width: =220
+                        X: =580
+            - chk_selecionar_tudo:
+                Control: Classic/CheckBox@2.1.0
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  BorderThickness: =1
+                  CheckboxBorderColor: =RGBA(0, 18, 107, 1)
+                  CheckboxSize: =30
+                  CheckmarkFill: =RGBA(0, 0, 0, 1)
+                  Default: =If(operacao = "transbordo", false, true)
+                  Fill: =RGBA(202, 202, 202, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =31
+                  HoverColor: =RGBA(0, 18, 107, 1)
+                  OnSelect: |+
+                    =
+                  Size: =10
+                  Text: =
+                  Width: =46
+                  X: =245
+                  Y: =117
+            - btn_confirmar_transbordo:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  DisplayMode: =If(operacao = "transbordo", DisplayMode.Edit, DisplayMode.View)
+                  Fill: =RGBA(127, 178, 57, 1)
+                  Font: =Font.'Open Sans'
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: =ColorFade(RGBA(127, 178, 57, 1), -20%)
+                  OnSelect: |+
+                    =If(
+                        IsBlank(txtPaleteDestinoTranb.Text) || IsBlank(txtLocalDestinoTranb.Text)
+                    ,
+                        Notify("Favor informar o palete destino e o local", NotificationType.Error)
+                    ,
+                        Set(palete_, txtPaleteDestinoTranb.Text);
+                        Set(local_, txtLocalDestinoTranb.Text);
+
+                        ClearCollect(
+                            rel_transbordo_final,
+                            ForAll(
+                                Filter(
+                                    Gallery5.AllItems,
+                                    chk__selecionar_transb.Value = true
+                                ),
+                                {
+                                    produto: ThisRecord.produto,
+                                    quantidade: ThisRecord.quantidade
+                                }
+                            )
+                        );
+
+                        ForAll(
+                            Filter(
+                                Gallery5.AllItems,
+                                chk__selecionar_transb.Value = true
+                            ),
+                            //Cria o registro na lista de transbordo
+                            Patch(Transbordo_W03, Defaults(Transbordo_W03),
+                                {
+                                    Produto: ThisRecord.produto,
+                                    Quantidade: ThisRecord.quantidade,
+                                    Palete: palete_,
+                                    Local: local_,
+                                    id_conferencia: ThisRecord.id_palete
+                                }
+                            );
+
+                            /*
+                            // Atualiza o campo de palete transbordado na lista original de conferencia
+                            Patch(controle_recebimento, LookUp(controle_recebimento, ID = Value(ThisRecord.id_palete)),
+                                {
+                                    status_transbordo: 1
+                                }
+                            )*/
+                        );
+                        Reset(txtLocalDestinoTranb);
+                        Reset(txtPaleteDestinoTranb);
+                        Set(vis_ctnr_transbordo, false)
+                    );
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Transbordar"
+                  X: =689
+                  Y: =43
+            - Label20:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Palete detino"
+                  X: =245
+                  Y: =24
+            - txtPaleteDestinoTranb:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =
+                  DisplayMode: =If(operacao = "transbordo", DisplayMode.Edit, DisplayMode.View)
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =196
+                  X: =245
+                  Y: =43
+            - Label20_1:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =19
+                  Size: =10
+                  Text: ="Local"
+                  X: =461
+                  Y: =24
+            - txtLocalDestinoTranb:
+                Control: Classic/TextInput@2.3.2
+                Properties:
+                  BorderColor: =RGBA(227, 1, 15, 1)
+                  BorderThickness: =1
+                  Default: =
+                  DisplayMode: =If(operacao = "transbordo", DisplayMode.Edit, DisplayMode.View)
+                  Font: =Font.'Open Sans'
+                  HintText: =
+                  HoverBorderColor: =RGBA(227, 1, 15, 1)
+                  HoverFill: =RGBA(186, 202, 226, 1)
+                  Width: =196
+                  X: =461
+                  Y: =43
+            - Icon6:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  Color: =RGBA(116, 116, 116, 1)
+                  Height: =40
+                  Icon: =Icon.CancelBadge
+                  OnSelect: |+
+                    =Set(vis_ctnr_transbordo, false)
+                  Width: =40
+                  X: =1044
+                  Y: =20
+            - Label21:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  BorderThickness: =1
+                  Fill: =RGBA(202, 202, 202, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =31
+                  Text: ="Produto"
+                  Width: =266
+                  X: =291
+                  Y: =117
+            - Label21_1:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  BorderThickness: =1
+                  Fill: =RGBA(202, 202, 202, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =31
+                  Text: ="Quantidade"
+                  Width: =268
+                  X: =557
+                  Y: =117
+            - btn_transbordar_2:
+                Control: Classic/Button@2.2.0
+                Properties:
+                  BorderColor: =ColorFade(Self.Fill, -15%)
+                  Color: =RGBA(255, 255, 255, 1)
+                  DisabledBorderColor: =RGBA(166, 166, 166, 1)
+                  DisplayMode: =If(operacao = "zerar", DisplayMode.Edit, DisplayMode.View)
+                  Fill: =RGBA(250, 155, 112, 1)
+                  Font: =Font.'Open Sans'
+                  HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  HoverFill: |
+                    =ColorFade(RGBA(250, 155, 112, 1), -20%)
+                  OnSelect: |-
+                    =/*
+                    ClearCollect(
+                        rel_zerar_final,
+                        ForAll(
+                            Filter(
+                                Gallery5.AllItems,
+                                chk__selecionar_transb.Value = true
+                            ),
+                            {
+                                produto: ThisRecord.produto,
+                                quantidade: ThisRecord.quantidade,
+                                id_palete: Value(ThisRecord.id_palete)
+                            }
+                        )
+                    );
+                        */
+
+                    ClearCollect(
+                        rel_zerar_final_2,
+                        ForAll(
+                            Filter(
+                                Gallery5.AllItems,
+                                chk__selecionar_transb.Value = true
+                            ),
+                            ThisRecord.id_palete
+                        )
+                    );
+
+                    ForAll(
+                        rel_zerar_final_2,
+                        //Cria o registro na lista de transbordo
+                        Patch(controle_recebimento, LookUp(controle_recebimento, ID = Value),
+                            {
+                                comentario: 0
+                            }
+                        );
+                    );
+
+                    ClearCollect(
+                        filtro,
+                        Filter(
+                            controle_recebimento,// produto = txtBuscaProduto.Text
+
+                            ( IsBlank(txtBuscaDN.Text) || delivery_note = txtBuscaDN.Text),
+                            ( IsBlank(txtBuscaPalete.Text) || id_palete = txtBuscaPalete.Text),
+                            ( IsBlank(txtBuscaLocalDescarga.Text) || local_descarga = txtBuscaLocalDescarga.Text),
+                            ( IsBlank(txtBuscaHU.Text) || hu = txtBuscaHU.Text),
+                            ( IsBlank(txtBuscaProduto.Text) || produto = txtBuscaProduto.Text),
+                            ( IsBlank(txtBuscaProcesso.Text) || Title = txtBuscaProcesso.Text ) // Assumindo coluna 'Processo'
+                        )
+                    ); 
+
+                    Set(vis_ctnr_transbordo, false)
+                  PressedBorderColor: =Self.Fill
+                  PressedColor: =Self.Fill
+                  PressedFill: =Self.Color
+                  Text: ="Zerar Qtd"
+                  Visible: =If(CountRows(filtro)>0,true,false)
+                  Width: =144
+                  X: =867
+                  Y: =43
+            - Label21_2:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 18, 107, 1)
+                  BorderThickness: =1
+                  Fill: =RGBA(202, 202, 202, 1)
+                  Font: =Font.'Open Sans'
+                  Height: =31
+                  Text: ="ID"
+                  Width: =239
+                  X: =825
+                  Y: =117
