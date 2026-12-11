@@ -1,0 +1,55 @@
+expression Refugo_Bobinadeira =
+		let
+		  Origem = SharePoint.Tables("https://danfoss.sharepoint.com/sites/OperationsGuaratingueta", [Implementation = "2.0", ViewMode = "All"]),
+		  #"Navegação 1" = Origem{[Id = "17d0eade-3d34-42f0-bd7b-d09bb56c0391"]}[Items]
+		in
+		  #"Navegação 1"
+	lineageTag: 81515773-a3bb-4501-9da4-7c3194a4a43e
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+
+expression RefugoExtrusora_estrutura =
+		let
+		  Origem = SharePoint.Tables("https://danfoss.sharepoint.com/sites/OperationsGuaratingueta", [Implementation = "2.0", ViewMode = "All"]),
+		  #"Navegação 1" = Origem{[Id = "a89c744f-95a8-4007-944b-d3faafcb8aca"]}[Items]
+		in
+		  #"Navegação 1"
+	lineageTag: 8808a612-5366-45d3-b1d3-c364a0e6d1b5
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+
+expression fn_MinutoDoDia =
+		// minutos desde a meia-noite (§B.3.3)
+		(carimbo as nullable datetime) as nullable number =>
+		    if carimbo = null then null
+		    else Time.Hour(DateTime.Time(carimbo)) * 60 + Time.Minute(DateTime.Time(carimbo))
+	lineageTag: f3775fb5-a234-413a-9cd4-4490622b1d83
+
+	annotation PBI_ResultType = Function
+
+expression fn_Turno =
+		// fronteiras reais do GMS (§B.2.3, MEL-250): T1 05:20–13:56, T2 13:57–22:19, T3 22:20–05:19
+		(minutos as nullable number) as nullable number =>
+		    if minutos = null then null
+		    else if minutos >= 320 and minutos < 837 then 1
+		    else if minutos >= 837 and minutos < 1340 then 2
+		    else 3
+	lineageTag: dcd4d587-5d60-4d18-a558-accc6ae3dda5
+
+	annotation PBI_ResultType = Function
+
+expression fn_DataRef =
+		// antes das 05:20 o dia de produção ainda é o anterior (§B.3.3)
+		(carimbo as nullable datetime) as nullable date =>
+		    if carimbo = null then null
+		    else if fn_MinutoDoDia(carimbo) < 320
+		        then Date.AddDays(DateTime.Date(carimbo), -1)
+		        else DateTime.Date(carimbo)
+	lineageTag: 2f11b92c-8771-49f9-8a8e-ccc1f54c30a4
+
+	annotation PBI_ResultType = Function
+

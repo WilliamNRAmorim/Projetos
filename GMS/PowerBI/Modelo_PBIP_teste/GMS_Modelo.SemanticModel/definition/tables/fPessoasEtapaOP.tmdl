@@ -1,0 +1,197 @@
+/// 1 linha = 1 ficha × 1 etapa concluída (Fim da Etapa preenchido). Fonte: ficha_producao (unpivot das 8 etapas). Piloto Fluxo Tranç→Cabine.
+table fPessoasEtapaOP
+	lineageTag: a2bc2155-4b59-41ef-811c-aed5e02449bb
+
+	column 'ID Ficha'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 218540f7-3ae2-43d6-b540-11c0200f28c5
+		summarizeBy: none
+		sourceColumn: ID Ficha
+
+	column OP
+		dataType: string
+		lineageTag: ab4ab977-0162-45cd-b2e8-91d04b4a139a
+		summarizeBy: none
+		sourceColumn: OP
+
+	column Etapa
+		dataType: string
+		isHidden
+		lineageTag: 4d2ae39d-34eb-4557-ba3a-c0f29c1ed3bb
+		summarizeBy: none
+		sourceColumn: Etapa
+
+	column 'Fim da Etapa'
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: 6c45b122-2578-4e8d-b31a-10709b81469b
+		summarizeBy: none
+		sourceColumn: Fim da Etapa
+
+	/// Dia de produção (fn_DataRef): antes das 05:20 o fim pertence ao dia anterior.
+	column 'Data de Referência'
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		lineageTag: 38410889-e9ff-4597-bb44-e4a1794a52d1
+		summarizeBy: none
+		sourceColumn: Data de Referência
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Turno do fim da etapa (fn_Turno sobre fn_MinutoDoDia).
+	column Turno
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3b0b9025-7e35-4afa-b784-1e9ff7f90c22
+		summarizeBy: none
+		sourceColumn: Turno
+
+	/// Data civil do fim. Só para conferir contra o painel HTML (relacionamento inativo).
+	column 'Data do Fim'
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		lineageTag: bb5fc360-a4e9-403a-9ca2-4f3b33a767b3
+		summarizeBy: none
+		sourceColumn: Data do Fim
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Quantidade (m)'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 8d7cf66d-063d-4728-ad7d-c10e35264812
+		summarizeBy: none
+		sourceColumn: Quantidade (m)
+
+	/// Operador que apontou a etapa. Usado só em contagem distinta; nunca exibir em visual.
+	column Operador
+		dataType: string
+		isHidden
+		lineageTag: 2eb80abd-9725-4a7b-84e3-f55167ec3ec2
+		summarizeBy: none
+		sourceColumn: Operador
+
+	/// Só na linha da Extração/Teste: horas do fim da Trançagem ao fim da Extração da mesma ficha.
+	column 'Lead Time Tranç→Cabine (h)'
+		dataType: double
+		isHidden
+		formatString: #,0.0
+		lineageTag: 3e12b6a7-4b2f-4247-b5fa-093d1a154f8c
+		summarizeBy: none
+		sourceColumn: Lead Time Tranç→Cabine (h)
+
+	partition fPessoasEtapaOP = m
+		mode: import
+		source =
+				let
+				    // Fuso: true = data_hora_final_* já está na hora da fábrica (como o modelo atual usa). Se a ficha conferida estiver 3 h adiantada (UTC), troque para false.
+				    FichaJaEmHoraLocal = true,
+				    // Quantidade acima disto por ficha e etapa é erro de digitação (máximo limpo observado: 995 m; achados de 03/11: fichas 3306, 3686, 3647, 4010 com milhões de m).
+				    // Vira vazio e sai das somas; a pessoa continua contada. Corrigir na origem e conferir com a consulta de maiores quantidades do LEIAME.
+				    QtdMaxFicha = 2000,
+				    // Grão de entrada: ficha_producao, 1 linha por ficha. Saída: 1 linha por ficha × etapa concluída.
+				    // Não há junção; conferência de contagem: linhas da saída = soma, por etapa, das fichas com data_hora_final preenchida.
+				    Origem = ficha_producao,
+				    Mapa = {
+				        {"Mandril",        "data_hora_final_mandril",      "quantidade_mandril",      "operador_mandril"},
+				        {"Tubo",           "data_hora_final_tubo",         "quantidade_tubo",         "operador_tubo"},
+				        {"Trançagem",      "data_hora_final_trancadeira",  "quantidade_trancagem",    "operador_trancagem"},
+				        {"Cobertura",      "data_hora_final_cobertura",    "quantidade_cobertura",    "operador_cobertura"},
+				        {"Bandagem",       "data_hora_final_bandagem",     "quantidade_bandagem",     "operador_bandagem"},
+				        {"Vulcanização",   "data_hora_final_vulcanizacao", "quantidade_vulcanizacao", "operador_vulcanizacao"},
+				        {"Debandagem",     "data_hora_final_debandagem",   "quantidade_debandagem",   "operador_debandagem"},
+				        {"Extração/Teste", "data_hora_final_extracao",     "quantidade_extracao",     "operador_extracao"}
+				    },
+				    Colunas = Table.SelectColumns(Origem, {"ID", "OP"} & List.Combine(List.Transform(Mapa, each List.Skip(_, 1))), MissingField.UseNull),
+				    // Sem fuso: mantém (FichaJaEmHoraLocal = true) ou trata como UTC e passa para UTC−3 (false).
+				    DeUTC = (d as datetime) as datetime => if FichaJaEmHoraLocal then d else d - #duration(0, 3, 0, 0),
+				    // Data-hora: datetimezone vira UTC−3; datetime e texto sem fuso seguem o DeUTC; date fica como está.
+				    ParaDataHora = (v as any) as nullable datetime =>
+				        if v = null then null
+				        else if Value.Is(v, type datetimezone) then DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(v, -3))
+				        else if Value.Is(v, type datetime) then DeUTC(v)
+				        else if Value.Is(v, type date) then DateTime.From(v)
+				        else
+				            let
+				                t = Text.Trim(Text.From(v)),
+				                comFuso = try DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.FromText(t), -3)) otherwise null,
+				                semFuso = try DeUTC(DateTime.FromText(t, "pt-BR")) otherwise null
+				            in
+				                if Text.EndsWith(t, "Z") or Text.Contains(t, "+") then comFuso else semFuso,
+				    // Número: aceita número ou texto pt-BR (§B.3.4). "675,5" → 675,5; "1.200" e "1.200,5" → milhar com ponto;
+				    // "12.5" (ponto decimal, sem grupos de 3 dígitos) → 12,5.
+				    ParaNumero = (v as any) as nullable number =>
+				        if v = null then null
+				        else if Value.Is(v, type number) then v
+				        else
+				            let
+				                t = Text.Remove(Text.Trim(Text.From(v)), {" "}),
+				                partes = Text.Split(t, "."),
+				                pontoEhMilhar =
+				                    List.Count(partes) > 1
+				                        and Text.Length(partes{0}) >= 1 and Text.Length(partes{0}) <= 3
+				                        and List.AllTrue(List.Transform(List.Skip(partes, 1), each Text.Length(Text.BeforeDelimiter(_, ",")) = 3)),
+				                u =
+				                    if Text.Contains(t, ",") or pontoEhMilhar
+				                        then Text.Replace(Text.Remove(t, {"."}), ",", ".")
+				                        else t
+				            in
+				                try Number.FromText(u, "en-US") otherwise null,
+				    ParaTexto = (v as any) as nullable text =>
+				        if v = null then null
+				        else let t = Text.Trim(Text.From(v)) in if t = "" then null else t,
+				    // Operador normalizado só para contar pessoas distintas: maiúsculas, sem acento, sem pontuação e sem espaço duplo.
+				    // "Joao  Silva", "JOÃO SILVA" e "joão silva." viram a mesma pessoa. O dado de origem não é alterado.
+				    MapaAcento = {{"Á","A"},{"À","A"},{"Â","A"},{"Ã","A"},{"Ä","A"},{"É","E"},{"È","E"},{"Ê","E"},{"Ë","E"},{"Í","I"},{"Ì","I"},{"Î","I"},{"Ï","I"},{"Ó","O"},{"Ò","O"},{"Ô","O"},{"Õ","O"},{"Ö","O"},{"Ú","U"},{"Ù","U"},{"Û","U"},{"Ü","U"},{"Ç","C"},{"Ñ","N"}},
+				    NormOperador = (v as any) as nullable text =>
+				        if v = null then null
+				        else
+				            let
+				                t = Text.Upper(Text.Trim(Text.From(v))),
+				                sem = List.Accumulate(MapaAcento, t, (s, p) => Text.Replace(s, p{0}, p{1})),
+				                limpo = Text.Combine(List.Select(Text.Split(Text.Remove(sem, {".", ",", "-", "_", "/"}), " "), each _ <> ""), " ")
+				            in
+				                if limpo = "" then null else limpo,
+				    // Lead time por ficha no formato largo (BI3: camada mais barata). Vai só na linha da Extração/Teste.
+				    ComLead = Table.AddColumn(Colunas, "_LT", each
+				        let
+				            a = ParaDataHora([data_hora_final_trancadeira]),
+				            b = ParaDataHora([data_hora_final_extracao])
+				        in
+				            if a = null or b = null then null else Duration.TotalHours(b - a),
+				        type nullable number),
+				    PorEtapa = List.Transform(Mapa, (e) =>
+				        let
+				            t = Table.SelectColumns(ComLead, {"ID", "OP", e{1}, e{2}, e{3}, "_LT"}),
+				            r = Table.RenameColumns(t, {{e{1}, "_Fim"}, {e{2}, "_Qtd"}, {e{3}, "_Op"}}),
+				            c = Table.AddColumn(r, "Etapa", each e{0}, type text),
+				            l = Table.TransformColumns(c, {{"_LT", (x) => if e{0} = "Extração/Teste" then x else null, type nullable number}})
+				        in
+				            l),
+				    Empilhada = Table.Combine(PorEtapa),
+				    Tipada = Table.TransformColumns(Empilhada, {
+				        {"_Fim", ParaDataHora, type nullable datetime},
+				        {"_Qtd", (q) => let n = ParaNumero(q) in if n <> null and n > QtdMaxFicha then null else n, type nullable number},
+				        {"_Op", NormOperador, type nullable text}}),
+				    Concluidas = Table.SelectRows(Tipada, each [_Fim] <> null),
+				    // Turno e Data de Referência carimbados uma vez, pelas funções do modelo (§B.3.3).
+				    ComTurno = Table.AddColumn(Concluidas, "Turno", each fn_Turno(fn_MinutoDoDia([_Fim])), Int64.Type),
+				    ComDataRef = Table.AddColumn(ComTurno, "Data de Referência", each fn_DataRef([_Fim]), type date),
+				    ComDataFim = Table.AddColumn(ComDataRef, "Data do Fim", each DateTime.Date([_Fim]), type date),
+				    Renomeada = Table.RenameColumns(ComDataFim, {
+				        {"ID", "ID Ficha"}, {"_Fim", "Fim da Etapa"}, {"_Qtd", "Quantidade (m)"},
+				        {"_Op", "Operador"}, {"_LT", "Lead Time Tranç→Cabine (h)"}}),
+				    Selecionada = Table.SelectColumns(Renomeada, {"ID Ficha", "OP", "Etapa", "Fim da Etapa", "Data de Referência",
+				        "Turno", "Data do Fim", "Quantidade (m)", "Operador", "Lead Time Tranç→Cabine (h)"}),
+				    Tipos = Table.TransformColumnTypes(Selecionada, {{"ID Ficha", Int64.Type}, {"OP", type text}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
+

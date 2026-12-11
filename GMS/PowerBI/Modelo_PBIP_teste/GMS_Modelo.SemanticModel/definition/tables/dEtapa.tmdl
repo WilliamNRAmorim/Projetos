@@ -1,0 +1,55 @@
+/// 1 linha = 1 etapa do roteiro da célula (8). Ordem_Fluxo = posição no fluxo físico.
+table dEtapa
+	lineageTag: 4351e72e-308d-4bfe-bd22-528b21b49145
+
+	column Etapa
+		dataType: string
+		lineageTag: e418b11d-c485-4329-ab3d-f071a8ff2862
+		summarizeBy: none
+		sourceColumn: Etapa
+		sortByColumn: Ordem_Fluxo
+
+	/// Rótulo da página de fluxo (Extração/Teste aparece como "Cabine (teste)").
+	column 'Etapa no Fluxo'
+		dataType: string
+		lineageTag: 98d6973e-2e2e-4c29-aa15-b0f8ab893091
+		summarizeBy: none
+		sourceColumn: Etapa no Fluxo
+		sortByColumn: Ordem_Fluxo
+
+	column Ordem_Fluxo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7cae15a2-edc3-4bb4-8372-3e432a95aaff
+		summarizeBy: none
+		sourceColumn: Ordem_Fluxo
+
+	/// Verdadeiro para as 6 etapas da trançagem até a cabine.
+	column 'Trecho Tranç-Cabine'
+		dataType: boolean
+		lineageTag: c78a48c0-3f8d-4690-93b9-e29472b735ef
+		summarizeBy: none
+		sourceColumn: Trecho Tranç-Cabine
+
+	partition dEtapa = m
+		mode: import
+		source =
+				let
+				    Etapas = #table(
+				        type table [Etapa = text, #"Etapa no Fluxo" = text, Ordem_Fluxo = Int64.Type, #"Trecho Tranç-Cabine" = logical],
+				        {
+				            {"Mandril",        "Mandril",        1, false},
+				            {"Tubo",           "Tubo",           2, false},
+				            {"Trançagem",      "Trançagem",      3, true},
+				            {"Cobertura",      "Cobertura",      4, true},
+				            {"Bandagem",       "Bandagem",       5, true},
+				            {"Vulcanização",   "Vulcanização",   6, true},
+				            {"Debandagem",     "Debandagem",     7, true},
+				            {"Extração/Teste", "Cabine (teste)", 8, true}
+				        })
+				in
+				    Etapas
+
+	annotation PBI_ResultType = Table
+
